@@ -184,7 +184,124 @@ their existing validation; no individual slice produces a partial typed result.
   cumulative charge and discharge capacity in 0.1 Ah. `0x0103`, `0x0107`
   through `0x010B`, and both `0x010D` slice words remain opaque.
 
-The warning, error, and protection words, the status word, and the capability and topology words of the 0x000D slice are read and published natively, with each defined bit position kept. The extension words 0x0103, 0x0107 through 0x010B, and 0x010D are read and published natively. The control and calibration words the document defines are read and published natively. A bit the document leaves undefined stays opaque and named. Decoding a field does not by itself send a write.
+The status, capability, topology and condition words are retained at their
+native offsets. The condition definitions below describe native bit evidence
+without adding typed fields to the bounded decoder.
+The control and calibration words the document defines are read and published natively.
+A bit the document leaves undefined stays opaque and named.
+Decoding a field does not by itself send a write.
+
+## Native warning, protection and error conditions
+
+These offsets and bit positions apply only to the exact RS-485 BMS revision
+tuple above. They belong to the base FC03 observation for one selected unit
+and the same identified pack. Growatt inverter Protocol II and CAN condition
+encodings have separate applicability and supply no definitions here.
+
+### Warning
+
+At `0x0022`, each defined warning bit is clear at `0` and present at `1`
+within its applicability. Bits 14–15 encode the battery chemistry, with
+`00` for lithium iron phosphate, `01` for ternary lithium and `10` for
+lithium titanate. The value `11` is reserved and stays opaque.
+
+| Word offset | Bit | Warning when set |
+| --- | --- | --- |
+| `0x0022` | 0 | Cell voltage too high |
+| `0x0022` | 1 | Cell voltage too low |
+| `0x0022` | 2 | Pack voltage too high |
+| `0x0022` | 3 | Pack voltage too low |
+| `0x0022` | 4 | Discharge current too high |
+| `0x0022` | 5 | Charge current too high |
+| `0x0022` | 6 | Discharge temperature too high |
+| `0x0022` | 7 | Discharge temperature too low |
+| `0x0022` | 8 | Charge temperature too high |
+| `0x0022` | 9 | Charge temperature too low |
+| `0x0022` | 10 | MOSFET temperature too high |
+| `0x0022` | 11 | Ambient temperature too high |
+| `0x0022` | 12 | Ambient temperature too low |
+| `0x0022` | 13 | Low pack voltage ahead of shutdown |
+
+The recovery clauses for bits 0–3 name lithium iron phosphate and ternary
+lithium only. Recovery for those four warnings on lithium titanate is unknown.
+Bits 4–13 have no individual chemistry qualifier. Warning thresholds depend
+on the pack.
+
+### Error word
+
+Status word `0x0013` bit 2 marks the Error byte as valid at `1` and invalid
+at `0`. The flag description does not specify how it applies to the upper
+byte of `0x0014`. Invalid Error data supplies no condition state.
+
+The recognized range of `0x0014` depends on the BMS company at `0x000D`.
+The edition identifies one supplier variant limited to bits 0–10 and
+defines bits 0–14 for the
+other covered batteries. Its company-code list does not map the supplier
+exception to a numeric company code. Bits outside the established applicable
+range stay opaque.
+
+| Word offset | Bit | Meaning | State encoding |
+| --- | --- | --- | --- |
+| `0x0014` | 0 | Discharge overcurrent protection | Polarity unspecified |
+| `0x0014` | 1 | Discharge short-circuit protection | Polarity unspecified |
+| `0x0014` | 2 | Overvoltage protection | Polarity unspecified |
+| `0x0014` | 3 | Undervoltage protection | Polarity unspecified |
+| `0x0014` | 4 | Discharge overtemperature protection | Polarity unspecified |
+| `0x0014` | 5 | Charge overtemperature protection | Polarity unspecified |
+| `0x0014` | 6 | Discharge undertemperature protection | Polarity unspecified |
+| `0x0014` | 7 | Charge undertemperature protection | Polarity unspecified |
+| `0x0014` | 8 | Soft-start failure | `0` disabled, `1` enabled |
+| `0x0014` | 9 | Permanent fault | `0` disabled, `1` enabled |
+| `0x0014` | 10 | Cell voltage difference fault | `0` disabled, `1` enabled |
+| `0x0014` | 11 | Charge overcurrent protection | Polarity unspecified |
+| `0x0014` | 12 | MOSFET overtemperature protection | Polarity unspecified |
+| `0x0014` | 13 | Ambient overtemperature protection | Polarity unspecified |
+| `0x0014` | 14 | Ambient undertemperature protection | Polarity unspecified |
+
+The protection rows describe recovery but leave the bit values for active and
+clear unspecified. Bit 15 has no defined meaning.
+
+### Extended Error and extension fault words
+
+| Word offset | Bit | Condition label |
+| --- | --- | --- |
+| `0x0024` | 0 | Parallel modules use different switch settings |
+| `0x0024` | 1 | Module software versions differ |
+| `0x0024` | 2 | Serial number missing |
+| `0x0024` | 3 | Module communication interrupted because the primary is missing |
+| `0x0024` | 4 | Module communication interrupted because a secondary is missing |
+| `0x0108` | 9 | MOSFET overtemperature protection |
+| `0x0108` | 10 | MOSFET overtemperature warning |
+
+The `0x0024` labels have no explicit polarity or validity rule. Bits 5–15
+are undefined. The extension at `0x0107` bits 0–15 and `0x0108` bits 0–8
+reports faults, with `0` normal and `1` fault. At `0x0108`, bit 9 is
+`0` normal or `1` protection active and bit 10 is `0` normal or `1`
+warning present. Neither bit has a documented chemistry qualifier. These
+definitions apply where the respective extension word is available for the
+declared revision. Bits 11–15 of `0x0108` are reserved. The separately listed
+second-group Error and Warning offsets `0x0044` and `0x0052` are outside
+the admitted slices.
+
+### Evidence for independent status outcomes
+
+A synthetic qualified observation for a lithium iron phosphate pack can have
+native word `0x0001` at `0x0022` and native word `0x0200` at `0x0108`.
+The first word gives a cell overvoltage warning and the second gives active
+MOSFET overtemperature protection. Both conditions can be represented in the
+same observation. Clearing either bit changes only the corresponding
+condition in this example. It does not establish that the pack is free of
+all warnings or protections.
+
+The Warning Code uses wording that can also mean alarm. The edition defines
+no independent alarm word or bit. There is no admitted mapping from the
+Error, Extended Error or extension fault bits to a separate alarm outcome.
+An alarm result needs a revision-scoped definition of its offset, bit,
+meaning and active and clear values, or an explicit semantic mapping that
+defines those outcomes from applicable native conditions. Until then,
+alarm is unknown. Preserve the original words and opaque bits, and derive no
+clear state from a missing or invalid word, a zero in an opaque bit, or an
+empty condition list.
 
 ## Native observation projection
 
