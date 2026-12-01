@@ -135,12 +135,17 @@ scale-factor, and offset differences are the declared geometry of each model.
 
 Model 802 is a fixed-geometry battery base block with declared length 62.
 It occupies 64 total words including its header and has no repeated group.
+
+This offline projection retains observations for Model 802.
 Every Model 802 field is observed state only and is `NO_SEND`.
 
 No Model 802 field creates a write method, operation dispatch, control behavior,
 runtime activation, vendor activation, catalog activation, transport behavior,
 gateway behavior, or live I/O. Model 801 remains excluded as deprecated.
 Models 806 through 809 remain separately bounded flow battery structural leaves.
+
+Model 802 also declares native writable points. Their access and register spans
+are specified in the [BESS controls contract](bess-controls-v1.md#model-802).
 
 ## BESS bank and string geometry
 
@@ -167,14 +172,20 @@ source span; repeated Model 803 and Model 804 occurrences remain distinct.
 
 Model 803 does not infer Model 804 child occurrences from ordering, `Idx`,
 `NStr`, or any other field. Model 804 does not infer a Model 803 parent from
-ordering, `Idx`, `NMod`, or any other field. Every field in both models,
-including `SetEna`, `SetCon`, and any upstream read/write field, is observed
-state only and is `NO_SEND`.
+ordering, `Idx`, `NMod`, or any other field.
+
+This offline projection retains observations for Models 803 and 804.
+Every field in both models, including `SetEna`, `SetCon`, and any upstream
+read/write field, is observed state only and is `NO_SEND`.
 
 No Model 803 or Model 804 field creates a write method, send authority,
 operation admission, dispatch, retry, control behavior, runtime activation,
 vendor activation, catalog activation, transport behavior, gateway behavior, or
 live I/O.
+
+Models 803 and 804 also declare native writable points. The
+[BESS controls contract](bess-controls-v1.md#model-803) gives the separate
+selectors for a repeated string in Model 803 and a fixed point in Model 804.
 
 ## BESS module boundary
 
