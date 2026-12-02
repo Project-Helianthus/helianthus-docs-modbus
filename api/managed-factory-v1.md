@@ -16,6 +16,16 @@ managed family reports its composed module and version when the linked
 registry has versioned build metadata. Qualification and public hardware
 verification remain separate fields.
 
+## Early Tesla observation
+
+A host can call the Modbus factory's `DispatchEarly` method with the full
+argument list, including the program name, before it parses configuration.
+The factory handles `tesla-observe` when it is the first argument after the
+program name. It passes the remaining arguments and the host context to the
+observation runner and returns the runner's exit code. The command uses the
+selected path with the receive-only Gen3 serial rate of 115200 baud. Other
+commands continue through normal host startup.
+
 ## Endpoint options
 
 Each TCP transport carries `endpoint` and `dial_timeout`. TCP options carry
