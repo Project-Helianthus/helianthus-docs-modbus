@@ -15,7 +15,8 @@ The host owns capability and resource identity for the configured instance.
 
 Each TCP transport carries `endpoint` and `dial_timeout`. TCP options carry
 `label`, `family`, the applicable routed `units`, and the resolved `pacing`
-when supplied. Durations in these Go configuration operands use integer
+when supplied. The resolved `pacing.cycle` schedules subsequent TCP observations.
+Huawei also honors its native next refresh time. Durations in these Go configuration operands use integer
 nanoseconds. The SmartLogger label is also its configured link node slot.
 
 | Family | Host inputs |
@@ -39,7 +40,18 @@ The instance's registered native reads return retained observations. They do
 not trigger a bus read. A scoped setting uses the current resource, binding
 and capability published by its native owner. Replacing a generation withdraws
 its setting registrations and qualified operations check current evidence,
-including the source epoch. The next generation supplies its own routes.
+including the source epoch. The next driver generation supplies its own routes.
+
+Growatt's instance-root diagnostic method `observe-growatt-storage` takes an
+empty JSON object. It performs an explicit refresh of the admitted BMS
+profile, publishes the current typed observations and returns the native
+status. Fencing cancels an active refresh and prevents new refreshes.
+
+After a TCP socket loss, a subsequent acquisition uses the transport's
+reconnect backoff and opens a fresh connection. An uncertain setting keeps its
+original disposition and is never resent as part of recovery. Huawei requires
+current qualification for the routed child on the recovered connection before
+another setting can reach the wire.
 
 | Family | Native contract that owns the setting |
 | --- | --- |
