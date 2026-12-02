@@ -11,6 +11,11 @@ Select kind `modbusreg` and supply one `instance`, `enabled`, `transport` and
 of one family. Planning validates the requested entry without opening the bus.
 The host owns capability and resource identity for the configured instance.
 
+The factory declares the registry's native family records to the host. A
+managed family reports its composed module and version when the linked
+registry has versioned build metadata. Qualification and public hardware
+verification remain separate fields.
+
 ## Endpoint options
 
 Each TCP transport carries `endpoint` and `dial_timeout`. TCP options carry
