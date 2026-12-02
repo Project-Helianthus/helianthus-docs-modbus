@@ -66,6 +66,10 @@ and capability published by its native owner. Replacing a generation withdraws
 its setting registrations and qualified operations check current evidence,
 including the source epoch. The next driver generation supplies its own routes.
 
+An admitted SunSpec storage setting publishes its readback on the same
+interface observation that periodic polls update. A later receipt advances
+that candidate's revision while preserving its identity.
+
 Growatt's instance-root diagnostic method `observe-growatt-storage` takes an
 empty JSON object. It performs an explicit refresh of the admitted BMS
 profile, publishes the current typed observations and returns the native
@@ -83,7 +87,7 @@ window. The method takes `max_output_current_amps`, `operation_identity`
 and an RFC 3339 `deadline`. When available, it uses the started reader and
 keeps the native outcome and retained ADUs separate from a publication
 error. The managed plan refuses a current-only qualifier in configuration.
-The synthetic replay supplies it at construction after ordinary planning.
+The synthetic replay supplies it after construction and before startup.
 The [published Gen3 contract](../protocols/tesla/gen3-current-limit-operation-v1.md)
 still leaves omitted-settings behavior unspecified for production profiles.
 
