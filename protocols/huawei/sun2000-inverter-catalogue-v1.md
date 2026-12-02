@@ -219,6 +219,22 @@ through observation fixtures that meet the monitoring contract, exact identity,
 and negative overlap. Every other family, model, and edition in the dataset
 stays Hypothesis and unqualified.
 
+## Managed SmartLogger child profile
+
+The managed SmartLogger provider may select the existing MA-V200 monitoring
+profile for an allowlisted child in a current, admitted SmartLogger inventory.
+The child's own routed model text, model identifier and software evidence must
+select the MA-V200 row. An inventory listing alone grants no read or write
+authority. The provider keeps the existing M3 profile when its fixed admission
+matches and does not change S-Dongle admission.
+
+The loopback fixture reports the MAP0 alias `SUN2000-12K-MAP0` and identifier
+`1006`. It exercises the routed identity checks and native battery decoding.
+The MA-V200 facts retain their catalogue evidence grades on SmartLogger.
+The existing battery setting register contract continues to require its own
+qualification and confirmation. This fixture adds no physical observation
+of MAP0 over SmartLogger. See the [provider change](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/602).
+
 ## Documents consulted
 
 | Document title | Document version | Document date | Used for |
