@@ -550,12 +550,33 @@ The storage-unit group is offsets 37000 through 37068. The system group is offse
 
 Catalog files `registers-l-v200.json`, `registers-lb-c00.json`, `registers-lb-c10.json`, `registers-lc.json`, and `registers-ma-c00.json` define the rows below in common. The SUN2000MC edition consulted for the M3 series defines the battery state word at offset 37000 and does not define this full group. `registers-mc.json` likewise defines offset 37000 and does not define 37741 through 37786. `registers-ma-v200.json` uses standby where the common cards use idle for state code 1, states no gain at offset 37014, and does not define the pack rows. Those differences stay named. A word in either span that this table does not name stays opaque and named. A sign the cards do not state is not assumed.
 
+The [inverter catalogue sign records](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/337815576b5bf5c844632732e33b54fbd605c747/profiles/vendors/huawei/catalog/dictionaries.json)
+state that positive watts mean charging and negative watts mean discharging
+for these storage-unit rows.
+
+| Card | Catalogue edition | Offsets |
+| --- | --- | --- |
+| L-LEGACY | `sun2000l-v100r001-05-2018-04-03` | 37001 |
+| L-V200 | `sun2000l-v200r001c00-11-2026-06-27` | 37001, 37743 |
+| LB-C00 | `sun2000lb-v300r024c00-06-2026-06-27` | 37001, 37743 |
+| LB-C10 | `sun2000lb-v300r024c10-08-2026-06-23` | 37001, 37743 |
+| LC | `sun2000lc-v100r023c10-12-2026-06-29` | 37001, 37743 |
+| MA-C00 | `sun2000ma-v100r001c00spc178-10-2026-09-09` | 37001, 37743 |
+| MA-V200 | `sun2000ma-v200r024c00spc111-10-2026-09-09` | 37001, 37743 |
+| SUN-V300 | `sun2000-v300r001c00-solar-inverter-01-2025-01-09` | 37001 |
+
+The storage mapping keeps the signed value on the corresponding unit's pack
+and keeps the original age for a retained reading. The aggregate power at
+37765 and the individual pack power words have no matching sign record and
+remain native evidence. EMMA site battery power follows its separate site
+derivation.
+
 Running-state codes at 37000 and 37741 are 0 offline, 2 running, 3 fault, and 4 sleep. Code 1 is idle on the common cards and standby on `registers-ma-v200.json`, so code 1 stays that card's own word. An unlisted code stays raw.
 
 | Offset | Quantity | Type and gain | Unit | Meaning |
 | --- | --- | --- | --- | --- |
 | 37000 | 1 | U16, gain 1 | none | storage unit 1 running state |
-| 37001 | 2 | I32, gain 1 | W | storage unit 1 power; sign not stated |
+| 37001 | 2 | I32, gain 1 | W | storage unit 1 power with an edition-specific sign record |
 | 37003 | 1 | U16, gain 10 | V | storage unit 1 bus voltage |
 | 37004 | 1 | U16, gain 10 | percent | storage unit 1 state of charge |
 | 37006 | 1 | U16, gain 1 | none | storage unit 1 running mode; an unnamed enumeration is also recorded here with no symbols, so a disagreement stays native |
@@ -575,7 +596,7 @@ Running-state codes at 37000 and 37741 are 0 offline, 2 running, 3 fault, and 4 
 | 37066 | 2 | U32, gain 100 | kWh | storage unit 1 charge energy total |
 | 37068 | 2 | U32, gain 100 | kWh | storage unit 1 discharge energy total; the low word is the next offset |
 | 37741 | 1 | U16, gain 1 | none | storage unit 2 running state |
-| 37743 | 2 | I32, gain 1 | W | storage unit 2 power; sign not stated |
+| 37743 | 2 | I32, gain 1 | W | storage unit 2 power with an edition-specific sign record |
 | 37746 | 2 | U32, gain 100 | kWh | storage unit 2 charge energy today |
 | 37748 | 2 | U32, gain 100 | kWh | storage unit 2 discharge energy today |
 | 37750 | 1 | U16, gain 10 | V | storage unit 2 bus voltage |

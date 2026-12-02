@@ -168,9 +168,10 @@ their existing validation; no individual slice produces a partial typed result.
 - `0x000D` and `0x000E` hold the BMS and battery-pack identity components.
   Company and generation occupy the low and high bytes, respectively, and are
   numeric protocol values rather than a global vendor detector.
-- At `0x0013`, the high byte must be zero. Its low two bits are the observed
-  operating state: soft-starting, standby, charging, or discharging. Any other
-  state encoding rejects the typed result.
+- At `0x0013`, the high byte must be zero. Bits 0 and 1 of the low byte give
+  the operating state (soft-starting, standby, charging, or discharging).
+  Bit 2 independently reports whether the Error byte is valid. Other low-byte
+  flags stay in the native word and leave the operating state unchanged.
 - SOC is the low byte at `0x0015` and must be in the inclusive range 0 through
   100. Its high byte must be zero. Voltage at `0x0016` is unsigned in 10 mV
   units. Current at `0x0017` is signed two's-complement and uses 10 mA units.
@@ -178,15 +179,18 @@ their existing validation; no individual slice produces a partial typed result.
   and 127.
 - Remaining and full-charge capacity at `0x001A` and `0x001B` are unsigned in
   10 mAh units. Cycle count at `0x001E` is an unsigned 16-bit count.
-- Only `0x0100`, `0x0101`, `0x0102`, `0x0104`, `0x0105`, and `0x0106` have typed
-  extension meanings: charge time in seconds; current-cycle charge capacity in
-  0.1 Ah; average cell voltage in mV; floating pack voltage in 0.1 V; and
-  cumulative charge and discharge capacity in 0.1 Ah. `0x0103`, `0x0107`
-  through `0x010B`, and both `0x010D` slice words remain opaque.
+- The typed extension measurements are `0x0100`, `0x0101`, `0x0102`, `0x0104`,
+  `0x0105`, and `0x0106`: charge time in seconds; current-cycle charge capacity
+  in 0.1 Ah; average cell voltage in mV; floating pack voltage in 0.1 V; and
+  cumulative charge and discharge capacity in 0.1 Ah.
+- The typed status conditions come from documented warning bits at `0x0022`,
+  fault bits at `0x0107` and `0x0108`, and the separate warning and protection
+  bits at `0x0108`. The conditions require an observed word and the
+  applicability described below. Undecoded bits in those words, `0x0103`,
+  `0x0109` through `0x010B`, and both `0x010D` slice words remain opaque.
 
-The status, capability, topology and condition words are retained at their
-native offsets. The condition definitions below describe native bit evidence
-without adding typed fields to the bounded decoder.
+The status, capability, topology and condition words remain available at their
+native offsets alongside applicable typed fields.
 The control and calibration words the document defines are read and published natively.
 A bit the document leaves undefined stays opaque and named.
 Decoding a field does not by itself send a write.
@@ -283,6 +287,12 @@ declared revision. Bits 11–15 of `0x0108` are reserved. The separately listed
 second-group Error and Warning offsets `0x0044` and `0x0052` are outside
 the admitted slices.
 
+The typed native status contract reports each applicable warning, protection
+and extension fault when its word was observed. It carries the register, bit,
+name, and clear or set value and preserves the original words. The Error validity
+flag accompanies the raw Error and Extended Error evidence. It does not
+establish polarity, upper-byte validity, or a specific fault state.
+
 ### Evidence for independent status outcomes
 
 A synthetic qualified observation for a lithium iron phosphate pack can have
@@ -291,7 +301,9 @@ The first word gives a cell overvoltage warning and the second gives active
 MOSFET overtemperature protection. Both conditions can be represented in the
 same observation. Clearing either bit changes only the corresponding
 condition in this example. It does not establish that the pack is free of
-all warnings or protections.
+all warnings or protections. These two independently scoped conditions have
+storage-pack SemReg rows. The additional named conditions remain native
+observations with their own register and bit.
 
 The Warning Code uses wording that can also mean alarm. The edition defines
 no independent alarm word or bit. There is no admitted mapping from the
