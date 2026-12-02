@@ -45,7 +45,13 @@ including the source epoch. The next driver generation supplies its own routes.
 Growatt's instance-root diagnostic method `observe-growatt-storage` takes an
 empty JSON object. It performs an explicit refresh of the admitted BMS
 profile, publishes the current typed observations and returns the native
-status. Fencing cancels an active refresh and prevents new refreshes.
+status. Its response has `Status` for the typed base values, `Slices` for
+the four base register windows, `Receipt` for the acquisition evidence and
+`Diagnostic` for the three diagnostic windows and their typed values. The
+diagnostic is null when those windows do not supply a complete diagnostic.
+Detached reads of diagnostic values absent from the latest published
+observation report them as unavailable. Fencing cancels an active refresh and
+prevents new refreshes.
 
 After a TCP socket loss, a subsequent acquisition uses the transport's
 reconnect backoff and opens a fresh connection. An uncertain setting keeps its
