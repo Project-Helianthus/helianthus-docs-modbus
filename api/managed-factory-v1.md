@@ -55,8 +55,8 @@ The legacy Wall Connector listener receives at 9600 baud. The configured
 primary and secondary IDs attribute matching heartbeat frames to the existing
 EVSE and connector relation on the scoped asset. Valid frames without that
 binding remain available as native observations. A pre-charge heartbeat
-withdraws the charging facts of its bound connector. The listener has no
-controller send or setting method.
+withdraws the previously published charging-state candidate for its bound
+connector. The listener has no controller send or setting method.
 
 ## Native reads and qualified settings
 
@@ -82,8 +82,9 @@ the native owner qualifies the current-only schema and its t7/t8 response
 window. The method takes `max_output_current_amps`, `operation_identity`
 and an RFC 3339 `deadline`. When available, it uses the started reader and
 keeps the native outcome and retained ADUs separate from a publication
-error. The synthetic replay supplies a qualified fixture explicitly. The
-[published Gen3 contract](../protocols/tesla/gen3-current-limit-operation-v1.md)
+error. The managed plan refuses a current-only qualifier in configuration.
+The synthetic replay supplies it at construction after ordinary planning.
+The [published Gen3 contract](../protocols/tesla/gen3-current-limit-operation-v1.md)
 still leaves omitted-settings behavior unspecified for production profiles.
 
 After a TCP socket loss, a subsequent acquisition uses the transport's
@@ -96,7 +97,7 @@ another setting can reach the wire.
 | --- | --- |
 | SunSpec | The admitted model and live native span govern [PV controls](../protocols/sunspec/controls-v1.md) and [storage watts](../protocols/sunspec/bess-controls-v1.md). |
 | Huawei | Routed child and current gateway evidence select the applicable [monitoring profile](../protocols/huawei/sun2000-inverter-catalogue-v1.md). A named model in the catalogue alone carries no write authority. A setting uses the selected profile's native register definition and confirmation evidence. |
-| Growatt Protocol II | The [read-only profile](../protocols/growatt/protocol-ii-readonly-v1.md) governs the FC04 reads and native observations. |
+| Growatt Protocol II | The [read-only profile](../protocols/growatt/protocol-ii-readonly-v1.md) governs the FC04 reads and native observations. The factory uses the configured freshness policy when it publishes the inverter, PV system, DC inputs and AC phase facts. |
 | Legacy Wall Connector | The [passive heartbeat contract](../protocols/tesla/legacy-wall-connector-rs485.md) governs allocation, actual current and charging state. |
 | Growatt RS-485 BMS | The [published BMS profile](../protocols/growatt/bms-rs485-1xsxxp-v202.md) supplies native and semantic observations. |
 | Tesla Gen3 Wall Connector | The [qualified provisional current contract](../protocols/tesla/gen3-current-limit-operation-v1.md) governs native configured current, eligible requests and correlated readback. |
