@@ -66,6 +66,11 @@ and capability published by its native owner. Replacing a generation withdraws
 its setting registrations and qualified operations check current evidence,
 including the source epoch. The next driver generation supplies its own routes.
 
+A managed SunSpec instance starts with one chain acquisition for observation
+and initial setting registration. Battery command registration reads the chain
+under its model-definition revision when the observation schema cannot qualify
+those models. Invoking a setting reads the current native chain before sending.
+
 An admitted SunSpec storage setting publishes its readback on the same
 interface observation that periodic polls update. A later receipt advances
 that candidate's revision while preserving its identity.
