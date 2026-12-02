@@ -168,9 +168,10 @@ their existing validation; no individual slice produces a partial typed result.
 - `0x000D` and `0x000E` hold the BMS and battery-pack identity components.
   Company and generation occupy the low and high bytes, respectively, and are
   numeric protocol values rather than a global vendor detector.
-- At `0x0013`, the high byte must be zero. Its low two bits are the observed
-  operating state: soft-starting, standby, charging, or discharging. Any other
-  state encoding rejects the typed result.
+- At `0x0013`, the high byte must be zero. Bits 0 and 1 of the low byte give
+  the operating state (soft-starting, standby, charging, or discharging).
+  Bit 2 independently reports whether the Error byte is valid. Other low-byte
+  flags stay in the native word and leave the operating state unchanged.
 - SOC is the low byte at `0x0015` and must be in the inclusive range 0 through
   100. Its high byte must be zero. Voltage at `0x0016` is unsigned in 10 mV
   units. Current at `0x0017` is signed two's-complement and uses 10 mA units.
@@ -283,6 +284,12 @@ declared revision. Bits 11–15 of `0x0108` are reserved. The separately listed
 second-group Error and Warning offsets `0x0044` and `0x0052` are outside
 the admitted slices.
 
+The typed native status contract reports each applicable warning, protection
+and extension fault when its word was observed. It carries the register, bit,
+name, and clear or set value and preserves the original words. The Error validity
+flag accompanies the raw Error and Extended Error evidence. It does not
+establish polarity, upper-byte validity, or a specific fault state.
+
 ### Evidence for independent status outcomes
 
 A synthetic qualified observation for a lithium iron phosphate pack can have
@@ -291,7 +298,9 @@ The first word gives a cell overvoltage warning and the second gives active
 MOSFET overtemperature protection. Both conditions can be represented in the
 same observation. Clearing either bit changes only the corresponding
 condition in this example. It does not establish that the pack is free of
-all warnings or protections.
+all warnings or protections. These two independently scoped conditions have
+storage-pack SemReg rows. The additional named conditions remain native
+observations with their own register and bit.
 
 The Warning Code uses wording that can also mean alarm. The edition defines
 no independent alarm word or bit. There is no admitted mapping from the
