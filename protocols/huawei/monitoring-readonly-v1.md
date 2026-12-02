@@ -552,11 +552,24 @@ Catalog files `registers-l-v200.json`, `registers-lb-c00.json`, `registers-lb-c1
 
 The [inverter catalogue sign records](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/337815576b5bf5c844632732e33b54fbd605c747/profiles/vendors/huawei/catalog/dictionaries.json)
 state that positive watts mean charging and negative watts mean discharging
-at storage-unit offsets 37001 and 37743 in the listed card editions. The
-storage mapping keeps the signed value on the corresponding unit's pack and
-keeps the original age for a retained reading. The aggregate power at 37765
-and the individual pack power words have no matching sign record and remain
-native evidence. EMMA site battery power follows its separate site derivation.
+for these storage-unit rows.
+
+| Card | Catalogue edition | Offsets |
+| --- | --- | --- |
+| L-LEGACY | `sun2000l-v100r001-05-2018-04-03` | 37001 |
+| L-V200 | `sun2000l-v200r001c00-11-2026-06-27` | 37001, 37743 |
+| LB-C00 | `sun2000lb-v300r024c00-06-2026-06-27` | 37001, 37743 |
+| LB-C10 | `sun2000lb-v300r024c10-08-2026-06-23` | 37001, 37743 |
+| LC | `sun2000lc-v100r023c10-12-2026-06-29` | 37001, 37743 |
+| MA-C00 | `sun2000ma-v100r001c00spc178-10-2026-09-09` | 37001, 37743 |
+| MA-V200 | `sun2000ma-v200r024c00spc111-10-2026-09-09` | 37001, 37743 |
+| SUN-V300 | `sun2000-v300r001c00-solar-inverter-01-2025-01-09` | 37001 |
+
+The storage mapping keeps the signed value on the corresponding unit's pack
+and keeps the original age for a retained reading. The aggregate power at
+37765 and the individual pack power words have no matching sign record and
+remain native evidence. EMMA site battery power follows its separate site
+derivation.
 
 Running-state codes at 37000 and 37741 are 0 offline, 2 running, 3 fault, and 4 sleep. Code 1 is idle on the common cards and standby on `registers-ma-v200.json`, so code 1 stays that card's own word. An unlisted code stays raw.
 
