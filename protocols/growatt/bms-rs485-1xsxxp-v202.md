@@ -179,15 +179,18 @@ their existing validation; no individual slice produces a partial typed result.
   and 127.
 - Remaining and full-charge capacity at `0x001A` and `0x001B` are unsigned in
   10 mAh units. Cycle count at `0x001E` is an unsigned 16-bit count.
-- Only `0x0100`, `0x0101`, `0x0102`, `0x0104`, `0x0105`, and `0x0106` have typed
-  extension meanings: charge time in seconds; current-cycle charge capacity in
-  0.1 Ah; average cell voltage in mV; floating pack voltage in 0.1 V; and
-  cumulative charge and discharge capacity in 0.1 Ah. `0x0103`, `0x0107`
-  through `0x010B`, and both `0x010D` slice words remain opaque.
+- The typed extension measurements are `0x0100`, `0x0101`, `0x0102`, `0x0104`,
+  `0x0105`, and `0x0106`: charge time in seconds; current-cycle charge capacity
+  in 0.1 Ah; average cell voltage in mV; floating pack voltage in 0.1 V; and
+  cumulative charge and discharge capacity in 0.1 Ah.
+- The typed status conditions come from documented warning bits at `0x0022`,
+  fault bits at `0x0107` and `0x0108`, and the separate warning and protection
+  bits at `0x0108`. The conditions require an observed word and the
+  applicability described below. Undecoded bits in those words, `0x0103`,
+  `0x0109` through `0x010B`, and both `0x010D` slice words remain opaque.
 
-The status, capability, topology and condition words are retained at their
-native offsets. The condition definitions below describe native bit evidence
-without adding typed fields to the bounded decoder.
+The status, capability, topology and condition words remain available at their
+native offsets alongside applicable typed fields.
 The control and calibration words the document defines are read and published natively.
 A bit the document leaves undefined stays opaque and named.
 Decoding a field does not by itself send a write.

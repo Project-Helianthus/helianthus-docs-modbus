@@ -462,16 +462,16 @@
       "page": "protocols/growatt/bms-rs485-1xsxxp-v202.md",
       "section": "## Typed read-only fields",
       "kind": "statement",
-      "value": "Only `0x0100`, `0x0101`, `0x0102`, `0x0104`, `0x0105`, and `0x0106` have typed",
-      "reason": "Closed list of typed extension words."
+      "value": "The typed extension measurements are `0x0100`, `0x0101`, `0x0102`, `0x0104`, `0x0105`, and `0x0106`",
+      "reason": "Closed list of typed extension measurements."
     },
     {
       "contract": "bms_contract",
       "page": "protocols/growatt/bms-rs485-1xsxxp-v202.md",
       "section": "## Typed read-only fields",
       "kind": "statement",
-      "value": "`0x0103`, `0x0107` through `0x010B`, and both `0x010D` slice words remain opaque.",
-      "reason": "Extension words that stay opaque."
+      "value": "The typed status conditions come from documented warning bits at `0x0022`, fault bits at `0x0107` and `0x0108`, and the separate warning and protection bits at `0x0108`. The conditions require an observed word and the applicability described below. Undecoded bits in those words, `0x0103`, `0x0109` through `0x010B`, and both `0x010D` slice words remain opaque.",
+      "reason": "Typed condition inputs and their opaque-bit boundary."
     },
     {
       "contract": "bms_contract",
