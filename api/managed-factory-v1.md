@@ -66,6 +66,10 @@ and capability published by its native owner. Replacing a generation withdraws
 its setting registrations and qualified operations check current evidence,
 including the source epoch. The next driver generation supplies its own routes.
 
+Managed Huawei S-Dongle, SmartLogger, and EMMA TCP sessions use Huawei
+native framing for padded identification pages. The Huawei profile still
+validates the page and qualifies its routes and capabilities.
+
 A managed SunSpec instance starts with one chain acquisition for observation
 and initial setting registration. Battery command registration reads the chain
 under its model-definition revision when the observation schema cannot qualify
