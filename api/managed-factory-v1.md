@@ -38,6 +38,8 @@ nanoseconds. The SmartLogger label is also its configured link node slot.
 | --- | --- |
 | `sunspec` | Select unit 1. Set `pv` with its system slot. Set `storage` with system, battery and native segment positions mapped to pack slots. Set `meter` with the site and segment positions, roles and any grid-connection slots. |
 | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | Supply the routed unit allowlist. Set `pv` with its system slot. Set `huawei_storage` with the storage system and configured routed battery slots or the EMMA site battery slot. Set `huawei_meter` with the site, native unit or grid-point membership, roles and any grid-connection slots. |
+| `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id`, the serial transport and `freshness`. This explicit choice enables the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
+| `legacy_wall_connector` | Set the serial path through `transport` and supply the `compatibility` family. An optional `binding` carries `evse_id`, `connector_id`, `primary_id` and `secondary_id`. Supply `freshness` for bound publication. |
 | `growatt_bms_rs485` | Set the serial path, baud, parity, stop bits, response timeout, maximum response delay and quiescence through `transport`. Set the native station `unit_id` and storage system and battery slots through the family block. |
 | `tesla_gen3_hsc` | Set the serial path through `transport`. Supply the owned `charger` profile, configured EVSE and connector slots, `graph` attachment, and the `activation` echo count, turnaround budget and capture bounds through the family block. |
 
@@ -48,6 +50,13 @@ carry the native provenance and keep each endpoint's assets separate. The host
 can provision a startup deadline extension for a family that needs extra time
 at its documented acquisition cadence. It can also reserve retained observation
 capacity for the facts and history it needs. Both are SemReg host options.
+
+The legacy Wall Connector listener receives at 9600 baud. The configured
+primary and secondary IDs attribute matching heartbeat frames to the existing
+EVSE and connector relation on the scoped asset. Valid frames without that
+binding remain available as native observations. A pre-charge heartbeat
+withdraws the charging facts of its bound connector. The listener has no
+controller send or setting method.
 
 ## Native reads and qualified settings
 
@@ -68,6 +77,15 @@ Detached reads of diagnostic values absent from the latest published
 observation report them as unavailable. Fencing cancels an active refresh and
 prevents new refreshes.
 
+The Gen3 instance can register `configure_persistent_current` only when
+the native owner qualifies the current-only schema and its t7/t8 response
+window. The method takes `max_output_current_amps`, `operation_identity`
+and an RFC 3339 `deadline`. When available, it uses the started reader and
+keeps the native outcome and retained ADUs separate from a publication
+error. The synthetic replay supplies a qualified fixture explicitly. The
+[published Gen3 contract](../protocols/tesla/gen3-current-limit-operation-v1.md)
+still leaves omitted-settings behavior unspecified for production profiles.
+
 After a TCP socket loss, a subsequent acquisition uses the transport's
 reconnect backoff and opens a fresh connection. An uncertain setting keeps its
 original disposition and is never resent as part of recovery. Huawei requires
@@ -78,9 +96,11 @@ another setting can reach the wire.
 | --- | --- |
 | SunSpec | The admitted model and live native span govern [PV controls](../protocols/sunspec/controls-v1.md) and [storage watts](../protocols/sunspec/bess-controls-v1.md). |
 | Huawei | Routed child and current gateway evidence select the applicable [monitoring profile](../protocols/huawei/sun2000-inverter-catalogue-v1.md). A named model in the catalogue alone carries no write authority. A setting uses the selected profile's native register definition and confirmation evidence. |
+| Growatt Protocol II | The [read-only profile](../protocols/growatt/protocol-ii-readonly-v1.md) governs the FC04 reads and native observations. |
+| Legacy Wall Connector | The [passive heartbeat contract](../protocols/tesla/legacy-wall-connector-rs485.md) governs allocation, actual current and charging state. |
 | Growatt RS-485 BMS | The [published BMS profile](../protocols/growatt/bms-rs485-1xsxxp-v202.md) supplies native and semantic observations. |
 | Tesla Gen3 Wall Connector | The [qualified provisional current contract](../protocols/tesla/gen3-current-limit-operation-v1.md) governs native configured current, eligible requests and correlated readback. |
 
-Published contract links and the synthetic replays describe software behavior.
-The ongoing Protocol II, legacy Wall Connector and persistent Gen3 integration
-work is tracked in [Modbus registry issue #541](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/541).
+The Protocol II and legacy Wall Connector factory routes are part of
+[Modbus registry issue #541](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/541).
+Their replays use synthetic transport fixtures.
