@@ -17,6 +17,7 @@ page. Other pages keep the status statements in their own text.
 - [eebus-operator-admin.md](https://github.com/Project-Helianthus/helianthus-docs-eebus/blob/main/api/eebus-operator-admin.md)
 - [graphql.md](https://github.com/Project-Helianthus/helianthus-docs/blob/main/api/graphql.md)
 - [mcp.md](https://github.com/Project-Helianthus/helianthus-docs/blob/main/api/mcp.md)
+- [managed-factory-v1.md](managed-factory-v1.md)
 - [modbus-multi-endpoint-runtime.md](modbus-multi-endpoint-runtime.md)
 - [modbus-v1-addon-runtime.md](modbus-v1-addon-runtime.md)
 - [modbus-v1-mcp.md](modbus-v1-mcp.md)
