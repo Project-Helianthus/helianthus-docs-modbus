@@ -68,7 +68,10 @@ including the source epoch. The next driver generation supplies its own routes.
 
 Managed Huawei S-Dongle, SmartLogger, and EMMA TCP sessions use Huawei
 native framing for padded identification pages. The Huawei profile still
-validates the page and qualifies its routes and capabilities.
+validates the page and qualifies its routes and capabilities. A retained Huawei
+PV observation keeps its original receipt and evidence and is marked degraded
+with the native retention reason. The retention window continues from the
+original receipt, including when another routed child supplies a new reading.
 
 A managed SunSpec instance starts with one chain acquisition for observation
 and initial setting registration. Battery command registration reads the chain
