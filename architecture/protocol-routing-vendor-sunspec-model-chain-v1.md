@@ -228,6 +228,10 @@ encodings, unknown enum values, unknown bitfield bits, malformed fixed-width
 strings, and invalid accumulator states retain their raw encoding and cannot
 fabricate a capability. Validation failure is fail-closed for capability
 admission while preserving the occurrence and provenance for diagnosis.
+Where a profile requires only a valid native observation of a field, other
+qualified facts remain available even if that field has no complete canonical
+value. Model 124's treatment of unnamed mode bits is specified in the
+[storage profile](../protocols/sunspec/read-only-core-v1-model-families.md#storage).
 
 `sunspec.phase1@1.0.0` is a separate legacy compatibility profile. Its
 existing int+SF behavior is preserved exactly; it is legacy and must not widen

@@ -245,6 +245,11 @@ Model 124 charge and discharge limits are the SemReg setters on the [controls pa
 | `storage.control.rate_ramp` | 124 | InOutWRte_RmpTms | Secs | none | optional | number |
 | `storage.control.charge_source` | 124 | ChaGriSet | none | none | optional | enum |
 
+A valid Model 124 `StorCtl_Mod` word with unnamed set bits remains available
+as native evidence. It leaves the complete canonical mode unavailable and
+keeps other qualified storage facts admitted. A missing or sentinel mode
+word still fails the required field check.
+
 ### Meters
 
 Models 201, 202, 203, 204, 211, 212, 213, and 214 emit every current, phase-to-neutral voltage, line-to-line voltage, frequency, active power, apparent power, reactive power, power factor, active energy counter, apparent energy counter, reactive energy counter, and event word defined by the model. Totals and per-phase points are both listed. A point the model marks mandatory is required. Every other listed point is optional.
