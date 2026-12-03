@@ -71,7 +71,11 @@ native framing for padded identification pages. The Huawei profile still
 validates the page and qualifies its routes and capabilities. A retained Huawei
 PV observation keeps the last committed value, its original receipt and its
 evidence. It is marked degraded with the native retention reason. The retention window continues from the
-original receipt, including when another routed child supplies a new reading.
+original receipt, including when another routed child supplies a new reading. A
+definitive identity mismatch or confirmed removal withdraws that child's PV
+facts and identity links. An incomplete listing leaves other routed children
+in place. A fresh qualification for the withdrawn child binds its existing
+resources through new native links.
 
 A managed SunSpec instance starts with one chain acquisition for observation
 and initial setting registration. Battery command registration reads the chain
