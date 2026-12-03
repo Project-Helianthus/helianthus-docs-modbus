@@ -25,6 +25,23 @@ The [Fronius SunSpec phase-one evidence packet](../docs/platform/fronius-sunspec
 is an AGPL platform-policy artifact; it independently summarizes sources and
 does not relicense the separate CC0 wire references.
 
+## Retained Huawei PV child samples
+
+A failed child refresh can leave a previously acquired PV value readable. The
+retained child fact stays `available` and carries stored freshness `stale`
+with reason `native.huawei.child_stale`. The value and receipt belong to the
+successful acquisition. A healthy sibling publishes its own new observation.
+SemReg evaluates availability and freshness using the original receipt and the
+configured policy, so a recently retained value can still evaluate as fresh.
+
+This is Helianthus projection behavior. The frozen releases contain matching
+public snapshot evidence for
+[S-Dongle](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/ef525d2a166000be1321ae111dfe46195d687a89/acceptance/vectors/current/sessions/modbus/dongle-tcp/output.json)
+and
+[SmartLogger](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/ef525d2a166000be1321ae111dfe46195d687a89/acceptance/vectors/current/sessions/modbus/logger-tcp/output.json).
+The rule applies to PV child samples. Plant and native provider outcomes keep
+their existing contracts.
+
 ## Application requirements kept out of the CC0 lane
 
 The two opt-in Modbus TCP framing modes are the transport contract for the

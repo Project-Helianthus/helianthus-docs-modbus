@@ -95,6 +95,14 @@ an unsigned native millivolt word for this revision. A decoder preserves the
 raw word, offset, and block membership even when it additionally exposes that
 fixed unit.
 
+The driver calculates the cell-voltage spread by subtracting the minimum
+qualified cell voltage from the maximum across the two cell slices above.
+The diagnostic identifies both cells and the spread retains both voltage
+words. A missing extremum or a maximum below the minimum yields no spread.
+The semantic `storage.cell.voltage_spread` fact requires an inferred
+assertion, a derived origin and derivation metadata. Without these, a
+valid spread remains available as a native diagnostic.
+
 At offset 0x001F, bits 8 through 13 are the reported Battery ID; bits 14 and
 15 are reserved. At offset 0x0070, the whole raw word is the reported
 battery-group ID. Neither value is a Modbus unit identifier, an address
@@ -234,8 +242,11 @@ on the pack.
 ### Error word
 
 Status word `0x0013` bit 2 marks the Error byte as valid at `1` and invalid
-at `0`. The flag description does not specify how it applies to the upper
-byte of `0x0014`. Invalid Error data supplies no condition state.
+at `0`. The flag leaves the separate operating state in bits 0–1 unchanged.
+For example, status words `0x0002` and `0x0006` both report charging, with
+the Error validity flag clear and set respectively. The flag description
+does not specify how it applies to the upper byte of `0x0014`. Invalid Error
+data supplies no condition state.
 
 The recognized range of `0x0014` depends on the BMS company at `0x000D`.
 The edition identifies one supplier variant limited to bits 0–10 and
@@ -292,6 +303,11 @@ and extension fault when its word was observed. It carries the register, bit,
 name, and clear or set value and preserves the original words. The Error validity
 flag accompanies the raw Error and Extended Error evidence. It does not
 establish polarity, upper-byte validity, or a specific fault state.
+
+For the pack warning and protection projection, a clear selected bit is
+insufficient when another named or opaque condition bit in the same word
+is set. The driver retains that word as native evidence and withholds the
+clear state.
 
 ### Evidence for independent status outcomes
 

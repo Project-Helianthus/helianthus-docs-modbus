@@ -149,7 +149,9 @@ a routed unit, and the gateway candidate reads at unit 100.
 A provider addresses only unit 100 and unit 1 for this tuple. It never reads
 unit 0, units 2 and 3, or any other unit, never scans, and never infers a child
 address; the probes of SD-29 to SD-31 were the plan of the observation. The
-extended inventory is addressed to the child only, never to the gateway unit.
+extended inventory is addressed to the child only, never to the gateway unit. See the
+[configured route contract](gateway-readonly-v1.md#configured-s-dongle-child-routes)
+for independent software qualification of explicitly supplied child units.
 
 ### Decision outcomes
 
