@@ -50,6 +50,12 @@ A declared 700-series DER or 800-series battery model selects the V2 plan, with
 listed V1-only models retained as companion decoders. The acquisition still
 validates each observed model's identifier and length before decoding it.
 
+An S-Dongle endpoint can list more than one routed child in `units`.
+The provider qualifies each configured unit with its own model, basic
+identification and inventory entry under the shared gateway guard. A child's
+inventory must corroborate its unit before monitoring starts. An inventory
+entry alone never adds a unit to the configured allowlist.
+
 Provide the SemReg `freshness` policy with each requested publication group.
 A complete policy names `policy_id`, `version`, `fresh_for_ns`,
 `retain_for_ns` and `max_wall_uncertainty_ns`. These publication choices
