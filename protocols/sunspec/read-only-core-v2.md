@@ -379,7 +379,8 @@ Total active power, apparent power, reactive power, power factor, frequency, cab
 
 ### Storage capacity
 
-Model 713, length 7, is DER storage capacity. Watt-hour rating, state of charge, state of health, and charge state reuse the V1 storage fact identifiers.
+Model 713, length 7, is DER storage capacity. Watt-hour rating, state of charge and state of health reuse V1 storage fact identifiers.
+The SunSpec Model 713 definition defines `Sta` as operating health, with `0=OK`, `1=WARNING` and `2=ERROR`. An unassigned word is retained as native evidence without a named status.
 
 | Fact | Model | Point | Unit | Scale factor | Admission | Value kind |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -387,7 +388,7 @@ Model 713, length 7, is DER storage capacity. Watt-hour rating, state of charge,
 | `storage.status.available_energy` | 713 | WHAvail | Wh | WH_SF | optional | number |
 | `storage.status.state_of_charge` | 713 | SoC | Pct | Pct_SF | optional | number |
 | `storage.status.state_of_health` | 713 | SoH | Pct | Pct_SF | optional | number |
-| `storage.status.charge_state` | 713 | Sta | none | none | optional | enum |
+| `storage.status.operating_health` | 713 | Sta | none | none | optional | enum |
 
 ### DC ports
 
