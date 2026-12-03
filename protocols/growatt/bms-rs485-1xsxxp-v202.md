@@ -234,8 +234,11 @@ on the pack.
 ### Error word
 
 Status word `0x0013` bit 2 marks the Error byte as valid at `1` and invalid
-at `0`. The flag description does not specify how it applies to the upper
-byte of `0x0014`. Invalid Error data supplies no condition state.
+at `0`. The flag leaves the separate operating state in bits 0–1 unchanged.
+For example, status words `0x0002` and `0x0006` both report charging, with
+the Error validity flag clear and set respectively. The flag description
+does not specify how it applies to the upper byte of `0x0014`. Invalid Error
+data supplies no condition state.
 
 The recognized range of `0x0014` depends on the BMS company at `0x000D`.
 The edition identifies one supplier variant limited to bits 0–10 and
