@@ -321,12 +321,39 @@ guard, and its guard is Unknown. This section creates no EMMA admission. The
 observation behind each rule is in the
 [SmartLogger observation](smartlogger-observed-inventory-v1.md).
 
-The S-Dongle path does not use these rules as written. The gateway unit's
-listing is never read, because extended inventory is not addressed to the
-gateway unit, and the one inventory read at the child lists only that child (SD-23
-to SD-25 on the [S-Dongle observation](sdongle-observed-identity-v1.md)). How a
-provider learns the child unit without a scan is Unknown. A scan and an inferred
-address are never permitted.
+The S-Dongle path has no gateway inventory. Extended inventory is addressed
+to a child only. The physical observation established a single inverter at
+unit 1 (SD-23 to SD-25 in the
+[S-Dongle observation](sdongle-observed-identity-v1.md)). Route discovery on
+other installations remains unknown.
+
+### Configured S-Dongle child routes
+
+An embedding caller supplies the child unit addresses for the endpoint.
+The provider reads only those child units and the separate gateway unit.
+An inventory entry never extends the configured set. The provider does not
+scan or infer a unit address.
+
+On one connection generation, the provider brackets gateway identification
+and the configured children's initial identity exchanges with the gateway
+search-state read. Each child has its own model block, basic identification
+and extended inventory. The inventory must name that child's configured unit
+exactly once and corroborate the model read there. An entry for another unit
+cannot qualify that route. Each corroborated child still passes the applicable
+[SUN2000 catalogue](sun2000-inverter-catalogue-v1.md) using its own native
+identity operands before monitoring.
+
+A child with contradictory identity evidence is withheld. A separately
+corroborated child can remain qualified while the common gateway evidence is
+valid. When no route qualifies, gateway qualification is insufficient. A
+failed or changed shared guard prevents a current result from that bracket. A
+terminal transport failure during the initial exchange stops the shared
+qualification. The existing read-pacing and persistent non-response
+conditions apply to the endpoint.
+
+A two-child synthetic replay exercises the configured route behavior.
+The single-inverter observation remains the physical evidence. Other physical
+topologies remain unverified. These routes provide read-only acquisition.
 
 ### Routing rules
 
