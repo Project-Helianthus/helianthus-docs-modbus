@@ -57,6 +57,23 @@ The persistent settings write (6/7 → 6/8) is a distinct TEDAPI operation
 read (6/5 → 6/6, §6.4.3) and all other wire-defined operations remain outside
 this lifecycle: any unselected family/tag pair is `NO_SEND`.
 
+### Typed lifetime evidence
+
+[The WC lifetime statistics message](tedapi-specification.md#642-63--64-wcapigetlifetimestatsrequest--wcapigetlifetimestatsresponse)
+defines the terminal statistics wrapper for firmware 26.34.0 and 26.42.0.
+On these versions, an acknowledged current acquisition exposes the counters
+through `Gen3ReadRecord.LifetimeStats()`. Offline replay can select the same
+decoder through `DecodeWCLifetimeReplayForFirmware`. Replay without an admitted
+version retains opaque terminal diagnostics.
+
+The decoded result preserves the presence of the lifetime counters, temperature,
+charging and discharging energy, and each energy period wrapper and scalar.
+Accumulation type stays a signed native value. Omitted values remain absent.
+A malformed documented field makes the qualified acquisition indeterminate and
+the last valid lifetime record stays available under the retention contract.
+The terminal carries station-level energy and provides no meter or connector
+identity for a semantic energy projection.
+
 ## Lifecycle states and transitions
 
 The lifecycle is in exactly one externally visible state: `stopped`,
