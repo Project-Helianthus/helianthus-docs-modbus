@@ -43,7 +43,6 @@ infrastructure.power.import_reactive | helianthus_infrastructure_import_reactive
 infrastructure.status.breaker | helianthus_infrastructure_breaker_open | boolean: closed=0, open=1
 infrastructure.status.connection | helianthus_infrastructure_connection_connected | boolean: disconnected=0, connected=1
 infrastructure.status.fault | helianthus_infrastructure_fault_present | boolean: clear=0, present=1
-infrastructure.status.interlock | helianthus_infrastructure_interlock_active | boolean: clear=0, active=1
 infrastructure.status.readiness | helianthus_infrastructure_ready | boolean: not_ready=0, ready=1
 """
 TRANSPORT_ROWS = """
@@ -145,7 +144,6 @@ helianthus_infrastructure_export_reactive_power_vars | gauge | slot | none
 helianthus_infrastructure_fault_present | gauge | slot | none
 helianthus_infrastructure_import_active_power_watts | gauge | slot | none
 helianthus_infrastructure_import_reactive_power_vars | gauge | slot | none
-helianthus_infrastructure_interlock_active | gauge | slot | none
 helianthus_infrastructure_ready | gauge | slot | none
 helianthus_payload_aa_auto_syn_absorbed_total | counter | none | none
 helianthus_payload_aa_auto_syn_drain_exhausted_total | counter | none | none
@@ -260,10 +258,6 @@ def expected_rules() -> dict:
         ("HelianthusThermalFaultObserved",
          '(helianthus_thermal_fault_present == 1) and on(job, instance, slot) '
          '(helianthus_semantic_field_available{domain="thermal",field="thermal.status.fault"} == 1)',
-         "2m", "warning"),
-        ("HelianthusInfrastructureInterlockObserved",
-         '(helianthus_infrastructure_interlock_active == 1) and on(job, instance, slot) '
-         '(helianthus_semantic_field_available{domain="infrastructure",field="infrastructure.status.interlock"} == 1)',
          "2m", "warning"),
     ]
     return {"groups": [{"name": "helianthus.bounded-coverage", "rules": [
@@ -385,10 +379,10 @@ def validate(text: str, *, thermal_fixture: Path = THERMAL_FIXTURE) -> None:
             raise CheckError(f"fields under the wrong domain heading: {domain}")
     fields = [row[0] for row in expected]
     names = [row[1] for row in expected]
-    if (len(set(fields)) != 32 or len(set(names)) != 32
+    if (len(set(fields)) != 31 or len(set(names)) != 31
             or sum(field.startswith("thermal.") for field in fields) != 13
-            or sum(field.startswith("infrastructure.") for field in fields) != 19
-            or len(fields) * 16 * 2 != 1024):
+            or sum(field.startswith("infrastructure.") for field in fields) != 18
+            or len(fields) * 16 * 2 != 992):
         raise CheckError("invalid reviewed field count or per-target series budget")
     transport = section(text, "## Transport coverage\n", "## Semantic coverage and units\n")
     actual_transport = rows(transport)
@@ -429,7 +423,7 @@ def main() -> int:
     except (CheckError, OSError) as exc:
         print(f"Prometheus semantic coverage: {exc}")
         return 1
-    print("Prometheus semantic coverage passed: 32 bounded fields, 107 emitted metric "
+    print("Prometheus semantic coverage passed: 31 bounded fields, 106 emitted metric "
           "families and 15 Target native families.")
     return 0
 
