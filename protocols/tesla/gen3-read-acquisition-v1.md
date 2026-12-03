@@ -73,9 +73,8 @@ A malformed documented field makes the qualified acquisition indeterminate and
 the last valid lifetime record stays available under the retention contract.
 The terminal does not identify a meter or connector. A managed reader with
 an allocated station publishes qualified lifetime charging and discharging
-energy on the
-[station-level SemReg elements](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/api/v1/packs/evse-v1.md).
-A period-bearing reading stays native.
+energy on the station-level SemReg elements. A period-bearing reading stays
+native.
 
 ## Lifecycle states and transitions
 
