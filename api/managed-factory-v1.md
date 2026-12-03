@@ -43,6 +43,13 @@ nanoseconds. The SmartLogger label is also its configured link node slot.
 | `growatt_bms_rs485` | Set the serial path, baud, parity, stop bits, response timeout, maximum response delay and quiescence through `transport`. Set the native station `unit_id` and storage system and battery slots through the family block. |
 | `tesla_gen3_hsc` | Set the serial path through `transport`. Supply the owned `charger` profile, configured EVSE and connector slots, `graph` attachment, and the `activation` echo count, turnaround budget and capture bounds through the family block. |
 
+For a SunSpec endpoint, the optional `sunspec_models` array declares the native
+model identifiers used to plan acquisition. Include Common model 1 and the
+models the endpoint lists. An omitted or empty array keeps the full V1 registry.
+A declared 700-series DER or 800-series battery model selects the V2 plan, with
+listed V1-only models retained as companion decoders. The acquisition still
+validates each observed model's identifier and length before decoding it.
+
 Provide the SemReg `freshness` policy with each requested publication group.
 A complete policy names `policy_id`, `version`, `fresh_for_ns`,
 `retain_for_ns` and `max_wall_uncertainty_ns`. These publication choices
