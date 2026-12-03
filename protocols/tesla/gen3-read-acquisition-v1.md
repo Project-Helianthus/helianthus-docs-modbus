@@ -71,8 +71,11 @@ charging and discharging energy, and each energy period wrapper and scalar.
 Accumulation type stays a signed native value. Omitted values remain absent.
 A malformed documented field makes the qualified acquisition indeterminate and
 the last valid lifetime record stays available under the retention contract.
-The terminal carries station-level energy and provides no meter or connector
-identity for a semantic energy projection.
+The terminal does not identify a meter or connector. A managed reader with
+an allocated station publishes qualified lifetime charging and discharging
+energy on the
+[station-level SemReg elements](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/api/v1/packs/evse-v1.md).
+A period-bearing reading stays native.
 
 ## Lifecycle states and transitions
 
