@@ -95,6 +95,13 @@ an unsigned native millivolt word for this revision. A decoder preserves the
 raw word, offset, and block membership even when it additionally exposes that
 fixed unit.
 
+The driver calculates the cell-voltage spread by subtracting the minimum
+qualified cell voltage from the maximum. The native diagnostic retains
+both voltage words and their cell locations. The semantic
+`storage.cell.voltage_spread` fact requires an inferred assertion and
+derivation metadata. Without that metadata, the spread remains available
+as a native diagnostic.
+
 At offset 0x001F, bits 8 through 13 are the reported Battery ID; bits 14 and
 15 are reserved. At offset 0x0070, the whole raw word is the reported
 battery-group ID. Neither value is a Modbus unit identifier, an address
@@ -295,6 +302,11 @@ and extension fault when its word was observed. It carries the register, bit,
 name, and clear or set value and preserves the original words. The Error validity
 flag accompanies the raw Error and Extended Error evidence. It does not
 establish polarity, upper-byte validity, or a specific fault state.
+
+For the pack warning and protection projection, a clear selected bit is
+insufficient when another named or opaque condition bit in the same word
+is set. The driver retains that word as native evidence and withholds the
+clear state.
 
 ### Evidence for independent status outcomes
 
