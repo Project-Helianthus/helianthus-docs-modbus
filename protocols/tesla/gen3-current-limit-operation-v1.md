@@ -194,6 +194,25 @@ retention. Public examples must be self-contained and synthetic; publication
 must exclude credentials, personal data, serials, network coordinates, device
 fingerprints, restricted material, and installation captures.
 
+### Validation of completed exchanges
+
+The registry validates evidence for one already-completed Gen3
+current-limit exchange against the caller's selected endpoint, source, source
+epoch, driver generation, unit, operation version, and operation. It supports
+the ConfigureSettings exchange and the separate provisional set and get
+exchanges. A successful receipt includes a nonzero correlation ID, a wall
+timestamp, and a nonnegative monotonic receipt. The request payload must
+identify the selected operation and match its encoded RTU frame. Each of the
+one to eight response payloads must match its
+correlated RTU frame, in arrival order, and the FC100 sequence must end in
+the operation's successful terminal response. The retained evidence copies the
+input bytes and records the wall timestamp in UTC.
+
+The retained owner orders separate exchanges and pairs provisional set with
+readback. The current-limit record constructors validate the claimed values
+before publication. Exchange validation involves no endpoint opening,
+transmission, or authority to activate a charger.
+
 ## Quarantine and recovery
 
 Timeout after possible transmission, partial/short write, cancellation after
