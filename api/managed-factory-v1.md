@@ -64,6 +64,21 @@ binding remain available as native observations. A pre-charge heartbeat
 withdraws the previously published charging-state candidate for its bound
 connector. The listener has no controller send or setting method.
 
+## Managed Huawei PV child identity
+
+A timeout, incomplete reply or incomplete inventory preserves the routed
+child's admitted facts and identity links under the existing freshness policy.
+Definitive identity loss withdraws the affected child's facts and identity
+links. Sibling publications and bindings stay in place.
+
+A newly qualified observation restores publication for the same stable
+resources through fresh bindings. The earlier identity links remain withdrawn.
+Incomplete or stale observations cannot restore a withdrawn child.
+
+This behavior belongs to the managed projection and adds no native wire or
+write capability. The [managed-host regression replay](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/625)
+covers withdrawal and requalification.
+
 ## Native reads and qualified settings
 
 The instance's registered native reads return retained observations. They do
