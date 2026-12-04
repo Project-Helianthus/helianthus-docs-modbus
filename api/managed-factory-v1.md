@@ -36,7 +36,7 @@ nanoseconds. The SmartLogger label is also its configured link node slot.
 
 | Family | Host inputs |
 | --- | --- |
-| `sunspec` | Select unit 1. Set `pv` with its system slot. Set `storage` with system, battery and native segment positions mapped to pack slots. Set `meter` with the site and segment positions, roles and any grid-connection slots. |
+| `sunspec` | Select unit 1. Optionally set `sunspec_models`. Set `pv` with its system slot. Set `storage` with system, battery and native segment positions mapped to pack slots. Set `meter` with the site and segment positions, roles and any grid-connection slots. |
 | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | Supply the routed unit allowlist. Set `pv` with its system slot. Set `huawei_storage` with the storage system and configured routed battery slots or the EMMA site battery slot. Set `huawei_meter` with the site, native unit or grid-point membership, roles and any grid-connection slots. |
 | `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id`, the serial transport and `freshness`. At startup, this explicit choice reads the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
 | `legacy_wall_connector` | Set the serial path through `transport` and supply the `compatibility` family. An optional `binding` carries `evse_id`, `connector_id`, `primary_id` and `secondary_id`. Supply `freshness` for bound publication. |
@@ -63,6 +63,33 @@ EVSE and connector relation on the scoped asset. Valid frames without that
 binding remain available as native observations. A pre-charge heartbeat
 withdraws the previously published charging-state candidate for its bound
 connector. The listener has no controller send or setting method.
+
+## Managed SunSpec model declaration
+
+`sunspec_models` is an optional array of numeric model IDs in TCP `options`
+for `family: sunspec`. Planning rejects the option for other families.
+Omitting it or setting it to `[]` selects the default V1 plan with the full
+V1 decoder set. A nonempty list selects decoders for the listed IDs. Listing
+an ID from 700 through 899 selects the V2 plan for DER or battery monitoring.
+For example, `[1, 120, 701]` selects Common, a V1 nameplate companion and
+DER AC measurement. `[1, 802]` selects Common and battery base monitoring.
+
+The V2 plan also admits listed, supported V1 companions at their exact
+declared lengths. Each companion retains its V1 decoder revision. The bounded
+chain read retains occurrences in wire order, including raw words and
+acquisition provenance. Unlisted or size-mismatched occurrences remain raw
+without an admitted decoder. Listing an ID alone establishes neither decoder
+support nor endpoint qualification.
+
+When V2 is selected, the endpoint source descriptor and typed monitoring
+publication carry V2 registry evidence. Publication uses the configured
+groups and the applicable decoded facts. Model 701 active power keeps the DER
+injection sign. See [SunSpec V2 monitoring capabilities](../protocols/sunspec/read-only-core-v2.md#monitoring-capabilities).
+
+The declaration selects read-only acquisition. Native setting registration
+uses the retained acquisition through the default V1 admission plan. Native
+writes still require the existing V1 qualification, correlated readback and
+generation fencing rules.
 
 ## Managed Huawei PV child identity
 
