@@ -573,6 +573,35 @@ derivation.
 
 Running-state codes at 37000 and 37741 are 0 offline, 2 running, 3 fault, and 4 sleep. Code 1 is idle on the common cards and standby on `registers-ma-v200.json`, so code 1 stays that card's own word. An unlisted code stays raw.
 
+For a current, available running-state sample, the read-only projection
+publishes `storage.status.operating` on the addressed pack in
+`storage.dimension.pack`. The storage-unit selector at 37000 addresses unit 1
+and the selector at 37741 addresses unit 2. Each uses the corresponding pack
+subject. The projection preserves the native word, card-specific state label,
+and addressed identity as evidence.
+
+| Native code and state | Current semantic symbol |
+| --- | --- |
+| 2, running | `storage.status.operating.active` |
+| 1, idle on the common cards | `storage.status.operating.idle` |
+| 1, standby on `registers-ma-v200.json` | `storage.status.operating.standby` |
+| 4, sleep | `storage.status.operating.standby` |
+| 0, offline, or 3, fault | No current symbol |
+
+An unknown sample keeps its raw word when available and publishes no current
+symbol. A retained sample preserves its native evidence and original age and
+publishes no current symbol. Sleep and standby share a semantic symbol, so the
+native label remains necessary to distinguish them.
+
+The LB-C00 synthetic replay supplies one FC03 word, `0x0002`, at offset
+37741 on routed child unit 3. It decodes as running for storage unit 2 and
+produces `storage.status.operating.active` on that unit's synthetic pack
+subject. The replay exercises decoding and projection. Physical confirmation
+of this mapping remains open.
+
+[Released storage semantic contract, pack version 1.1.0](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/api/v1/packs/storage-bms-v1.md).
+[ModbusReg operating-state companion](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/656).
+
 | Offset | Quantity | Type and gain | Unit | Meaning |
 | --- | --- | --- | --- | --- |
 | 37000 | 1 | U16, gain 1 | none | storage unit 1 running state |
