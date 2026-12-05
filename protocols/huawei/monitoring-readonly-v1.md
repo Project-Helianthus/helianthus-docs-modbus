@@ -588,10 +588,14 @@ and addressed identity as evidence.
 | 4, sleep | `storage.status.operating.standby` |
 | 0, offline, or 3, fault | No current symbol |
 
-An unknown sample keeps its raw word when available and publishes no current
-symbol. A retained sample preserves its native evidence and original age and
-publishes no current symbol. Sleep and standby share a semantic symbol, so the
-native label remains necessary to distinguish them.
+An unknown sample keeps its raw word when available. If an answered group
+matches the field, the native field carries that group's observation cycle and
+`retained` flag even while its availability remains unknown. A retained
+sample keeps its native evidence, original observation cycle, and age. A
+zero placeholder still means no established value under the battery rule
+above. Both unknown and retained samples publish no current semantic fact.
+Sleep and standby share a semantic symbol, so the native label remains
+necessary to distinguish them.
 
 The LB-C00 synthetic replay supplies one FC03 word, `0x0002`, at offset
 37741 on routed child unit 3. It decodes as running for storage unit 2 and
@@ -601,6 +605,8 @@ of this mapping remains open.
 
 [Released storage semantic contract, pack version 1.1.0](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/api/v1/packs/storage-bms-v1.md).
 [ModbusReg operating-state companion](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/656).
+[Released BB04 retained producer evidence for LB-C00](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/acceptance/vectors/current/modbusreg/bb04/bb04-huawei-prior-lb-c00-retained.donor-output.json).
+[Released BB04 retained producer evidence for MA-V200](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/acceptance/vectors/current/modbusreg/bb04/bb04-huawei-prior-ma-v200-retained.donor-output.json).
 
 | Offset | Quantity | Type and gain | Unit | Meaning |
 | --- | --- | --- | --- | --- |
