@@ -571,6 +571,15 @@ and keeps the original age for a retained reading. The aggregate power at
 remain native evidence. EMMA site battery power follows its separate site
 derivation.
 
+Current state-of-charge facts require a converted ratio in `[0, 1]`, including
+both endpoints, under the published storage mapping. An out-of-range ratio
+produces no current semantic fact. The raw register words and matching
+observation receipt remain available as native evidence. The battery rule
+above still governs zero words and battery presence. Any vendor sentinel
+meaning for an out-of-range word remains Unknown.
+
+[Huawei storage semantic mapping](https://github.com/Project-Helianthus/helianthus-docs-semantic/blob/main/api/v1/mappings/huawei-luna2000-storage-v1.md).
+
 Running-state codes at 37000 and 37741 are 0 offline, 2 running, 3 fault, and 4 sleep. Code 1 is idle on the common cards and standby on `registers-ma-v200.json`, so code 1 stays that card's own word. An unlisted code stays raw.
 
 For a current, available running-state sample, the read-only projection
