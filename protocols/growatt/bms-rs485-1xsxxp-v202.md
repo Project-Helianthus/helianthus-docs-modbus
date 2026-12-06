@@ -36,6 +36,7 @@ source. It does not reproduce its register tables or create a control recipe.
 - The Battery ID field treatment is bounded by [page 12](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=12).
 - The reported group word and two fixed cell blocks are bounded by [page 14](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=14) and [page 15](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=15).
 - The `0x0109` listing and the `0x010C` exclusion are bounded by [page 15](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=15); the native per-cell balance mapping is bounded by [page 19](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=19) and [page 20](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=20).
+- The extension fault conditions at `0x0107` and `0x0108` are bounded by [page 18](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=18) and [page 19](https://www.amosplanet.org/wp-content/uploads/2022/04/Growatt_BMS_RS485_protocal_1xSxxP_ESS_V2.02-1.pdf#page=19).
 
 The `1xSxxP` label describes this protocol topology.
 It does not automatically apply the contract to any commercial battery,
@@ -297,6 +298,34 @@ definitions apply where the respective extension word is available for the
 declared revision. Bits 11–15 of `0x0108` are reserved. The separately listed
 second-group Error and Warning offsets `0x0044` and `0x0052` are outside
 the admitted slices.
+
+| Word offset | Bit | Condition when set |
+| --- | --- | --- |
+| `0x0107` | 0 | External CAN communication fault |
+| `0x0107` | 1 | Internal CAN communication fault |
+| `0x0107` | 2 | State of charge too low, first level |
+| `0x0107` | 3 | State of charge too low, second level |
+| `0x0107` | 4 | Short circuit |
+| `0x0107` | 5 | Precharge fault |
+| `0x0107` | 6 | External RS-485 communication fault |
+| `0x0107` | 7 | Internal serial communication fault |
+| `0x0107` | 8 | Fault current to earth |
+| `0x0107` | 9 | Front-end chip fault |
+| `0x0107` | 10 | Main power supply fault |
+| `0x0107` | 11 | Sensor power supply fault |
+| `0x0107` | 12 | EEPROM fault |
+| `0x0107` | 13 | Real-time clock fault |
+| `0x0107` | 14 | Cell missing |
+| `0x0107` | 15 | Temperature sample missing |
+| `0x0108` | 0 | Pack voltage sampling fault |
+| `0x0108` | 1 | Pack current sampling fault |
+| `0x0108` | 2 | Load voltage sampling fault |
+| `0x0108` | 3 | External flash fault |
+| `0x0108` | 4 | Calibration parameter load fault |
+| `0x0108` | 5 | Charge MOSFET close fault |
+| `0x0108` | 6 | Charge MOSFET open fault |
+| `0x0108` | 7 | Discharge MOSFET close fault |
+| `0x0108` | 8 | Discharge MOSFET open fault |
 
 The typed native status contract reports each applicable warning, protection
 and extension fault when its word was observed. It carries the register, bit,

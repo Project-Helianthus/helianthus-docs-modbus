@@ -239,7 +239,7 @@ class GrowattContractRules(unittest.TestCase):
     def test_source_locators_are_exactly_the_committed_set(self):
         original = self.page_text(BMS)
         locators = sorted(set(re.findall(r'https://[^)\n]+', original)))
-        self.assertEqual(len(locators), 7)
+        self.assertEqual(len(locators), 8)
         for locator in locators:
             with self.subTest(locator=ENGINE.commitment(locator)):
                 self.write(BMS, original.replace('(' + locator + ')', '(#removed)'))

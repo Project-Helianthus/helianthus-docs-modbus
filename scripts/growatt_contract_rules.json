@@ -646,6 +646,14 @@
       "page": "protocols/growatt/bms-rs485-1xsxxp-v202.md",
       "section": null,
       "kind": "source_locator",
+      "value": "EhNGLfF04ZjorQ9pIlH4ZA0eSj+95vHVDSAeUWBxofY",
+      "reason": "Public source locator for page 18 of the declared BMS revision. The value is the commitment of the exact locator; no other locator is admitted."
+    },
+    {
+      "contract": "bms_contract",
+      "page": "protocols/growatt/bms-rs485-1xsxxp-v202.md",
+      "section": null,
+      "kind": "source_locator",
       "value": "ezBOgxYVU0FdonPtpBGBaEkfOXnGw3IIiW02p5FzZzk",
       "reason": "Public source locator for page 19 of the declared BMS revision. The value is the commitment of the exact locator; no other locator is admitted."
     },
