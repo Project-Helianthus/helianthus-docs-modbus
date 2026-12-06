@@ -44,7 +44,7 @@ EXPECTED = {
     ('bms_contract', 'statement'): 42,
     ('bms_contract', 'slice'): 7,
     ('bms_contract', 'forbidden'): 3,
-    ('bms_contract', 'source_locator'): 7,
+    ('bms_contract', 'source_locator'): 8,
     ('protocol_ii_identity', 'heading'): 3,
     ('protocol_ii_identity', 'statement'): 8,
     ('protocol_ii_fc04', 'heading'): 2,
