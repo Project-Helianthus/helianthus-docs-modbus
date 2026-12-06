@@ -187,37 +187,42 @@ contract.
 
 | Path | Cycle order |
 | --- | --- |
-| SmartLogger | counter at unit 0; logger plant groups at unit 0 once observed; at each listed and allowed inverter, the status, string, and energy groups |
+| SmartLogger | Counter at unit 0, then logger plant groups at unit 0 once observed. Read listed and allowlisted children after the gateway guard and gateway groups, in ascending child-unit order. For an inverter, read status, string, and energy. For a `PowerMeter` child, read FC03 at 32260 (33 words), followed by 32335 (30 words). |
 | EMMA | site energy, site power, and state of charge at unit 0 once observed; at each listed and allowed inverter, the status, string, and energy groups |
-| S-Dongle | search-sequence guard at unit 100; plant power and plant active power at unit 100 once observed; at unit 1, the status, string, power, and energy groups |
+| S-Dongle | Search-sequence guard at unit 100, then plant power and plant active power at unit 100 once observed, then the status, string, power, and energy groups at each configured and qualified inverter. Each inverter also receives optional reads for the catalogue battery windows and the meter windows at 37100 (1 word), 37101 (24 words), 37125 (1 word), and 37126 (13 words). |
 
 A group that the monitoring contract marks as planned is not part of a
 production cycle until an operator-approved observation records its answer and
-the monitoring contract is revised. A refused group is not part of the cycle on
-a family where it was refused.
+the monitoring contract is revised. S-Dongle inverter battery and meter window
+refusals follow the [optional-group rules](inverter-battery-readonly-v1.md#optional-groups).
 
-**Per-child isolation.** A failure of one child, by timeout, exception, or a
-malformed reply, withholds that child for the cycle only. It never fails a
-sibling or the gateway, never triggers a re-enumeration, a scan, or a sibling
-repeat, and repeated failures back off that child alone. A failure of the
+**Per-child isolation.** A failed required read, by timeout, exception, or a
+malformed reply, withholds that child for the cycle only. Both SmartLogger
+meter windows are required for that child to be current. A child failure never
+fails a sibling or the gateway, never triggers a re-enumeration, a scan, or a
+sibling repeat, and repeated failures back off that child alone. A failure of the
 gateway guard or of the listing withholds every child of the endpoint for the
 cycle, as the routing rules of the [gateway contract](gateway-readonly-v1.md)
 state.
 
 **Retention.** Each group's last complete reading is retained with the time of
-the read that carried it, its unit, its connection generation, and the
-identity it was read under. A group either decodes whole or contributes nothing
-for the cycle: no field is taken from a partial or malformed reply, and a
-failed group keeps its last complete reading with its original age. A fact's
+the read that carried it, its unit, its connection generation, and its routed
+identity or validated SmartLogger listing entry. A group either decodes whole
+or contributes nothing for the cycle: no field is taken from a partial or
+malformed reply, and a failed group keeps its last complete reading with its
+original age. A fact's
 freshness is the age of the reading that carried it, never the age of the
 cycle. A reconnect starts a new connection generation, and no child reading is
-taken in it before that child's identity is read again.
+taken in it before re-establishing the route. An inverter requires a fresh
+identity read. A SmartLogger meter requires a validated listing and an
+allowlisted routed unit.
 
 **Loss.** What is not published is named, not hidden: the planned groups until
 they are observed, the refused power group on the M3 and MAP0 series, the words
 of a group that the monitoring contract does not consume, the battery group of
-the MAP0 series, every zero word at a battery offset, and every meter value. A
-consumer sees each of them as Unknown, never as zero, empty, or false.
+the MAP0 series, every zero word at a battery offset, and values from meter
+groups outside the production cycle. A consumer sees each of them as Unknown,
+never as zero, empty, or false.
 
 ## Production-site rules
 
@@ -228,9 +233,10 @@ consumer sees each of them as Unknown, never as zero, empty, or false.
    are never sent.
 2. **Units.** Child reads go only to units in the intersection of the validated
    listing and the operator allowlist on the SmartLogger and EMMA paths, and
-   only to unit 1 on the S-Dongle path. No unit is scanned or probed, and no
-   read goes to a PLC, backup-box, or meter unit while it has no class
-   contract.
+   only to configured and qualified inverter units on the S-Dongle path.
+   The provider reads SmartLogger meter units only when the validated listing
+   labels them `PowerMeter` and the operator allowlists them. PLC and backup-box
+   units are withheld. The provider does not scan or probe other units.
 3. **Approval.** The first run at a site, any read that the linked pages do not
    list, and any planned group need the operator's approval at action time, and
    the first such run is an observation, not production. Production follows

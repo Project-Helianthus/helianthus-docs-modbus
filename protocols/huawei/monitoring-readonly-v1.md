@@ -163,10 +163,9 @@ Other decoded names remain unchanged and provisional as recorded there.
 The logger answers at unit 0. Its listing names eight inverters at units 1
 through 8, a PLC at unit 9, and two meters at units 11 and 19. Child reads go only
 to listed units in the operator allowlist, under the routing rules of the
-[gateway contract](gateway-readonly-v1.md). The PLC and the meters have no class
-contract, so no monitoring read is sent to units 9, 11, or 19. The one meter
-run read units 11 and 19 under the operator's approval as an observation, not as
-production (see the meter paths below).
+[gateway contract](gateway-readonly-v1.md). The PLC at unit 9 receives no
+monitoring read. The operator opts in to monitoring a listed `PowerMeter`
+by adding its routed unit to the allowlist.
 
 ### Inverter groups (M3 series)
 
@@ -229,7 +228,7 @@ the plant AC power.
 | String voltage and current per inverter | string group | Voltage Proven and current Hypothesis at units 1 and 2; Hypothesis at units 3 through 8 |
 | PV power per inverter | power group, refused | Unknown |
 | Plant PV power and energy | plant groups, planned | Hypothesis (documentary) |
-| Grid or meter power and energy | AC and energy groups at meter units 11 and 19, answered once (MM-01) | Hypothesis for the value form, withheld while no meter class contract exists; the sign is Unknown (meter paths below) |
+| Grid or meter power and energy | AC and energy groups at meter units 11 and 19, answered once (MM-01) | Hypothesis for the value form; the sign is Unknown (meter paths below) |
 | Battery state of charge and power | no battery is described; zero words only (MS-07) | Unknown; the zero words are not published as a battery value |
 
 ## EMMA path
@@ -302,12 +301,9 @@ battery group (Hypothesis); it is not part of the planned reads.
 
 ### Units
 
-The S-Dongle answers its own registers at unit 100, and its one child answers at
-unit 1. The consulted S-Dongle editions state unit 100 for the dongle and units
-1 through 247 for the devices behind it. The recorded stop of the
-[S-Dongle observation](sdongle-observed-identity-v1.md) stays in force, so no
-production read is sent until a same-class run matches the whole tuple on one
-connection generation.
+The S-Dongle answers its own registers at unit 100. In the single-inverter
+observation, the child answered at unit 1. Production reads follow the
+[configured child routing and qualification rules](gateway-readonly-v1.md#configured-s-dongle-child-routes).
 
 ### Inverter groups (M1 series)
 
@@ -359,7 +355,7 @@ and on the inverter-exposed meter group (DN-05). The two are never mixed.
 | --- | --- | --- |
 | PV input power, active power, strings, and PV energy | inverter groups at unit 1 (energy Hypothesis) | Proven at the observed child; family-wide Hypothesis |
 | Plant DC input, consumption, grid exchange, and battery power | plant groups at unit 100, planned | Hypothesis (documentary) |
-| Grid meter power and energy | inverter-side meter groups at unit 1, answered once (MM-16) | Hypothesis for the value form, a cross-family layout, withheld while no meter class contract exists; the status and type words Unknown (meter paths below) |
+| Grid meter power and energy | inverter-side meter groups at unit 1, answered once (MM-16) | Hypothesis for the value form, a cross-family layout; the status and type words Unknown (meter paths below) |
 | Battery state of charge and power | no battery is described; zero words only (MD-05) | Unknown; the zero words are not published as a battery value |
 
 ## Version gate: the power group
@@ -406,10 +402,8 @@ it, and the transformer ratios and the meter number stay Unknown.
 The rule that follows is contract, not evidence. An absent battery group is
 Unknown, never zero. A zero word at a battery offset is never published as a
 state of charge, power, or energy of zero, and presence is never decided from
-the absence of an exception. An exception on a battery read does not negate the
-identified parent inverter, and the last-known-good battery values are retained
-with their original age, as the
-[optional-group contract](luna2000-optional-group-v1.md) states.
+the absence of an exception. Battery acquisition follows the [optional-group rules](inverter-battery-readonly-v1.md#optional-groups)
+and the [battery presence rules](luna2000-optional-group-v1.md).
 
 ## Meter paths
 
@@ -429,10 +423,8 @@ word counts only, and no reference reading of any meter, such as its display or 
 second meter, was taken. The operator's description of a meter is configuration
 under the [power-meter contract](gateway-power-meter-v1.md). It identifies no
 meter, and every meter stays `INSUFFICIENT_EVIDENCE` until an identity read under
-a meter class contract exists. The meter-unit and sensor groups below are not
-named in the cycle order of the [pacing contract](read-pacing-v1.md), and a meter
-unit is sent no production read while it has no class contract. Adding one of
-them to a production cycle is a revision of both pages.
+a meter class contract exists. The EMMA built-in sensor groups remain outside
+the production cycle.
 
 | Path | Meter, per the operator | Exposure observed | Answered with data | Refused | Grade |
 | --- | --- | --- | --- | --- | --- |
@@ -441,6 +433,13 @@ them to a production cycle is a revision of both pages.
 | S-Dongle | a CHINT DTSU666-family meter on the inverter's RS-485 bus | the child inverter's unit 1; the child's listing names only itself | the meter status word, the AC group, the meter type word, and the lines group | none | Proven (answered); value form Hypothesis; status and type words Unknown |
 
 ### SmartLogger meter units
+
+Each [production cycle](read-pacing-v1.md#production-acquisition-cycle) reads
+listed and allowlisted `PowerMeter` units after the gateway guard and gateway groups, in ascending child-unit order.
+At each meter, the provider reads FC03 at 32260 (33 words), followed by 32335 (30 words).
+The provider omits 32293 (6 words) and 33000 (7 words). The
+[power-meter contract](gateway-power-meter-v1.md#exposure-routed-gateway-level-or-inverter-side)
+defines the child outcome.
 
 The reads went to units 11 and 19, the routed units that key 5 gives for the two
 `PowerMeter` entries of the listing (PM-01). The run read the listing again
@@ -491,6 +490,11 @@ contract).
 | MM-15 | Which of the three built-in energy counters is import and which is export. The editions name them total, negative, and positive and state no direction. The names of the feed-in and supply energies in the grid and consumption energy group state a direction. | Unknown for the built-in counters; Hypothesis (documentary) for the grid energies |
 
 ### S-Dongle child unit 1 groups
+
+At each qualified S-Dongle inverter child, the provider reads the
+inverter-side FC03 meter windows at 37100 (1 word), 37101 (24 words), 37125 (1 word), and 37126 (13 words).
+They are optional groups alongside the battery windows on that inverter's
+catalogue card and follow the same [optional-group rules](inverter-battery-readonly-v1.md#optional-groups).
 
 Four reads went to the child, unit 1, after the child's model read, which was the
 first request of the connection.

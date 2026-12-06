@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- SmartLogger production cycles read the AC and energy windows of each
+  listed and allowlisted power meter. S-Dongle inverter cycles read the
+  catalogue battery and inverter-side meter windows as optional groups.
 - This repository now holds the Modbus, SunSpec and Fronius pages and the
   documentation checks that travel with them. The Modbus Trusted Revision
   workflow, its contract and its required check stay in helianthus-docs-ebus.
