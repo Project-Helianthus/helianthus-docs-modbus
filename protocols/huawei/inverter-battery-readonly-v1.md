@@ -108,7 +108,12 @@ either class.
 The SUN2000 battery attachment and the LUNA2000 battery unit presence are
 optional groups. An absent group yields unknown values, never numeric zero. A
 read exception on an optional group does not negate an already identified unit
-and retains last-known-good values where a future profile permits.
+and retains last-known-good values with their original age. On the S-Dongle
+path, the inverter's catalogue battery windows and its inverter-side meter
+windows are optional groups. The provider records a refused optional window
+as a loss and stops requesting it. Its current facts are unknown, never
+numeric zero, and the inverter remains current when its required reads
+succeed.
 
 ## Safety
 

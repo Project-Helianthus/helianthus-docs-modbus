@@ -79,15 +79,18 @@ it is never read as limited to the observed build. Whether the SmartLogger path
 also serves meter values at its unit 0 is Unknown (PM-07), as is whether the
 S-Dongle's plant grid power at unit 100 comes from the same meter.
 
-Because no meter class contract exists, a meter that is listed and allowed is
-withheld as having no class contract under the child-routing rules in the
-[gateway contract](gateway-readonly-v1.md), and no production read is sent to its
-unit. The reads of the meter run were observations under the operator's
-approval. When a meter class contract exists, it states the exposure path it
-observed and its reads follow the same listing-intersect-allowlist rule. A
-gateway-level exposure would need its own gateway contract, and an inverter-side
-exposure belongs to the inverter's contract, which does not cover meter words
-(profile selection stays `NO_ADMISSIBLE_PROFILE`). Neither exists.
+The provider reads a SmartLogger child labeled `PowerMeter` when its routed
+unit is in both the validated listing and the operator allowlist. Each
+[production cycle](read-pacing-v1.md#production-acquisition-cycle) reads FC03
+at that unit: 32260 (33 words), followed by 32335 (30 words). The provider omits
+32293 (6 words) and 33000 (7 words). The meter child is current when both
+reads succeed. A refusal makes that child stale and preserves its
+last-known-good readings with their original age. The listing label routes
+these reads and leaves native meter identity at `INSUFFICIENT_EVIDENCE`.
+
+On the S-Dongle path, the provider reads the
+[inverter's meter windows](monitoring-readonly-v1.md#s-dongle-child-unit-1-groups)
+as optional groups at the inverter's own unit.
 
 ## Role is configuration
 

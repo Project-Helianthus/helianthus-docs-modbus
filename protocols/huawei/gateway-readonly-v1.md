@@ -367,8 +367,10 @@ topologies remain unverified. These routes provide read-only acquisition.
    model string, the product type, and the sensitive identity attribute never
    map an entry to a unit. The observed listing order is not unit order.
 3. **A listing is never identity.** The model, firmware, product type, and unit
-   in an entry are native listing evidence. They are retained, and they never
-   select a class or profile, admit a child, or supply an element of a tuple.
+   in an entry are retained as native listing evidence.
+   The SmartLogger `PowerMeter` label selects only the
+   [power-meter reads](gateway-power-meter-v1.md) for a listed and allowlisted
+   unit.
    Identity is read at the routed unit under the class contract, and all
    identity reads of one tuple are taken at the same routed unit on one
    connection generation. A provider may use the listing to limit which
@@ -408,7 +410,7 @@ themselves are contract.
 | One child times out while siblings answer | a routed read for one unit times out | that child is withheld for the cycle as `child_timeout`, with its last-known-good observation and age retained; no re-enumeration, scan, or sibling retry; repeated timeouts back off that child only | siblings and the gateway unaffected | Unknown (no child read timed out) |
 | Gateway-unit read fails | the counter or inventory read at the gateway unit times out, is an exception, or is malformed | the endpoint is `INSUFFICIENT_EVIDENCE`; no child read; no child-unit scan and no extended-MEI fallback | all children of this endpoint | Unknown |
 | Listing and routed model disagree | the listing's model differs from the model read at the routed unit | withheld as `identity_mismatch`; both readings are retained; the unit is not reassigned | none | Unknown (all eight agreed, and the two EMMA inverters agreed) |
-| Listed class has no class contract | a listed and allowed unit labeled PLC, PowerMeter, or BackupBox | withheld as `no_class_contract`; no routed read | none | Proven (the entries exist, the backup-box entry of an EMMA among them) |
+| Listed class has no class contract | a listed and allowed unit labeled PLC or BackupBox | withheld as `no_class_contract`; no routed read | none | Proven (the entries exist, the backup-box entry of an EMMA among them) |
 | Allowlist empty | no unit is allowed | every child is withheld as `not_allowlisted`; the enumeration itself may still run | the whole endpoint | Unknown |
 
 ### Guard-counter re-read rule
@@ -419,8 +421,9 @@ themselves are contract.
    it equals the bound value, the cycle may read the intersection of the
    listing and the allowlist. If it differs, no routed read is sent in that
    cycle, a fresh enumeration under the full counter bracket is required, and
-   every child must be identified again at its routed unit before it counts as
-   identified. Observations that came from the stale listing remain
+   each inverter must be identified again at its routed unit. A power meter
+   must be listed again as `PowerMeter` and remain allowlisted before it is
+   read. Observations that came from the stale listing remain
    last-known-good history with their original age.
 3. A counter re-read that fails (exception, timeout, or malformed reply) leaves
    the listing unconfirmed: no routed read in that cycle, no fallback, no scan.
