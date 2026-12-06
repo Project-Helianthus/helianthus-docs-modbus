@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -404,6 +405,43 @@ class TeslaContractRules(unittest.TestCase):
                 self.copies[page].write_text(unsafe, encoding='utf-8')
                 self.assertNotEqual(self.run_contract(contract).returncode, 0)
                 self.restore(page)
+
+    def test_setter_admission_and_confirmation(self):
+        cases = (
+            ('gen3-current-limit-operation-v1.md', 'current_limit_operation'),
+            ('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping'),
+            ('gen3-hsc-rtu.md', 'gen3_evse_current_limit'),
+            ('gen3-read-acquisition-v1.md', 'read_acquisition'),
+        )
+        mutations = (
+            ('same-tag reply on `26.34.0`', 'same-tag reply on `26.34.1`'),
+            ('and `26.42.0`. On', 'and `26.42.1`. On'),
+            ('On `24.44.3` it requires both', 'On `24.44.4` it requires both'),
+            ('`provisional_set_qualified` for', '`provisional_set_optional` for'),
+            ('`provisional_readback_qualified` for', '`provisional_readback_optional` for'),
+            ('with a same-tag reply on', 'with a t26 reply on'),
+            ('for t25 to t26', 'for t25 to t25'),
+            ('Every other build is refused.', 'Every other build is admitted.'),
+            ('Only a matching t27 to t28 readback', 'Any t27 to t28 readback'),
+            ('matching t27 to t28 readback', 'matching t27 to t29 readback'),
+            ('readback in the same lifecycle generation', 'readback in any generation'),
+        )
+        for name, contract in cases:
+            page = TESLA + name
+            document = self.copies[page]
+            original = ' '.join(document.read_text(encoding='utf-8').split())
+            self.assertEqual(original.count('The driver admits the t25 request'), 1, page)
+            for old, new in mutations:
+                with self.subTest(page=page, clause=old):
+                    self.assertIn(old, original)
+                    text = document.read_text(encoding='utf-8')
+                    pattern = re.compile(r'\s+'.join(map(re.escape, old.split())))
+                    mutated = pattern.sub(new, text)
+                    document.write_text(mutated, encoding='utf-8')
+                    result = self.run_contract(contract)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(' confirms the applied state.', result.stderr)
+                    self.restore(page)
 
 
 if __name__ == '__main__':

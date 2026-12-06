@@ -74,6 +74,7 @@ for mutation in \
   's/An exchange timeout before the operation deadline is `TIMEOUT`/An exchange timeout before the operation deadline is `INDETERMINATE`/' \
   's/Mutation and confirmation readback must use the same lifecycle generation./Mutation and confirmation readback may use different generations./' \
   's/Allocated current of at least 6 A/Allocated current of at least 0 A/' \
+  's/installation current with t5 to t6 before t25/installation current with t27 to t28 before t25/' \
   's/is not a setter/is a setter/' \
   's/it is not a mutation retry/it is a mutation retry/' \
   's/it cannot prove causal application/it proves causal application/' \
@@ -133,7 +134,16 @@ for mutation in \
   's/selects the responder explicitly\./selects no responder./' \
   's/A record from another endpoint instance counted as current\./A record from another endpoint instance is historical./' \
   's/A readiness probe used after any event was reported, or without explicit configuration\./A readiness probe used after any event was reported is accepted./' \
-  's/every later build of that same Gen3 version line/only the exact operation label/' \
+  's/every eligible read build/only the exact operation label/' \
+  's/The host keeps retrying instance start/The host tries instance start only once/' \
+  's/the serial device is absent or/the serial device is present and/' \
+  's/the start-up exchange has not completed/the start-up exchange has completed/' \
+  '/^An optional readiness probe /s/first$/last/' \
+  's/to check for a station already in routed mode/to force the station into routed mode/' \
+  's/during a read invalidates readiness and triggers fresh activation/during a read preserves readiness/' \
+  's/every attempted read timed out/any attempted read timed out/' \
+  's/An empty cycle leaves readiness in place/An empty cycle invalidates readiness/' \
+  's/requires fresh activation/reuses earlier activation/' \
   's/| Provisional readback | 6 | 27 → 28 |/| Provisional readback | 6 | 27 → 29 |/' \
   's/| `indeterminate` |/| `unknown` |/' \
   's/at most five minutes\./at most one hour./' \
@@ -258,10 +268,10 @@ for mutation in \
   expect_tesla_rule_failure statement --check-tesla-generation-contracts "$tesla_fixture" "$tesla_gen3_document"
 done
 
-# The driver read floor must not replace the separate exact mutation admission.
+# The driver read floor and setter admission are checked separately.
 for mutation in \
-  's/can qualify a later build on the/can only qualify the exact build on the/' \
-  's/line at or above `wc3_24_44_3` only when/line without a minimum build only when/' \
+  's/can qualify a numeric build at or/can only qualify the exact build at or/' \
+  's/above `24.44.3`, or the identified MID 25.2.2 build/above `26.34.0`, or the identified MID 25.2.2 build/' \
   's/nothing is sent/an unqualified request is sent/' \
   's/explicit operator confirmation at action time/cached permission at action time/'; do
   mutate_tesla_page "$tesla_gen3_document" "$mutation"
@@ -281,8 +291,8 @@ expect_tesla_rule_failure statement --check-tesla-legacy-evse-current-contract "
 for mutation in \
   's/id="exact-24443-body-and-evidence-contract"/id="current-limit"/' \
   's/zero timeout removes the provisional/zero timeout keeps the provisional/' \
-  's/mutation on the exact operation version `wc3_24_44_3`/mutation on every later build/' \
-  's/correlated readback rather than acknowledgement alone/acknowledgement alone/' \
+  's/Every other/Every later/' \
+  's/Only a matching t27 to t28 readback/The set reply alone/' \
   's/persistent settings are not a driver setter/persistent settings are a driver setter/' \
   's/encodings and duplicate documented singular members while retaining unknown/encodings but accepts duplicate documented singular members while retaining unknown/' \
   's/A readback alone does not establish/A readback alone establishes/'; do
@@ -1435,6 +1445,7 @@ for mutation in \
   's/and reject 6.5 A before any read or mutation./and accept 6.5 A before any read or mutation./' \
   's/The pause encodes 6 A with inhibit and therefore needs a usable same-generation t28 configured bound of at least 6 A before t25./The pause encodes 0 A and therefore needs a usable same-generation t28 configured bound of at least 0 A before t25./' \
   's/A cached 5 A bound yields no request, and a bound of 5 A first learned by the prerequisite t27 sends no t25./A cached 5 A bound sends the pause, and a bound of 5 A first learned by the prerequisite t27 sends t25./' \
+  's/installation current from t5 to t6 before t25/installation current from t27 to t28 before t25/' \
   's/Missing, zero or invalid configured current sends no release t25 and yields no confirmed release./Missing configured current sends release t25 and confirms the release./' \
   's/A t28 received 70 s after a 60 s provisional set withholds the current allocation and retains the expiry fact./A t28 received 70 s after a 60 s provisional set keeps the current allocation./' \
   's/A newer t28 with field 2 explicitly zero supersedes an earlier persistent t8 as unknown and retains the raw zero and evidence without publishing a numeric limit./A newer t28 with field 2 explicitly zero publishes the earlier t8 numeric limit./' \

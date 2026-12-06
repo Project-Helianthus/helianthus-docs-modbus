@@ -3,9 +3,8 @@
 ## Scope and evidence status
 
 This contract defines driver admission, native records and outcomes for the
-Tesla Wall Connector Gen 3 FC100 current-limit path. The driver's only setter
-of `evse.limit.allocated_current` is the independently qualified provisional
-operation on the exact operation version `wc3_24_44_3`.
+Tesla Wall Connector Gen 3 FC100 current-limit path for the provisional setter
+of `evse.limit.allocated_current`.
 The persistent settings write (t7 to t8) is not a setter.
 FC101, FC102, enable, and disable stay outside. An explicitly called
 provisional set or withdrawal whose capability is independently qualified and
@@ -17,17 +16,20 @@ standalone t27 read is also a read observation of the acquisition lifecycle.
 The [TEDAPI message specification](tedapi-specification.md#64-family-6-wall-connector)
 (§§6.4.4, 6.4.10–6.4.11, 6.6.2, 7.1, 7.8 and 9.3) defines the message schema
 and behavior. The [RS-485 site-controller protocol specification](rs485-site-controller-protocol.md#5-function-code-100-tedapitunnel)
-(§§2.5, 5 and 11.2) defines the FC100 framing and terminal envelopes. Firmware
-`26.34.0` and `26.42.0` have a same-tag t25 RS-485 reply, not a specified t26
-ACK; neither is admitted by this driver setter. The specifications do not
-establish the provisional setter's t26 terminal or its time and value
-semantics on `24.44.3`. The driver's t26 contract requires independent
-qualification of that exact operation; it is not a wire coverage claim.
+(§§2.5, 5 and 11.2) defines the FC100 framing and terminal envelopes.
 
-Driver admission is limited to `wc3_24_44_3`. A known HSC version,
-`compatible_candidate`, successful parsing, or a read-only capability does not
-qualify a current-limit operation. An unknown terminal or field interpretation
-refuses dispatch. Legacy Wall Connector RS-485 is outside this contract.
+The driver admits the t25 request with a same-tag reply on `26.34.0` and
+`26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for
+t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other
+build is refused. Only a matching t27 to t28 readback in the same lifecycle
+generation confirms the applied state.
+The t26 schema defines a message body. The specifications leave the RS-485
+terminal, time and value semantics on `24.44.3` unknown. The two qualification
+members select the driver contract for that build. A known HSC version,
+`compatible_candidate`, successful parsing,
+or a read-only capability does not qualify a current-limit operation. An
+unknown terminal or field interpretation refuses dispatch. Legacy Wall
+Connector RS-485 is outside this contract.
 
 ## Ownership and consumers
 
@@ -54,10 +56,10 @@ the reason retained. Admission is scoped to exactly one
 | Required input | Fail-closed rule |
 | --- | --- |
 | Action authority | For an operation admitted through the semantic operation route (helianthus-docs), the route's runtime intent owner supplies the authority evidence that binds target, operation, values, and validity interval. Explicit authority binds the selected target, operation, values, and validity interval. Offline fake/replay authority cannot authorize live I/O. Live authority binds the route target, operation, values and validity interval; a cached read, configured endpoint, or document is insufficient. A qualified explicit provisional set or withdrawal is admitted without explicit operator confirmation at action time. Separate operator approval stays only for an agent or test acting on a real installation. Profile, version, generation, and dispatch checks remain admission conditions. |
-| Profile and version | Explicit Gen3 identity, exact HSC profile compatibility, `wc3_24_44_3` operation schema, and independently qualified capability for the selected operation. Unknown, conflicting, legacy, or unenumerated operation versions deny dispatch. |
+| Profile and version | Explicit Gen3 identity, compatible HSC profile, the build-specific qualification above, and a valid t27 acquisition window. Unknown, conflicting, legacy, or unenumerated operation versions deny dispatch. |
 | Endpoint and generation | Explicit unicast node and configured endpoint, current nonzero lifecycle generation, compatible HSC activation state, and no fence/quarantine. No discovery, broadcast, profile fallback, or inferred default target. |
 | Single-flight ownership | One serialized initiator and one in-flight exchange per endpoint. The mutation and its readback remain bound to one operation identity and the same lifecycle generation; no competing local mutation may interleave. This does not exclude an external actor. |
-| Values and scope | Allocated current of at least 6 A sends t25 with that current, a timeout of 900 seconds, and inhibit false. Allocated current 0 A pauses: t25 carries current 6 A, a timeout of 900 seconds, and inhibit true. Allocated current from 1 A through 5 A is refused before send. The driver uses the configured-current value of the latest t28 in the same lifecycle generation as its bound; the encoded current, including 6 A for a pause, must not exceed it. Non-integer requests are refused before any read or mutation. With no t28 yet in the generation, the owner reads t27 to t28 first. Absent current or unsupported field semantics deny dispatch. |
+| Values and scope | Allocated current of at least 6 A sends t25 with that current, a timeout of 900 seconds, and inhibit false. Allocated current 0 A pauses: t25 carries current 6 A, a timeout of 900 seconds, and inhibit true. Allocated current from 1 A through 5 A is refused before send. The encoded current, including 6 A for a pause, must fit a usable bound. Non-integer requests are refused before any read or mutation. On `24.44.3` the bound is the configured-current value of the latest current t28 in the same lifecycle generation. With no t28 yet in that generation, the owner reads t27 to t28 first. On `26.34.0` and `26.42.0` the native setter reads the maximum installation current with t5 to t6 before t25 (TEDAPI §6.4.3). An absent or unusable bound prevents t25. |
 | Interlocks | The interlocks are the semantic guard recheck (epoch, generation, binding, and capability revisions) and the station's own protections. No further interlock policy applies; a caller may add a precondition on a published status fact. This contract supplies no fault register, bit mask, or charging-state inference. |
 | Timing and response policy | A finite monotonic operation deadline covers mutation and any required readback. Each exchange has an explicit positive timeout, finite response-count/byte bound, and recovery budget. Remaining time must cover the next admitted phase. Mutation retries are zero; read retries require an explicit read-only allowlist and finite budget. |
 | Evidence and duplicate guard | The retained-record owner can freeze the admitted intent and correlate every phase. A local idempotency identity and bounded duplicate-retention policy are supplied before transmission. Missing retention capacity or duplicate ambiguity denies dispatch. |
@@ -131,8 +133,8 @@ success flag. Earlier ACK evidence remains available if a later readback fails.
 
 | Class | Required evidence | Permitted conclusion |
 | --- | --- | --- |
-| `ACK` | Valid correlated family-6 t26 in the exact qualified operation; no error status | Acknowledgement received; no applied-value confirmation. This may be an intermediate phase while required readback is pending. |
-| `READBACK` | Valid correlated t8, or t28 linked to retained t25/t26/t27 | Returned settings/provisional state. Retain requested and returned values separately; compare only qualified comparable fields as match, mismatch or unknown. Mismatch is not confirmation. |
+| `ACK` | Valid correlated family-6 set reply for the admitted build and no error status | Acknowledgement received; no applied-value confirmation. This may be an intermediate phase while required readback is pending. |
+| `READBACK` | Valid correlated t8, or t28 linked to the retained t25 request, its reply, and t27 | Returned settings/provisional state. Retain requested and returned values separately; compare only qualified comparable fields as match, mismatch or unknown. Mismatch is not confirmation. |
 | `TIMEOUT` | An admitted exchange timeout or the operation deadline expired without the required terminal/readback; available send/receipt evidence retained | No completion within the applicable time bound. If the mutation may have been sent, effect is indeterminate even if no response arrived. |
 | `INDETERMINATE` | Possible mutation transmission plus cancellation, short write, endpoint loss, invalid correlation, or other failure preventing reliable completion | The device may have changed state. No success, safe rollback, or automatic resend follows. |
 | `REJECTED` | Failed admission before send, or a valid correlated exception/application-error terminal | Record rejection source and numeric status where present. Only a proven pre-send rejection establishes that this attempt did not transmit. An error terminal does not by itself prove absence of side effects. |

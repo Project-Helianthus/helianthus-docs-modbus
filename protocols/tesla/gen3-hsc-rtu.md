@@ -21,12 +21,12 @@ conditions change are firmware-specific; start-up is not a once-per-power rule.
 The wire specification does not add driver functions or grant admission.
 The [read-acquisition contract](gen3-read-acquisition-v1.md) requires an
 explicit endpoint, configured node, compatible operation and bounded
-single-flight correlation. The driver can qualify a later build on the
-`wc3_24_44` line at or above `wc3_24_44_3` only when activation, private-function
-and operation-schema capabilities agree. A version label alone grants no
-operation. An unidentified, below-floor, or capability-incompatible build does
-not qualify, and nothing is sent. `compatible_candidate` and `unknown` are
-driver dispositions, not firmware applicability or qualification.
+single-flight correlation. The driver can qualify a numeric build at or
+above `24.44.3`, or the identified MID 25.2.2 build, only when activation,
+private-function and operation-schema capabilities agree. A version label alone
+grants no operation. An unidentified, below-floor, or capability-incompatible
+build does not qualify, and nothing is sent. `compatible_candidate` and
+`unknown` are driver dispositions, not firmware applicability or qualification.
 
 The driver retains complete bounded native payloads and unknown fields with
 profile, version, function, direction and outcome. It can keep function-101
@@ -44,11 +44,15 @@ On firmware 26.34.0 a zero current or zero timeout removes the provisional
 limit. This does not establish zero semantics for other builds, turn an omitted
 field into a typed zero, or add a driver command.
 
-Persistent and provisional limits remain distinct. The driver keeps the
-provisional mutation on the exact operation version `wc3_24_44_3` and requires
-correlated readback rather than acknowledgement alone. The
-[current-limit operation contract](gen3-current-limit-operation-v1.md) governs
-admission and confirmation; persistent settings are not a driver setter, and
+Persistent and provisional limits remain distinct.
+
+The driver admits the t25 request with a same-tag reply on `26.34.0` and
+`26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for
+t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other
+build is refused. Only a matching t27 to t28 readback in the same lifecycle
+generation confirms the applied state.
+The [current-limit operation contract](gen3-current-limit-operation-v1.md)
+governs admission and confirmation; persistent settings are not a driver setter, and
 generic enable and disable are outside its scope. The driver rejects malformed
 encodings and duplicate documented singular members while retaining unknown
 members as native bytes. A readback alone does not establish that an intervening

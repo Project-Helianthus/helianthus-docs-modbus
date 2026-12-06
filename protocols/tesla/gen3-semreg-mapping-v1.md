@@ -5,18 +5,32 @@
 `evse.operation.set_allocated_current` has capability
 `evse.capability.set_allocated_current` on `evse.service.connector` and effect
 `evse.effect.set_allocated_current` on the connector subject for the quantity
-case. The [driver route](gen3-current-limit-operation-v1.md) requires qualified
-t25 to t26 correlation on the exact operation version `wc3_24_44_3`, followed
-by t27 to t28 readback. A same-tag t25 wire reply on 26.34.0 or 26.42.0 is not
-that driver terminal and does not qualify either build.
+case. The driver admits the t25 request with a same-tag reply on `26.34.0` and
+`26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for
+t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other
+build is refused. Only a matching t27 to t28 readback in the same lifecycle
+generation confirms the applied state.
+See the [current-limit operation contract](gen3-current-limit-operation-v1.md)
+for native admission and outcomes.
 
 The same operation takes boolean `false` for `evse.limit.allocated_current_enabled` without a numeric argument on release, with `evse.effect.release_allocated_current` on the same connector. Release sends only the documented triple with a valid nonzero configured current, then stops renewal and requires the matching release t28 before publishing false. Missing, zero or invalid configured current sends no release t25 and yields no confirmed release. A numeric set at the configured maximum is still a renewed set and 0 A still pauses.
 
-The driver sets 6 A as its minimum nonzero set: 1 A through 5 A is refused and 0 A requests a pause. The t25 native scalar is integer amperes. Require an exactly representable whole-ampere value with no truncation or rounding, and reject 6.5 A before any read or mutation. The pause encodes 6 A with inhibit and therefore needs a usable same-generation t28 configured bound of at least 6 A before t25. A cached 5 A bound yields no request, and a bound of 5 A first learned by the prerequisite t27 sends no t25.
+The driver sets 6 A as its minimum nonzero set: 1 A through 5 A is refused and 0 A requests a pause. The t25 native scalar is integer amperes. Require an exactly representable whole-ampere value with no truncation or rounding, and reject 6.5 A before any read or mutation.
+
+On `24.44.3` the native setter uses a current t28 to bound a pause.
+The pause encodes 6 A with inhibit and therefore needs a usable same-generation t28 configured bound of at least 6 A before t25.
+A cached 5 A bound yields no request, and a bound of 5 A first learned by the prerequisite t27 sends no t25.
 
 The 6 A floor and the 0 A pause follow IEC 61851-1 Annex A, where 6 A is the lowest charging current a charger can signal.
 
-The upper limit is the configured current of the latest t28 in the same lifecycle generation. A value refused before a read is needed sends nothing. Where the generation has no t28, the t27 to t28 limit read may run first, and a value above the limit then read sends no t25 and has no mutation retry. The t25 mutation is never retried. The t27 to t28 read keeps the bounded read acquisition rules of the [read acquisition contract](gen3-read-acquisition-v1.md). A recovered read cannot replay t25 or complete a mutation from a superseded generation.
+For a positive set or release, the mapping's bound is the configured current
+of the latest t28 in the same lifecycle generation. A value refused before a
+read is needed sends nothing. Where the generation has no t28, the t27 to t28
+limit read may run first, and a value above the limit then read sends no t25.
+The mapping also reads t28 again if the retained record is no longer current.
+On `26.34.0` and `26.42.0` the native setter also checks the maximum
+installation current from t5 to t6 before t25. That check applies to the
+encoded 6 A for a pause. The t25 mutation is never retried. The t27 to t28 read keeps the bounded read acquisition rules of the [read acquisition contract](gen3-read-acquisition-v1.md). A recovered read cannot replay t25 or complete a mutation from a superseded generation.
 
 An explicitly called set or withdrawal whose capability is independently qualified and whose profile, version, generation and dispatch checks pass is admitted without explicit operator confirmation at action time. Separate operator approval stays only for an agent or test acting on a real installation. The operations are also decoded and callable by hand through MCP and GraphQL in the modbusreg namespace. Consumers write the SemReg elements through the semantic operation route.
 
@@ -25,11 +39,11 @@ An explicitly called set or withdrawal whose capability is independently qualifi
 Persistent `MaxOutputCurrentAmps` maps to `evse.limit.configured_current` on the charger. Provisional `LimitCurrentMaxAmps` maps to `evse.limit.allocated_current` on the connector. The native provisional triple is retained as the device reports it, also while charging is inhibited. An inhibited readback is mapped to 0 A at the connector, never to the 6 A the native triple carries in a pause. With inhibit false, a present nonzero current maps as reported while it has a current native allocation. A default limit without an active allocation is not a provisional allocation.
 
 For a qualified managed mutation with a known nonzero timeout, use the actual
-t25 to t26 set acknowledgement plus the requested duration as a conservative
-driver cutoff. This is not a station timing guarantee. A later t28 can qualify
+set reply receipt plus the requested duration as a conservative driver
+cutoff. This is not a station timing guarantee. A later t28 can qualify
 the value without renewing that lifetime. On 26.34.0 a t28 timeout is remaining
 seconds, not the requested duration (TEDAPI §7.1.1). Do not start a fresh
-timeout when remaining seconds arrive or qualify that build for the setter.
+timeout when remaining seconds arrive.
 A t28 received 70 s after a 60 s provisional set withholds the current allocation and retains the expiry fact.
 At or after expiry withhold the current allocation, retain the expiry fact,
 and preserve the native evidence.

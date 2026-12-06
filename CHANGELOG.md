@@ -13,20 +13,25 @@
   nothing. Models 125 through 145, DER Model 703 enter-service settings and
   DER curves 707, 708 and 709 are registers, decoded and callable by hand
   through MCP and GraphQL in the modbusreg namespace, with no SemReg element.
-- For `wc3_24_44_3`, the provisional current-limit path (t25 to t26, with
-  readback t27 to t28) is the qualified setter of
-  `evse.limit.allocated_current`, declared from the public field layout. The
+- The provisional setter of `evse.limit.allocated_current` admits t25 with a
+  same-tag reply on 26.34.0 and 26.42.0. On 24.44.3 it requires separate
+  qualification of t25 to t26 and t27 to t28. Only a matching t27 to t28
+  readback confirms the applied state. The reader retries start while the
+  serial device or charger is unavailable. A configured readiness read can
+  find a charger already in routed mode. A start-up probe during a read or a
+  polling cycle with only timeouts requires fresh activation. The
   semantic operation route's runtime intent owner supplies the authority
   evidence that binds target, operation, values, and validity interval. Live
   state-changing operations require explicit operator confirmation at action
   time. Allocated current of at least 6 A sends t25 with that current, a
   timeout of 900 seconds, and inhibit false. Allocated current 0 A pauses
   with current 6 A, the same timeout, and inhibit true. Current from 1 A
-  through 5 A is refused before send. The upper bound is the configured
-  current of the latest t28 in the same lifecycle generation, and a request
-  above it is refused before send. While a limit other than the release is
-  in force, the same triple is re-sent every 300 seconds. A renewal is the
-  same native request, never a new semantic operation, and it is not a
+  through 5 A is refused before send. On 24.44.3 the native setter uses a
+  current t28 as its upper bound. On 26.34.0 and 26.42.0 the native setter
+  checks the installation current with t5 to t6 before t25. While a limit
+  other than the release is in force, the same triple is re-sent every
+  300 seconds. A renewal is the same native request, never a new
+  semantic operation, and it is not a
   mutation retry. Release sends the configured current with a timeout of 900
   seconds and inhibit false, and then renewal stops. The read-path lifecycle
   admits the provisional readback as a planned read and the provisional set

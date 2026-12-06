@@ -422,24 +422,24 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Scope and evidence status",
       "kind": "statement",
-      "value": "Driver admission is limited to `wc3_24_44_3`. A known HSC version, `compatible_candidate`, successful parsing, or a read-only capability does not qualify a current-limit operation. An unknown terminal or field interpretation refuses dispatch.",
-      "reason": "Do not substitute parsing or a version label for exact mutation qualification."
+      "value": "The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state.",
+      "reason": "Require the build-specific setter and readback admission."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Scope and evidence status",
       "kind": "statement",
-      "value": "Firmware `26.34.0` and `26.42.0` have a same-tag t25 RS-485 reply, not a specified t26 ACK; neither is admitted by this driver setter. The specifications do not establish the provisional setter's t26 terminal or its time and value semantics on `24.44.3`.",
-      "reason": "Keep wire applicability separate from exact driver admission."
+      "value": "The t26 schema defines a message body. The specifications leave the RS-485 terminal, time and value semantics on `24.44.3` unknown. The two qualification members select the driver contract for that build. A known HSC version, `compatible_candidate`, successful parsing, or a read-only capability does not qualify a current-limit operation. An unknown terminal or field interpretation refuses dispatch.",
+      "reason": "Keep unknown wire semantics and refuse an unqualified operation."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Scope and evidence status",
       "kind": "statement",
-      "value": "The driver's only setter of `evse.limit.allocated_current` is the independently qualified provisional operation on the exact operation version `wc3_24_44_3`. The persistent settings write (t7 to t8) is not a setter.",
-      "reason": "Require exact independently qualified provisional support and exclude the persistent setter."
+      "value": "This contract defines driver admission, native records and outcomes for the Tesla Wall Connector Gen 3 FC100 current-limit path for the provisional setter of `evse.limit.allocated_current`. The persistent settings write (t7 to t8) is not a setter.",
+      "reason": "Keep the setter provisional and the persistent write outside it."
     },
     {
       "contract": "current_limit_operation",
@@ -534,16 +534,16 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Admission preconditions",
       "kind": "statement",
-      "value": "The driver uses the configured-current value of the latest t28 in the same lifecycle generation as its bound; the encoded current, including 6 A for a pause, must not exceed it. Non-integer requests are refused before any read or mutation.",
-      "reason": "Compare the actual encoded current to the same-generation bound and reject fractional inputs before I/O."
+      "value": "The encoded current, including 6 A for a pause, must fit a usable bound. Non-integer requests are refused before any read or mutation. On `24.44.3` the bound is the configured-current value of the latest current t28 in the same lifecycle generation.",
+      "reason": "Keep the encoded pause current and the qualified baseline bound."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Admission preconditions",
       "kind": "statement",
-      "value": "With no t28 yet in the generation, the owner reads t27 to t28 first.",
-      "reason": "A missing t28 is read before a provisional send."
+      "value": "With no t28 yet in that generation, the owner reads t27 to t28 first. On `26.34.0` and `26.42.0` the native setter reads the maximum installation current with t5 to t6 before t25 (TEDAPI §6.4.3). An absent or unusable bound prevents t25.",
+      "reason": "Require the build-specific prerequisite bound before the mutation."
     },
     {
       "contract": "current_limit_operation",
@@ -574,16 +574,16 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Outcomes and confirmation limits",
       "kind": "statement",
-      "value": "| `ACK` | Valid correlated family-6 t26 in the exact qualified operation; no error status | Acknowledgement received; no applied-value confirmation.",
-      "reason": "An empty body and a correlated error cannot serve as acknowledgement."
+      "value": "| `ACK` | Valid correlated family-6 set reply for the admitted build and no error status | Acknowledgement received; no applied-value confirmation.",
+      "reason": "Keep the correlated set reply distinct from applied-value confirmation."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Outcomes and confirmation limits",
       "kind": "statement",
-      "value": "| `READBACK` | Valid correlated t8, or t28 linked to retained t25/t26/t27 | Returned settings/provisional state. Retain requested and returned values separately; compare only qualified comparable fields as match, mismatch or unknown. Mismatch is not confirmation.",
-      "reason": "Require linked readback and compare only like values."
+      "value": "| `READBACK` | Valid correlated t8, or t28 linked to the retained t25 request, its reply, and t27 | Returned settings/provisional state. Retain requested and returned values separately; compare only qualified comparable fields as match, mismatch or unknown. Mismatch is not confirmation. |",
+      "reason": "Link provisional readback to both mutation phases and the read request."
     },
     {
       "contract": "current_limit_operation",
@@ -918,7 +918,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Scope and evidence status",
       "kind": "statement",
-      "value": "FC100 support alone does not establish support for any particular TEDAPI tag. The same capability checks apply to the floor build and to every later build of that same Gen3 version line. This is an admission filter, not protocol coverage.",
+      "value": "FC100 support alone does not establish support for any particular TEDAPI tag. The same capability checks apply to every eligible read build. This is an admission filter, not protocol coverage.",
       "reason": "Keep the driver version filter separate from exact firmware applicability."
     },
     {
@@ -926,16 +926,16 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Operations in scope",
       "kind": "statement",
-      "value": "The driver selects six read paths, each with an empty request body and the family and terminal tag shown below. TEDAPI §§6.2.1, 6.4.1–6.4.2, 6.4.5–6.4.6 and 6.4.11 specify these FC100 paths for 26.34.0 and 26.42.0. Applicability of those individual reads on `24.44.3` and later `wc3_24_44` builds is not specified by those sections. Missing or unknown compatibility is not admission. | Operation | Family | Request tag → terminal tag | |---|---|---| | Common system information | 4 | 2 → 3 | | WC vitals | 6 | 1 → 2 | | WC lifetime statistics | 6 | 3 → 4 | | WC system information | 6 | 9 → 10 | | WC load-sharing state | 6 | 11 → 12 | | Provisional readback | 6 | 27 → 28 | A deployment configures an ordered, non-empty, duplicate-free subset of these operations as its polling set. Where the configured build establishes t27/t28 compatibility, t27 can be selected alone or beside other supported reads. The lifecycle admits family 6, tags 27 → 28, as a selectable observation and as the on-demand read of the separately admitted native mutation even when tag 27 is absent from periodic Operations. The existing explicit t27 window supplies freshness and retention to that on-demand path without scheduling it. A missing or invalid window prevents only the dependent mutation from sending; it does not stop other reads with valid windows. The only driver mutation is the provisional current-limit operation of the [current-limit operation contract V1](gen3-current-limit-operation-v1.md). It uses the same single-flight owner and current generation; that mutation is never retried. The persistent settings write (6/7 → 6/8) is a distinct TEDAPI operation (§§6.4.4, 7.8), not a driver setter or acquisition mapping. The configuration read (6/5 → 6/6, §6.4.3) and all other wire-defined operations remain outside this lifecycle: any unselected family/tag pair is `NO_SEND`.",
-      "reason": "Preserve selectable and on-demand reads, the off-poll window, and one non-retried provisional mutation without a persistent setter."
+      "value": "The driver selects six read paths, each with an empty request body and the family and terminal tag shown below. TEDAPI §§6.2.1, 6.4.1–6.4.2, 6.4.5–6.4.6 and 6.4.11 specify these FC100 paths for 26.34.0 and 26.42.0. Applicability of those individual reads on `24.44.3` and later `wc3_24_44` builds is not specified by those sections. Missing or unknown compatibility is not admission. | Operation | Family | Request tag → terminal tag | |---|---|---| | Common system information | 4 | 2 → 3 | | WC vitals | 6 | 1 → 2 | | WC lifetime statistics | 6 | 3 → 4 | | WC system information | 6 | 9 → 10 | | WC load-sharing state | 6 | 11 → 12 | | Provisional readback | 6 | 27 → 28 | A deployment configures an ordered, non-empty, duplicate-free subset of these operations as its polling set. Where the configured build establishes t27/t28 compatibility, t27 can be selected alone or beside other supported reads. The lifecycle admits family 6, tags 27 → 28, as a selectable observation and as the on-demand read of the separately admitted native mutation even when tag 27 is absent from periodic Operations. The existing explicit t27 window supplies freshness and retention to that on-demand path without scheduling it. A missing or invalid window prevents only the dependent mutation from sending; it does not stop other reads with valid windows. The only driver mutation is the provisional current-limit operation. The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. See the [current-limit operation contract V1](gen3-current-limit-operation-v1.md). It uses the same single-flight owner and current generation; that mutation is never retried. The persistent settings write (6/7 → 6/8) is a distinct TEDAPI operation (§§6.4.4, 7.8), not a driver setter or acquisition mapping. The configuration read (6/5 → 6/6, §6.4.3) is a setter prerequisite on the same-tag path. It is outside the polling set. Other unselected family/tag pairs are `NO_SEND`.",
+      "reason": "Keep the six observations and the separate build-specific mutation and prerequisite read."
     },
     {
       "contract": "read_acquisition",
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Lifecycle states and transitions",
       "kind": "statement",
-      "value": "The lifecycle is in exactly one externally visible state: `stopped`, `activating`, `ready`, `recovering`, `unavailable`, or `closed`. | From | Trigger | To | |---|---|---| | `stopped` | Start | `activating` | | `activating` | driver reports the confirmation after a host echo of the immediately preceding greeting, in time | `ready` | | `activating` | configured readiness probe: silence for the whole activation timeout, then an acknowledged first configured read | `ready` | | `activating` | activation failure, refusal, reset error, unexpected bytes, an echo that differs from its greeting, any other order, or an expired activation context | `unavailable` | | `activating` | silence for the whole activation timeout without a configured readiness probe, or a readiness probe that is not acknowledged | `unavailable` | | `ready` | Acquire or PollOnce ending `ack`, `rejected`, or `no_send` | `ready` | | `ready` | transport timeout or other transport failure after possible transmission | `recovering` | | `ready` | success receipt that the operation decoder rejects | `unavailable` (endpoint retired) | | `recovering` | transport recovery succeeds | `ready` | | `recovering` | recovery fails, or the acquisition budget is already spent | `unavailable` | | `ready` or `recovering` | station reset or loss of routed mode invalidates readiness | `unavailable` | | `unavailable` | Local Restart with retained readiness for an unchanged station epoch | `ready` | | `unavailable` | Restart without current station readiness, including after station reset | `activating` | | any state | Close | `closed` |",
-      "reason": "Pin lifecycle states and transitions, including station readiness loss and Restart."
+      "value": "The lifecycle is in exactly one externally visible state: `stopped`, `activating`, `ready`, `recovering`, `unavailable`, or `closed`. | From | Trigger | To | |---|---|---| | `stopped` | Start | `activating` | | `activating` | driver reports the confirmation after a host echo of the immediately preceding greeting, in time | `ready` | | `activating` | configured readiness probe: silence for the whole activation timeout, then an acknowledged first configured read | `ready` | | `activating` | activation failure, refusal, reset error, unexpected bytes, an echo that differs from its greeting, any other order, or an expired activation context | `unavailable` | | `activating` | silence for the whole activation timeout without a configured readiness probe, or a readiness probe that is not acknowledged | `unavailable` | | `ready` | Acquire or PollOnce ending `ack`, `rejected`, or `no_send` | `ready` | | `ready` | transport timeout or other transport failure after possible transmission | `recovering` | | `ready` | success receipt that the operation decoder rejects | `unavailable` (endpoint retired) | | `recovering` | transport recovery succeeds | `ready` | | `recovering` | recovery fails, or the acquisition budget is already spent | `unavailable` | | `ready` or `recovering` | station reset or loss of routed mode invalidates readiness | `unavailable` | | `unavailable` | Local Restart with retained readiness for an unchanged station epoch | `ready` | | `unavailable` | Restart without current station readiness, including after station reset | `activating` | | any state | Close | `closed` | Start is valid only from `stopped`; Restart is the way out of `unavailable`. An open failure at Start or Restart leaves the lifecycle `unavailable`. The host keeps retrying instance start while the serial device is absent or the start-up exchange has not completed. Each attempt uses the configured activation timeout once the endpoint is open.",
+      "reason": "Require the lifecycle states, transitions, and host startup retries."
     },
     {
       "contract": "read_acquisition",
@@ -950,15 +950,15 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Lifecycle states and transitions",
       "kind": "statement",
-      "value": "Every successful activation opens a new lifecycle epoch, numbered in increasing order. An epoch pins one generation of the current endpoint instance at a time. The first admitted exchange of an epoch pins that generation, and it must be strictly greater than the generation pinned by any earlier epoch of the same endpoint instance. Recovery keeps that epoch and does not repeat activation while the station epoch is unchanged. It replaces a fenced generation with a successor generation in the same epoch and endpoint instance. The successor must be strictly greater than the fenced generation, which is no longer admitted. A record is current only when its epoch, endpoint instance and generation are the live ones. A station epoch is the station's continuous period of routed operation. A local endpoint or transport change does not establish that the station has restarted. A local Restart with retained readiness for an unchanged station epoch opens a successor endpoint instance in the same lifecycle epoch, with empty admission. It sends no echo and does not wait for a second exchange. A station reset or loss of routed mode invalidates readiness and fences the current generation before further dispatch. Prior activation and acquisition records are historical. Without current station readiness, Restart enters `activating`; a new readiness result opens a new lifecycle epoch. An old generation never serves a new epoch.",
-      "reason": "Pin current generations and allow a local Restart to reuse readiness only in the same station epoch."
+      "value": "Every successful activation opens a new lifecycle epoch, numbered in increasing order. An epoch pins one generation of the current endpoint instance at a time. The first admitted exchange of an epoch pins that generation, and it must be strictly greater than the generation pinned by any earlier epoch of the same endpoint instance. Recovery keeps that epoch and does not repeat activation while the station epoch is unchanged. It replaces a fenced generation with a successor generation in the same epoch and endpoint instance. The successor must be strictly greater than the fenced generation, which is no longer admitted. A record is current only when its epoch, endpoint instance and generation are the live ones. A station epoch is the station's continuous period of routed operation. A local endpoint or transport change does not establish that the station has restarted. A local Restart with retained readiness for an unchanged station epoch opens a successor endpoint instance in the same lifecycle epoch, with empty admission. It sends no echo and does not wait for a second exchange. A station reset or loss of routed mode invalidates readiness and fences the current generation before further dispatch. A start-up probe seen on the pair during a read invalidates readiness and triggers fresh activation. A poll cycle also invalidates readiness when it attempted at least one read and every attempted read timed out. An empty cycle leaves readiness in place. The next Restart after an all-timeout cycle requires fresh activation. Prior activation and acquisition records stay historical. A new readiness result opens a new lifecycle epoch. An old generation never serves a new epoch.",
+      "reason": "Require fresh activation after either loss of routed mode while retaining prior evidence."
     },
     {
       "contract": "read_acquisition",
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Admission rules",
       "kind": "statement",
-      "value": "- The lifecycle is `ready`, station readiness is current, and the endpoint is not closed. - The request is exactly the planned request payload for the selected operation: the planned exact FC100 payload for a selected read or the independently qualified provisional current-limit mutation, byte for byte. No caller-supplied bytes reach the endpoint. - The candidate names the endpoint instance the lifecycle currently owns. A retired or replaced endpoint instance refuses every candidate. - The candidate carries the configured endpoint label and the configured node and function FC100. - The candidate carries the transport generation the current epoch pins for the current endpoint instance. For the first exchange of an epoch on that instance, the generation is newer than every earlier epoch of the same endpoint instance. After recovery replaces a fenced generation of that instance, the epoch pins the successor generation of that instance, and a candidate that still carries the replaced generation is refused. A local Restart under an unchanged station epoch can replace the instance in the same lifecycle epoch; a candidate naming the replaced instance is refused.",
+      "value": "- The lifecycle is `ready`, station readiness is current, and the endpoint is not closed. - The request is exactly the planned request payload for the selected operation: the planned exact FC100 payload for a selected read or the admitted provisional current-limit mutation, byte for byte. The mutation path also admits its planned prerequisite configuration read where required. No caller-supplied bytes reach the endpoint. - The candidate names the endpoint instance the lifecycle currently owns. A retired or replaced endpoint instance refuses every candidate. - The candidate carries the configured endpoint label and the configured node and function FC100. - The candidate carries the transport generation the current epoch pins for the current endpoint instance. For the first exchange of an epoch on that instance, the generation is newer than every earlier epoch of the same endpoint instance. After recovery replaces a fenced generation of that instance, the epoch pins the successor generation of that instance, and a candidate that still carries the replaced generation is refused. A local Restart under an unchanged station epoch can replace the instance in the same lifecycle epoch; a candidate naming the replaced instance is refused.",
       "reason": "Bind dispatch to the exact planned payload, the owned endpoint and node, FC100 and the live generation."
     },
     {
@@ -1206,7 +1206,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Activation prerequisite and the current NO_SEND gate",
       "kind": "statement",
-      "value": "An optional readiness probe is an explicitly configured use of the first configured read operation. It applies only when the driver reports silence for the whole activation timeout, meaning no event at all. On 26.34.0 and 26.42.0 a station can answer addressed requests even when the peer did not receive the pass token (RS-485 §3.3). The probe is a driver read, not a substitute for a station activation. Only an acknowledgement current to the probe can open the lifecycle epoch. Any other result leaves the lifecycle `unavailable`. The probe is never used after any event was reported. It is a transmission and it is off unless configured.",
+      "value": "An optional readiness probe is an explicitly configured use of the first configured read operation to check for a station already in routed mode. It applies only when the driver reports silence for the whole activation timeout, meaning no event at all. On 26.34.0 and 26.42.0 a station can answer addressed requests even when the peer did not receive the pass token (RS-485 §3.3). The probe is a driver read, not a substitute for a station activation. Only an acknowledgement current to the probe can open the lifecycle epoch. Any other result leaves the lifecycle `unavailable`. The probe is never used after any event was reported. It is a transmission and it is off unless configured.",
       "reason": "Keep the optional no-event probe read-only and require a current acknowledgement, never inherited readiness."
     },
     {
@@ -1214,7 +1214,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Activation prerequisite and the current NO_SEND gate",
       "kind": "statement",
-      "value": "The only bytes the lifecycle causes to be transmitted are the planned read requests, the one provisional current-limit mutation, and the host echo of a greeting. The echo is sent only by a driver whose configuration selects the responder explicitly. A local Restart under an unchanged station epoch sends no echo and does not wait for a second exchange. A station reset invalidates that exception.",
+      "value": "The only bytes the lifecycle causes to be transmitted are the planned read requests, the prerequisite configuration read for the same-tag path, the one provisional current-limit mutation, and the host echo of a greeting. The echo is sent only by a driver whose configuration selects the responder explicitly. A local Restart under an unchanged station epoch sends no echo and does not wait for a second exchange. A station reset invalidates that exception.",
       "reason": "Bound all transmissions and distinguish local Restart from a station reset."
     },
     {
@@ -1302,8 +1302,8 @@
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "`evse.operation.set_allocated_current` has capability `evse.capability.set_allocated_current` on `evse.service.connector` and effect `evse.effect.set_allocated_current` on the connector subject for the quantity case. The [driver route](gen3-current-limit-operation-v1.md) requires qualified t25 to t26 correlation on the exact operation version `wc3_24_44_3`, followed by t27 to t28 readback. A same-tag t25 wire reply on 26.34.0 or 26.42.0 is not that driver terminal and does not qualify either build. The same operation takes boolean `false` for `evse.limit.allocated_current_enabled` without a numeric argument on release, with `evse.effect.release_allocated_current` on the same connector. Release sends only the documented triple with a valid nonzero configured current, then stops renewal and requires the matching release t28 before publishing false. Missing, zero or invalid configured current sends no release t25 and yields no confirmed release. A numeric set at the configured maximum is still a renewed set and 0 A still pauses.",
-      "reason": "Keep connector operation identities, exact admission, and the matching release readback."
+      "value": "`evse.operation.set_allocated_current` has capability `evse.capability.set_allocated_current` on `evse.service.connector` and effect `evse.effect.set_allocated_current` on the connector subject for the quantity case. The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. See the [current-limit operation contract](gen3-current-limit-operation-v1.md) for native admission and outcomes. The same operation takes boolean `false` for `evse.limit.allocated_current_enabled` without a numeric argument on release, with `evse.effect.release_allocated_current` on the same connector. Release sends only the documented triple with a valid nonzero configured current, then stops renewal and requires the matching release t28 before publishing false. Missing, zero or invalid configured current sends no release t25 and yields no confirmed release. A numeric set at the configured maximum is still a renewed set and 0 A still pauses.",
+      "reason": "Require build-specific admission and matching readback, retaining release and pause semantics."
     },
     {
       "contract": "gen3_semreg_mapping",
@@ -1318,8 +1318,8 @@
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "The pause encodes 6 A with inhibit and therefore needs a usable same-generation t28 configured bound of at least 6 A before t25.",
-      "reason": "Pause bound uses the encoded 6 A."
+      "value": "On `24.44.3` the native setter uses a current t28 to bound a pause. The pause encodes 6 A with inhibit and therefore needs a usable same-generation t28 configured bound of at least 6 A before t25.",
+      "reason": "Require a sufficient t28 bound for the encoded pause on the qualified baseline."
     },
     {
       "contract": "gen3_semreg_mapping",
@@ -1327,23 +1327,23 @@
       "section": "## Operations",
       "kind": "statement",
       "value": "A cached 5 A bound yields no request, and a bound of 5 A first learned by the prerequisite t27 sends no t25.",
-      "reason": "A 5 A bound blocks the pause before t25."
+      "reason": "Refuse an insufficient baseline bound whether already retained or just read."
     },
     {
       "contract": "gen3_semreg_mapping",
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "Missing, zero or invalid configured current sends no release t25 and yields no confirmed release.",
-      "reason": "Release needs a valid nonzero configured current."
+      "value": "For a positive set or release, the mapping's bound is the configured current of the latest t28 in the same lifecycle generation. A value refused before a read is needed sends nothing. Where the generation has no t28, the t27 to t28 limit read may run first, and a value above the limit then read sends no t25. The mapping also reads t28 again if the retained record is no longer current. On `26.34.0` and `26.42.0` the native setter also checks the maximum installation current from t5 to t6 before t25. That check applies to the encoded 6 A for a pause.",
+      "reason": "Keep the mapping bound and the same-tag path installation-current check before t25."
     },
     {
       "contract": "gen3_semreg_mapping",
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Field rules",
       "kind": "statement",
-      "value": "Persistent `MaxOutputCurrentAmps` maps to `evse.limit.configured_current` on the charger. Provisional `LimitCurrentMaxAmps` maps to `evse.limit.allocated_current` on the connector. The native provisional triple is retained as the device reports it, also while charging is inhibited. An inhibited readback is mapped to 0 A at the connector, never to the 6 A the native triple carries in a pause. With inhibit false, a present nonzero current maps as reported while it has a current native allocation. A default limit without an active allocation is not a provisional allocation. For a qualified managed mutation with a known nonzero timeout, use the actual t25 to t26 set acknowledgement plus the requested duration as a conservative driver cutoff. This is not a station timing guarantee. A later t28 can qualify the value without renewing that lifetime. On 26.34.0 a t28 timeout is remaining seconds, not the requested duration (TEDAPI §7.1.1). Do not start a fresh timeout when remaining seconds arrive or qualify that build for the setter. A t28 received 70 s after a 60 s provisional set withholds the current allocation and retains the expiry fact. At or after expiry withhold the current allocation, retain the expiry fact, and preserve the native evidence.",
-      "reason": "Pin the native-to-semantic fields and subjects and the ACK-anchored publication cutoff."
+      "value": "Persistent `MaxOutputCurrentAmps` maps to `evse.limit.configured_current` on the charger. Provisional `LimitCurrentMaxAmps` maps to `evse.limit.allocated_current` on the connector. The native provisional triple is retained as the device reports it, also while charging is inhibited. An inhibited readback is mapped to 0 A at the connector, never to the 6 A the native triple carries in a pause. With inhibit false, a present nonzero current maps as reported while it has a current native allocation. A default limit without an active allocation is not a provisional allocation. For a qualified managed mutation with a known nonzero timeout, use the actual set reply receipt plus the requested duration as a conservative driver cutoff. This is not a station timing guarantee. A later t28 can qualify the value without renewing that lifetime. On 26.34.0 a t28 timeout is remaining seconds, not the requested duration (TEDAPI §7.1.1). Do not start a fresh timeout when remaining seconds arrive. A t28 received 70 s after a 60 s provisional set withholds the current allocation and retains the expiry fact. At or after expiry withhold the current allocation, retain the expiry fact, and preserve the native evidence.",
+      "reason": "Scope acknowledgement-anchored expiry to the managed operation, including when the set reply has the request tag."
     },
     {
       "contract": "gen3_semreg_mapping",
@@ -1382,23 +1382,23 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Scope and evidence status",
       "kind": "statement",
-      "value": "The driver's version label has the form `wc3_` followed by three underscore-separated integers. The first two select the read line `wc3_24_44`; the third orders builds on that line. The read floor is `wc3_24_44_3`. The independently qualified provisional current-limit mutation stays bound to the exact operation version `wc3_24_44_3`.",
-      "reason": "Keep the local version-label format, read line and floor, and exact mutation version."
+      "value": "The driver compares numeric build labels by their three version components in order. It accepts dotted labels and labels of the form `wc3_` followed by three underscore-separated integers. The numeric read floor is `24.44.3`. Eligible builds also include the separately identified MID 25.2.2. Neither a hardware test level nor this version filter establishes live qualification.",
+      "reason": "Keep numeric build ordering and the separately eligible read build."
     },
     {
       "contract": "read_acquisition",
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Admission rules",
       "kind": "statement",
-      "value": "The read floor is the identified, capability-compatible label `wc3_24_44_3` on the `wc3_24_44` line. A `compatible_candidate` is admitted for these reads only when it is identified on that line at or above the floor and those capabilities are compatible. An unidentified build, including an ambiguous or missing version and a build that is not on the `wc3_24_44` line, is refused with that reason and nothing is sent. A build on that line whose third integer is below 3 is refused as below-floor and nothing is sent. A build whose activation, private function, or operation schema is incompatible is refused as capability-incompatible and nothing is sent.",
-      "reason": "Admission admits an identified build at or above the read floor and refuses the other three cases."
+      "value": "An unidentified build is refused as `version_unidentified`, a numeric build below `24.44.3` as `below_floor`, and an incompatible profile as `capability_incompatible`. A version label alone grants no operation. The mutation has separate admission from the reads.",
+      "reason": "Require fail-closed read admission separately from mutation admission."
     },
     {
       "contract": "read_acquisition",
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Compatibility and versioning",
       "kind": "statement",
-      "value": "The driver read build floor is `wc3_24_44_3` on the `wc3_24_44` line, subject to per-build capability compatibility; it is not the firmware coverage of FC100 or TEDAPI.",
+      "value": "The driver read build floor is `24.44.3` for numeric labels. MID 25.2.2 is separately eligible. Both paths require capability compatibility. The specifications define the firmware coverage of FC100 and TEDAPI per build.",
       "reason": "Keep the product floor separate from firmware coverage."
     },
     {
@@ -1406,7 +1406,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Falsifiers",
       "kind": "statement",
-      "value": "Read acquisition at an unidentified, below-floor, or capability-incompatible build constructs a request, or an operation outside the six selected read paths and the one provisional mutation is acquired.",
+      "value": "Read acquisition at an unidentified, below-floor, or capability-incompatible build constructs a request, or an operation outside the six selectable observations and the provisional set path with its prerequisite read is acquired.",
       "reason": "Reject unsafe sends and unselected operations."
     },
     {
@@ -1502,8 +1502,8 @@
       "page": "protocols/tesla/gen3-hsc-rtu.md",
       "section": "## Driver support",
       "kind": "statement",
-      "value": "The driver can qualify a later build on the `wc3_24_44` line at or above `wc3_24_44_3` only when activation, private-function and operation-schema capabilities agree.",
-      "reason": "Keep the compatible read floor distinct from the exact mutation build."
+      "value": "The driver can qualify a numeric build at or above `24.44.3`, or the identified MID 25.2.2 build, only when activation, private-function and operation-schema capabilities agree.",
+      "reason": "Keep the numeric read floor and the separate eligible read build."
     },
     {
       "contract": "generation",
@@ -1582,8 +1582,8 @@
       "page": "protocols/tesla/gen3-hsc-rtu.md",
       "section": "## EVSE current-limit records",
       "kind": "statement",
-      "value": "The driver keeps the provisional mutation on the exact operation version `wc3_24_44_3` and requires correlated readback rather than acknowledgement alone.",
-      "reason": "Keep exact driver mutation scope and confirmation separate."
+      "value": "The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. The [current-limit operation contract](gen3-current-limit-operation-v1.md) governs admission and confirmation;",
+      "reason": "Require build-specific admission and readback, with the operation contract linked."
     },
     {
       "contract": "gen3_evse_current_limit",

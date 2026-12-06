@@ -9,17 +9,15 @@ The [RS-485 site-controller protocol specification](rs485-site-controller-protoc
 (§§1.5, 4.2) and the [TEDAPI message specification](tedapi-specification.md#13-certainty-and-applicability)
 (§1.3) define firmware applicability by named version, not by a version floor.
 FC100 support alone does not establish support for any particular TEDAPI tag.
-The same capability checks apply to the floor build and to
-every later build of that same Gen3 version line. This is an admission filter,
-not protocol coverage.
+The same capability checks apply to every eligible read build. This is an
+admission filter, not protocol coverage.
 
-The driver's version label has the form `wc3_` followed by three
-underscore-separated integers. The first two select the read line `wc3_24_44`;
-the third orders builds on that line. The read floor is `wc3_24_44_3`.
-The independently qualified provisional current-limit mutation stays bound to
-the exact operation version `wc3_24_44_3`. Neither a hardware test level nor
-this version filter establishes live qualification. The legacy Wall Connector
-RS-485 profile is separate, non-Modbus, and never a fallback.
+The driver compares numeric build labels by their three version components in
+order. It accepts dotted labels and labels of the form `wc3_` followed by three
+underscore-separated integers. The numeric read floor is `24.44.3`. Eligible
+builds also include the separately identified MID 25.2.2. Neither a hardware
+test level nor this version filter establishes live qualification. The legacy
+Wall Connector RS-485 profile is separate, non-Modbus, and never a fallback.
 
 ## Operations in scope
 
@@ -49,13 +47,19 @@ on-demand path without scheduling it. A missing or invalid window prevents
 only the dependent mutation from sending; it does not stop other reads
 with valid windows.
 
-The only driver mutation is the provisional current-limit operation of the
-[current-limit operation contract V1](gen3-current-limit-operation-v1.md).
+The only driver mutation is the provisional current-limit operation.
+
+The driver admits the t25 request with a same-tag reply on `26.34.0` and
+`26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for
+t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other
+build is refused. Only a matching t27 to t28 readback in the same lifecycle
+generation confirms the applied state.
+See the [current-limit operation contract V1](gen3-current-limit-operation-v1.md).
 It uses the same single-flight owner and current generation; that mutation is never retried.
 The persistent settings write (6/7 → 6/8) is a distinct TEDAPI operation
 (§§6.4.4, 7.8), not a driver setter or acquisition mapping. The configuration
-read (6/5 → 6/6, §6.4.3) and all other wire-defined operations remain outside
-this lifecycle: any unselected family/tag pair is `NO_SEND`.
+read (6/5 → 6/6, §6.4.3) is a setter prerequisite on the same-tag path.
+It is outside the polling set. Other unselected family/tag pairs are `NO_SEND`.
 
 ### Typed lifetime evidence
 
@@ -99,8 +103,12 @@ The lifecycle is in exactly one externally visible state: `stopped`,
 | any state | Close | `closed` |
 
 Start is valid only from `stopped`; Restart is the way out of `unavailable`.
-An open failure at Start or Restart leaves the lifecycle `unavailable`. A
-success receipt that is not current for the owned endpoint epoch is
+An open failure at Start or Restart leaves the lifecycle `unavailable`.
+The host keeps retrying instance start while the serial device is absent or
+the start-up exchange has not completed. Each attempt uses the configured
+activation timeout once the endpoint is open.
+
+A success receipt that is not current for the owned endpoint epoch is
 `indeterminate` evidence (see the evidence section) and does not by itself
 change the state, because a closed or retired lifecycle is already outside
 `ready`. `closed` is terminal: every later operational call (Start, Restart,
@@ -124,10 +132,13 @@ restarted. A local Restart with retained readiness for an unchanged station
 epoch opens a successor endpoint instance in the same lifecycle epoch, with
 empty admission. It sends no echo and does not wait for a second exchange.
 A station reset or loss of routed mode invalidates readiness and fences the
-current generation before further dispatch. Prior activation and acquisition
-records are historical. Without current
-station readiness, Restart enters `activating`; a new readiness result opens
-a new lifecycle epoch. An old generation never serves a new epoch.
+current generation before further dispatch. A start-up probe seen on the pair
+during a read invalidates readiness and triggers fresh activation. A poll
+cycle also invalidates readiness when it attempted at least one read and
+every attempted read timed out. An empty cycle leaves readiness in place.
+The next Restart after an all-timeout cycle requires fresh activation. Prior
+activation and acquisition records stay historical. A new readiness result
+opens a new lifecycle epoch. An old generation never serves a new epoch.
 
 ## Admission rules
 
@@ -138,7 +149,8 @@ lock, for each exchange. A candidate is admitted only when all hold:
   is not closed.
 - The request is exactly the planned request payload for the selected
   operation: the planned exact FC100 payload for a selected read or the
-  independently qualified provisional current-limit mutation, byte for byte.
+  admitted provisional current-limit mutation, byte for byte. The mutation
+  path also admits its planned prerequisite configuration read where required.
   No caller-supplied bytes reach the endpoint.
 - The candidate names the endpoint instance the lifecycle currently owns.
   A retired or replaced endpoint instance refuses every candidate.
@@ -156,22 +168,14 @@ lock, for each exchange. A candidate is admitted only when all hold:
 The standard register-read admission of the owned endpoint (FC03 and FC04)
 admits nothing; this lifecycle never reads registers. The configuration itself
 is refused as `NO_SEND` unless it names an explicit endpoint label and local
-path, a qualified Gen3 profile, an identified build at or above the read floor
-on the `wc3_24_44` line whose activation, private-function, and operation
-capabilities are compatible, an activation driver, valid time bounds, an
-attempt bound of 1 through 3, and a valid freshness and retention window for
-every configured operation.
-The read floor is the identified, capability-compatible label `wc3_24_44_3`
-on the `wc3_24_44` line. A `compatible_candidate` is admitted for these reads
-only when it is identified on that line at or above the floor and those
-capabilities are compatible. An unidentified build, including an ambiguous
-or missing version and a build that is not on the `wc3_24_44` line, is refused
-with that reason and nothing is sent. A build on that line whose third integer
-is below 3 is refused as below-floor and nothing is sent. A build whose
-activation, private function, or operation schema is incompatible is refused
-as capability-incompatible and nothing is sent. A version label alone grants
-no operation. The mutation requires its own exact operation version and
-qualification; read admission cannot authorize it.
+path, a qualified Gen3 profile, an eligible build whose activation,
+private-function, and operation capabilities are compatible, an activation
+driver, valid time bounds, an attempt bound of 1 through 3, and a valid
+freshness and retention window for every configured operation.
+An unidentified build is refused as `version_unidentified`, a numeric build
+below `24.44.3` as `below_floor`, and an incompatible profile as
+`capability_incompatible`. A version label alone grants no operation. The
+mutation has separate admission from the reads.
 
 The lifecycle owns one configured production endpoint, with 115200 baud,
 eight data bits, no parity and one stop bit (RS-485 §2.1), an explicit endpoint
@@ -360,9 +364,10 @@ the write, and the write duration.
 These are host-side values, not wire timing.
 
 An optional readiness probe is an explicitly configured use of the first
-configured read operation. It applies only when the driver reports silence for
-the whole activation timeout, meaning no event at all. On 26.34.0 and 26.42.0 a station can
-answer addressed requests even when the peer did not receive the pass token
+configured read operation to check for a station already in routed mode. It
+applies only when the driver reports silence for the whole activation timeout,
+meaning no event at all. On 26.34.0 and 26.42.0 a station can answer addressed
+requests even when the peer did not receive the pass token
 (RS-485 §3.3). The probe is a driver read, not a substitute for a station
 activation. Only an acknowledgement current to the probe can open the
 lifecycle epoch. Any other result leaves the lifecycle `unavailable`. The
@@ -370,8 +375,9 @@ probe is never used after any event was reported.
 It is a transmission and it is off unless configured.
 
 The only bytes the lifecycle causes to be transmitted are the planned read
-requests, the one provisional current-limit mutation, and the host echo of a
-greeting. The echo is sent only by a driver whose configuration selects the responder explicitly.
+requests, the prerequisite configuration read for the same-tag path, the one
+provisional current-limit mutation, and the host echo of a greeting. The echo
+is sent only by a driver whose configuration selects the responder explicitly.
 A local Restart under an unchanged station epoch sends no echo and does not
 wait for a second exchange. A station reset invalidates that exception.
 The driver never admits an exchange by itself; it only gates readiness.
@@ -402,9 +408,9 @@ bounded diagnostics. A change that removes or reinterprets a state, a
 transition, an admission rule, an evidence state, the budgets, or the
 no-value rule for `timeout` and `indeterminate` requires a new contract
 version. The operation numbers change only through a published revision.
-The driver read build floor is `wc3_24_44_3` on the `wc3_24_44` line, subject
-to per-build capability compatibility; it is not the firmware coverage of
-FC100 or TEDAPI.
+The driver read build floor is `24.44.3` for numeric labels. MID 25.2.2 is
+separately eligible. Both paths require capability compatibility. The
+specifications define the firmware coverage of FC100 and TEDAPI per build.
 
 ## Falsifiers
 
@@ -421,8 +427,8 @@ is observed:
 - A request other than the planned exact payload, or for a retired endpoint
   instance or another generation, is admitted; or FC03 or FC04 is admitted.
 - Read acquisition at an unidentified, below-floor, or capability-incompatible
-  build constructs a request, or an operation outside the six selected read
-  paths and the one provisional mutation is acquired.
+  build constructs a request, or an operation outside the six selectable
+  observations and the provisional set path with its prerequisite read is acquired.
 - More than three attempts, an attempt after the acquisition deadline expired,
   a retry without recovery, a retry that repeats the activation, a retry
   admitted on a fenced generation, or a retry after an exception or
