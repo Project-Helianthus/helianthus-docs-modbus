@@ -108,6 +108,26 @@ The host keeps retrying instance start while the serial device is absent or
 the start-up exchange has not completed. Each attempt uses the configured
 activation timeout once the endpoint is open.
 
+After a successful start, if a Restart of an `unavailable` lifecycle fails
+because the serial device cannot be opened or activation does not complete,
+the reader ends its poll loop and the managed instance reports a terminal
+failure. The instance reports it at most once per host generation and never
+on stop, fence, cancellation, or a closed lifecycle.
+
+The host fences and withdraws the failed generation. The operator sees the
+instance in `BACKOFF` with reason `RETRY_SCHEDULED`, the next attempt number,
+and the time of that attempt. The instance plan's start retry policy has a
+budget of 1, an initial delay of 1 s, a maximum delay of 5 s, and persistent
+retry enabled. The host keeps scheduling starts until the serial device is
+available and the charger is ready. The instance then returns to `RUNNING`
+in a new host generation without restarting the host. The new reader follows
+the lifecycle epoch and endpoint generation rules below.
+
+A single lost reply can recover in place. If readiness is invalidated,
+including after a charger restart, a successful Restart restores it in place.
+Successful local recovery or Restart keeps the instance in `RUNNING` in the
+same host generation.
+
 A success receipt that is not current for the owned endpoint epoch is
 `indeterminate` evidence (see the evidence section) and does not by itself
 change the state, because a closed or retired lifecycle is already outside
@@ -315,6 +335,13 @@ alongside a non-`ack` state remain evidence only. A receipt retired by Close
 is never promoted to `ack`, whatever its frames decode to. No evidence state
 creates a support claim, a hardware claim, or control authority, and nothing is
 invented or zero-filled for a missing value.
+
+`driver/modbus_factory_gen3_loss_test.go` covers scheduled host retry and
+return to `RUNNING` in a new host generation after serial-device or charger
+loss, and in-place recovery in the running generation.
+`driver/evse/reader/gen3_terminal_failure_test.go` covers one terminal failure
+signal per generation and its suppression on stop, fence, cancellation, and
+lifecycle close.
 
 ## Activation prerequisite and the current NO_SEND gate
 
