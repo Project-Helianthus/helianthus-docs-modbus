@@ -1288,8 +1288,12 @@ expect_vendor_rule_failure heading --check-huawei-qualification-readiness "$vend
 cp "$fronius_qualification_document" "$vendor_fixture"
 printf '\n| Term | Meaning |\n| --- | --- |\n| chain | one ordered model sequence |\n' >> "$vendor_fixture"
 "$repo_root/scripts/check_docs.sh" --check-fronius-qualification-readiness "$vendor_fixture"
-sed 's/^| Duplicate known model | retain each occurrence separately; exact flavor does not match |$/| Duplicate known model | keep the first occurrence; exact flavor does not match |/' \
+sed 's/^| Duplicate known model | retain each occurrence separately; reject the unsupported Fronius wire chain |$/| Duplicate known model | keep the first occurrence; reject the unsupported Fronius wire chain |/' \
   "$fronius_qualification_document" > "$vendor_fixture"
+if cmp -s "$fronius_qualification_document" "$vendor_fixture"; then
+  echo 'Vendor row mutation did not change the document' >&2
+  exit 1
+fi
 expect_vendor_rule_failure row --check-fronius-qualification-readiness "$vendor_fixture"
 
 # statement: a rewrapped statement passes; a statement moved out of its
