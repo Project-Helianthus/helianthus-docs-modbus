@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- S-Dongle offline route planning uses the observation's firmware admission
+  at or above the documented floor `V200R022C10` when the remaining route
+  evidence is complete.
 - The Wall Connector Gen 3 mapping defines the three provisional readback
   forms on firmware 26.34.0 and 26.42.0. Configured current comes from the
   settings reply. A readback without the inhibit member confirms nothing

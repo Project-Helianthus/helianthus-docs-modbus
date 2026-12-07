@@ -10,7 +10,7 @@ Nothing is stable before Helianthus 1.0.
 
 | Evidence status | Reviewed boundary |
 | --- | --- |
-| Proven | The component produces a documentary `planned`, `no-send` or `withheld` decision, preserves original evaluator reasons and detached native evidence, and withholds the documentary tuple. |
+| Proven | The component produces a documentary `planned`, `no-send` or `withheld` decision, preserves original evaluator reasons and detached native evidence, and uses the observation's firmware admission for planning. |
 | Hypothesis | Later composition can consume the detached record; scheduling, lifecycle and transport integration remain separate work. |
 | Unknown | Actual child support, physical behavior and runtime freshness are not established. |
 
@@ -74,12 +74,15 @@ an input or returned record cannot rewrite another result.
 | --- | --- |
 | `planned` | Complete coherent evidence fits a documentary request class; `DefaultDenied()` remains true. |
 | `no-send` | Timeout, stopped qualification, private function, extended MEI at gateway role or unit 100, or a request outside the explicit scope mapping. |
-| `withheld` | Evidence is incomplete, stale, contradictory, mismatched, documentary-only or outside required bounds. |
+| `withheld` | The observation is rejected or evidence is incomplete, stale, contradictory, mismatched or outside required bounds. |
 
 Known prohibitions are checked first; otherwise evaluator rejection and evidence
 validation precede scope classification, and missing evidence cannot plan.
-The evaluator's broader tuple catalog is unchanged; its original reason,
-including `matched` for a withheld documentary tuple, remains intact.
+For S-DongleA-05, S-DongleB-03 and S-DongleB-06, any build at or above
+`V200R022C10` that the observation admits can be planned when the
+remaining route evidence is complete.
+The original evaluator reason remains intact, including `matched` when a
+later evidence check withholds planning.
 An offline match cannot become qualification or runtime admission.
 The component creates no fallback, inferred unit, scan or alternate family.
 
