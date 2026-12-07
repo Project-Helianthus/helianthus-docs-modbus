@@ -127,7 +127,11 @@ equality is an additional cycle check; component coherence checks still apply:
 | Evidence references | Identity, protocol and allowlist references are nonempty at the selected revision; additional references are nonempty with no empty entry. Child route reference is at that revision and distinct from its identity reference. |
 | Stale/conflicting evidence | `Current` false or `Conflict` true blocks readiness; current is a caller assertion, not a clock check. Collisions never select the first family. |
 | Wrong scope or prohibited request | Preserve component precedence: explicit scope rejection yields `no-send` only at its scope check; incomplete evidence can withhold earlier. Gateway extended inventory, private functions, `TimedOut` or `QualificationStopped` remain `no-send`. |
-| Unknown identity, documentary tuple, guard mismatch or invalid bounds | Preserve component withholding and original evaluator reason; an evaluator match alone cannot yield readiness. |
+| Unknown identity, rejected observation, guard mismatch or invalid bounds | Preserve component withholding and original evaluator reason; an evaluator match alone cannot yield readiness. |
+
+For S-DongleA-05, S-DongleB-03 and S-DongleB-06, any build at or above
+`V200R022C10` that the observation admits can be planned when the
+remaining route evidence is complete.
 
 The cycle envelope must distinguish requested identity, terminal cycle status,
 failure/cancellation reason and an optional detached component decision. The
@@ -189,7 +193,7 @@ acceptance examples, not executed tests or request recipes.
 | Replacement | C moves from synthetic unit 7/rA to unit 8/rB while G stays equal. Returning old rA for the new request blocks before evaluation. Old data stay under unit 7/rA, stale with original age; only a complete new snapshot can become documentary Ready, still denied. |
 | Key mismatch | Alter any top-level field, any parent selection field, child revision, qualification or either guard in returned key or evidence key: block before evaluation, even if that alternative plan would be valid alone. |
 | Guard/conflict/stale | Exact request association but unequal guards, `Conflict` true or `Current` false yields component `withheld`; preserve reasons and age, never fallback. |
-| Documentary denial | Gateway extended inventory, timeout/stopped qualification or private function preserves `no-send`; a documentary tuple stays withheld even if evaluator matched. Wrong scope follows the component's evidence-before-scope precedence. All remain default denied. |
+| Documentary denial | Gateway extended inventory, timeout/stopped qualification or private function preserves `no-send`. Wrong scope follows the component's evidence-before-scope precedence. All remain default denied. |
 | Invalid input | Nil callback or missing finite caller bound fails before lookup; no inferred bound, no fabricated component decision, no age refresh. |
 
 ## Remaining production acceptance
