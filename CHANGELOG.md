@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Wall Connector Gen 3 reader reports a terminal failure when a local
+  Restart cannot reopen the serial device or complete activation. The host
+  schedules a retry and returns the instance to `RUNNING` in a new generation
+  once the serial device and charger are ready.
 - SmartLogger production cycles read the AC and energy windows of each
   listed and allowlisted power meter. S-Dongle inverter cycles read the
   catalogue battery and inverter-side meter windows as optional groups.
