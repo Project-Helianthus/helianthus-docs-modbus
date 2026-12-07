@@ -113,6 +113,12 @@ def test_fronius_read_uses_common_identity_and_supported_wire_chains() -> None:
     assert "1.41.11-1" not in document
 
 
+def test_fronius_qualification_card_requires_unit_identifier_one() -> None:
+    page = ROOT / "protocols/fronius/qualification-readiness-v1.md"
+    card = text(page).split("## Qualification card", 1)[1].split("\n## ", 1)[0]
+    assert "reads to Unit Identifier 1 beginning at PDU offset 40000." in " ".join(card.split())
+
+
 def test_flavor_mismatch_outcomes_are_fail_closed_and_indexed() -> None:
     flavor = text(FLAVOR)
     chain = text(CHAIN)

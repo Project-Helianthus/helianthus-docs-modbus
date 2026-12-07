@@ -15,11 +15,11 @@ operator-owned installation is recorded as `tested_on_hardware` and conditions n
 
 The card identity is
 `sunspec.qualification.fronius.gen24.float.readonly@1.0.0`. It permits only FC03
-holding-register reads beginning at PDU offset 40000. The initial base-candidate
-set is exactly `[40000]`; the maximum chain is 512 words and 64 model
-occurrences; and each individual read is bounded by the protocol acquisition
-adapter to at most 125 words. A caller supplies endpoint and capture identity,
-which must remain consistent across the complete chain.
+holding-register reads to Unit Identifier 1 beginning at PDU offset 40000.
+The initial base-candidate set is exactly `[40000]`; the maximum chain is 512
+words and 64 model occurrences; and each individual read is bounded by the
+protocol acquisition adapter to at most 125 words. A caller supplies endpoint
+and capture identity, which must remain consistent across the complete chain.
 
 The replay uses this supported ordered chain:
 
