@@ -620,12 +620,13 @@ FMV3-M4-05 remains the owner of sanitized live evidence. A deployed exact
 
 Admission covers every device the documentation declares for the family. A
 chain whose capability the registry admits from its public model identifiers
-is `GO`. A hardware test records `tested_on_hardware` independently of read applicability. `NO_GO` marks a capability the device or its
-documentation rejects. `STOP` marks a chain that does not parse. Neither
-marks a missing observation. `qualified` means declared by the specification
-or the public documentation the native owner pins, and bound at runtime. A
-hardware test is recorded beside that declaration and never raises or lowers
-it.
+is `GO`. A hardware test records `tested_on_hardware`. Read applicability is
+the same with or without a matching hardware observation. `NO_GO` marks a
+capability the device or its documentation rejects. `STOP` marks a chain that
+does not parse. Neither marks a missing observation. `qualified` means
+declared by the specification or the public documentation the native owner
+pins, and bound at runtime. A hardware test is recorded beside that
+declaration and never raises or lowers it.
 
 ## Multi-Endpoint Successor
 
