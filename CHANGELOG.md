@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Wall Connector Gen 3 mapping defines the three provisional readback
+  forms on firmware 26.34.0 and 26.42.0. Configured current comes from the
+  settings reply. A readback without the inhibit member confirms nothing
+  during an active pause sent by the driver.
 - The Wall Connector Gen 3 reader reports a terminal failure when a local
   Restart cannot reopen the serial device or complete activation. The host
   schedules a retry and returns the instance to `RUNNING` in a new generation

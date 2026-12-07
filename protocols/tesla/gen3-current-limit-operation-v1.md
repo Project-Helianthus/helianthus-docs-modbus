@@ -109,8 +109,11 @@ On 26.34.0 and 26.42.0 t7 can store installation settings in factory state;
 acceptance with settings already stored and the effect of omitting settings
 members are not specified (TEDAPI §7.8). No current-only t7 send is admitted.
 On 26.34.0 the t28 field 2 reports 32 A independently of the installation
-setting or provisional limit. Its meaning is not specified, so the field
-alone does not establish the stored capacity or qualify as a driver bound.
+setting or provisional limit. On 26.34.0 and 26.42.0 its meaning is unspecified
+(TEDAPI Specification §§6.4.11 and 7.8). The driver retains field 2 as native
+data. It supplies no configured current and does not establish the stored
+capacity or qualify as a driver bound. The settings reply (6/8) supplies
+configured current from `MaxOutputCurrentAmps` with the receipt of that reply.
 
 Required request values must be explicit. Malformed encodings, wrong wire
 types and duplicate documented singular fields reject typed interpretation.
@@ -164,6 +167,13 @@ current remain distinct. Neither ACK nor matching t8/t28 establishes charging
 current, watt limit, hardware qualification, or protocol-neutral promotion.
 Projection that omits raw bytes, phase details, unknown fields, or mismatch
 evidence must expose that loss and retain an evidence reference.
+
+On 26.34.0 and 26.42.0 a t28 carrying the limit and timeout can confirm a
+matching non-inhibiting request when `inhibitCharging` is absent. A t28 with
+only the default limit in its provisional parameters cannot confirm the
+request. While a pause sent by the driver is in force, a reply without
+`inhibitCharging` confirms nothing. The TEDAPI Specification (§7.1.3) leaves
+the reply while a request-set inhibit is active unspecified.
 
 ## Immutable correlated evidence
 
