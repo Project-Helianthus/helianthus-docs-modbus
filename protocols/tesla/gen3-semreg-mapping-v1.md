@@ -50,6 +50,29 @@ and preserve the native evidence.
 
 A known nonzero current with an unresolved zero timeout retains the native unresolved-expiry disposition without inventing a deadline. A returned zero current with inhibit false leaves `evse.limit.allocated_current` unknown and keeps the zero in native evidence. These zero dispositions apply when the exact profile has no qualified zero semantics; they do not reinterpret the specified 26.34.0 removal behavior or authorize a zero-timeout send. Configured current is read wherever the exact qualified profile gives that field the required meaning. The t28 configured-current field contributes by its receipt in the same epoch. A present nonzero configured-current field supplies amperes. A newer t28 with field 2 explicitly zero supersedes an earlier persistent t8 as unknown and retains the raw zero and evidence without publishing a numeric limit. A t28 omitting field 2 supplies no update and the earlier still-current t8 remains the candidate. Units are ampere. The injected read-only projection is the non-sending getter. The operations above are separate from it.
 
+On `26.34.0` and `26.42.0`, the [TEDAPI Specification](tedapi-specification.md#6411-627--628-wcapigetprovisionaloperationalparamsrequest--wcapigetprovisionaloperationalparamsresponse)
+(§§6.4.10–6.4.11 and 7.1.3) defines three forms of the provisional parameters in
+a 6/28 reply. Outside an active pause sent by the driver, the driver reads an
+absent `inhibitCharging` member as false when the limit is present. It retains
+member presence and values as received.
+
+- **Limit alone.** The reply carries the default limit. The driver clears any
+  earlier provisional allocation and publishes no allocated current.
+- **Limit and timeout.** The reply carries a timed limit. The driver publishes
+  the reported nonzero current while the allocation is current and applies the
+  expiry rules above.
+- **Limit and `inhibitCharging=true` after a factory reset.** The driver
+  publishes 0 A at the connector and disabled supply at the charger.
+
+While a pause sent by the driver is in force, a reply without `inhibitCharging`
+confirms nothing and updates only the native readback. The TEDAPI Specification
+(§7.1.3) leaves the reply while a request-set inhibit is active unspecified.
+
+On both builds, the second member of 6/28, `configuredCurrentLimitAmps`, has
+unspecified meaning (TEDAPI Specification §§6.4.11 and 7.8). It stays native and
+supplies no `evse.limit.configured_current`. The settings reply (6/8) supplies
+configured current from `MaxOutputCurrentAmps` with the receipt of that reply.
+
 ## Relations
 
 `evse.relation.connector_phase` is a gate rule where the pages document per-phase values, `evse.relation.connector_session` is a gate rule where the pages document a session per connector, and `evse.relation.evse_meter` is configuration for the charger's own energy counter. Phase values are phase dimensions of the connector. A session episode requires a documented native session start.
