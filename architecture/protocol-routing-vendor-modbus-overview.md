@@ -10,8 +10,8 @@ Implementation-neutral wire references remain separately under CC0-1.0 in
   defines the Helianthus SunSpec model-chain and capability
   contract consumed above Modbus transport.
 - [`../sunspec/fronius-observed-flavor-v1.md`](protocol-routing-vendor-fronius-observed-flavor-v1.md)
-  defines the exact observed Fronius flavor layered above a successfully
-  admitted standard capability.
+  records an earlier Fronius observation. Current reads follow the
+  [Fronius SunSpec float read contract](../protocols/fronius/sunspec-float-v1.md).
 - [`growatt-candidate-evidence-v1.md`](protocol-routing-vendor-growatt-candidate-evidence-v1.md)
   records a proprietary Growatt Modbus candidate without claiming SunSpec or
   profile admission.

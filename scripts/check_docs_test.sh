@@ -212,7 +212,10 @@ for mutation in \
   's/set is exactly `\[40000\]`; the maximum chain is 512 words and 64 model/set is broad; the maximum chain is unbounded and has unlimited model/' \
   's/retain the opaque occurrence, raw words, order, and source spans/discard the opaque occurrence/' \
   's/remain incomplete and produce no qualification observation/pad the missing chunk and produce a qualification observation/' \
-  's/retain the raw value; reject the generic capability and exact flavor/convert the sentinel to zero and admit the flavor/' \
+  's/manufacturer `Fronius`/manufacturer `Other`/' \
+  's/model `Symo GEN24 10.0`/model `Other`/' \
+  's/regardless of the reported firmware/only on the recorded firmware/' \
+  's/retain the raw value; reject the required monitoring capability/convert the sentinel to zero and admit the capability/' \
   's/it is not a promotion or publication decision./it is a promotion and publication decision./' \
   's/Documented support is declared from the SunSpec Common model identity./Documented support stays an observation./' \
   's/recorded as `tested_on_hardware` and conditions nothing/recorded as a condition of admission/' \

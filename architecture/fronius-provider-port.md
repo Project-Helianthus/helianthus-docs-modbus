@@ -73,7 +73,7 @@ supersession; publication resumes under that lock and the native token fence.
 receipt keep their separate meanings. A returned view can describe a newer
 attempt than the call that just finished. Absence is a nil envelope, never
 synthetic zero facts. Source words, spans, occurrence order, decoder revisions,
-flavor, capability and provenance remain native evidence.
+wire chain, capability and provenance remain native evidence.
 
 | Event | Result |
 | --- | --- |

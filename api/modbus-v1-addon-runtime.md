@@ -112,6 +112,15 @@ that work follows. Neither section claims that a real-device smoke has passed.
 No GraphQL, Portal, Home Assistant semantic, Matter, eeBUS binding, canonical
 PV freshness, source-precedence, or Modbus write surface is introduced here.
 
+## Fronius read applicability
+
+The driver reads and decodes the device regardless of the reported firmware.
+It evaluates the Common manufacturer and model, supported ordered wire chain,
+and standard three-phase monitoring capability under the
+[Fronius SunSpec float read contract](../protocols/fronius/sunspec-float-v1.md).
+The qualification harness sections and records below describe historical
+qualification runs. Their flavor decisions and targets record test outcomes.
+
 ## FMV3-M4-04 Pre-Live SunSpec Qualification
 
 This is the public behavior contract for gateway PR
@@ -259,7 +268,7 @@ as a completed live-smoke claim.
 ## Registry-Selected V2 Successor
 
 The V1 record above remains the immutable contract of suspended gateway PR
-`#808`. New qualification runs use the versioned V2 successor below. V2 does
+`#808`. Subsequent runs of that harness used the V2 successor below. V2 does
 not reinterpret V1, and the historical statement that Model `113` was deferred
 under `sunspec.phase1@1.0.0` remains true for V1 only.
 
@@ -379,7 +388,7 @@ decision. This page contains no live result.
 ## Registry-Selected V3 Successor
 
 The V2 record remains immutable for runs selecting exactly the V1 observed
-flavor. New runs against the currently observed chain use V3. V3 adds no
+flavor. The harness used V3 for the chain with Model 123. V3 adds no
 model-ID rule and does not treat Model `123` as a vendor extension: the registry
 must dispatch it through the exact standard-core decoder key before evaluating
 one exact flavor contract.
@@ -483,9 +492,9 @@ but does not authorize semantic publication.
 ## Registry-Selected V4 Successor
 
 The V3 record remains immutable for runs selecting exactly its two closed flavor
-contracts. Qualification runs against the
+contracts. The harness used V4 for qualification runs against the
 [flavor 1.2.0 contract](../architecture/protocol-routing-vendor-fronius-observed-flavor-v1-2.md),
-and runs that must select among all three closed flavor contracts, use V4. V4
+and for runs that selected among all three closed flavor contracts. V4
 adds no model-ID rule, changes no decision map, and reads Model `123` exactly as
 V3 does. It differs from V3 in the closed flavor list, which gains the flavor
 1.2.0 identifier, in the live target, which names that identifier, and in two
@@ -611,8 +620,7 @@ FMV3-M4-05 remains the owner of sanitized live evidence. A deployed exact
 
 Admission covers every device the documentation declares for the family. A
 chain whose capability the registry admits from its public model identifiers
-is `GO`. The matched observed flavor, or none, is a `tested_on_hardware`
-record and bounds nothing. `NO_GO` marks a capability the device or its
+is `GO`. A hardware test records `tested_on_hardware` independently of read applicability. `NO_GO` marks a capability the device or its
 documentation rejects. `STOP` marks a chain that does not parse. Neither
 marks a missing observation. `qualified` means declared by the specification
 or the public documentation the native owner pins, and bound at runtime. A

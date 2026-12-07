@@ -246,19 +246,15 @@ only an evidence-backed delta, such as bounded applicability or a documented
 quirk; it cannot replace the ordered chain, select a decoder by model ID alone,
 or turn a capability into support for a vendor product.
 
-The separately documented
-[`fronius-observed-flavor-v1.md`](protocol-routing-vendor-fronius-observed-flavor-v1.md) contract uses
-the Fronius materials in the source boundary plus one sanitized public
-observation to define an exact, experimental flavor after capability admission.
-The versioned
-[`fronius-observed-flavor-v1-1.md`](protocol-routing-vendor-fronius-observed-flavor-v1-1.md)
-successor records a second exact chain that includes standard Model `123/L24`;
-it does not reinterpret or widen V1. The further
-[`fronius-observed-flavor-v1-2.md`](protocol-routing-vendor-fronius-observed-flavor-v1-2.md)
-successor keeps that ordered chain and admits one different exact Common
-firmware string; it does not reinterpret or widen V1 or V1.1. This model-chain
-contract does not itself activate any of these flavors. Each observed flavor
-is a `tested_on_hardware` record of one model and bounds nothing.
+The [Fronius SunSpec float read contract](../protocols/fronius/sunspec-float-v1.md) defines the current
+Fronius decision. The driver uses Common manufacturer and model, standard
+monitoring capability, and the supported ordered wire chains.
+[`fronius-observed-flavor-v1.md`](protocol-routing-vendor-fronius-observed-flavor-v1.md),
+[`fronius-observed-flavor-v1-1.md`](protocol-routing-vendor-fronius-observed-flavor-v1-1.md),
+and [`fronius-observed-flavor-v1-2.md`](protocol-routing-vendor-fronius-observed-flavor-v1-2.md)
+record past observations. The latter two have the same chain with standard
+Model `123/L24`. Each observed flavor is a `tested_on_hardware` record of
+one model and bounds nothing.
 
 ## Resource attribution of a multi-device chain
 

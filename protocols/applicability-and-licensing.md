@@ -155,17 +155,13 @@ and of its registry pin, and the software string that a device returned is the
 observation record. Both stay exact, and neither bounds the software that a fact
 applies to.
 
-For the Huawei and Fronius rows of the table below, applicability is a floor per
-model row. A fact documented for a row applies from that row's documented
-minimum software onward and to the builds that follow it, and a fact observed on
-a device applies from the observed build onward. A build above the floor that no
-observation has seen inherits the row's facts, graded Hypothesis until an
-observation grades them, and only a recorded observation narrows a fact. No page
-refuses such a build for being unseen. Model values stay exact. The
-[software applicability section of the Huawei monitoring contract](huawei/monitoring-readonly-v1.md#software-applicability)
-states the rule in full, including the comparison within a branch, and the
-other Huawei pages refer to it. The rows of other vendors keep their stated
-tuples until their own revision.
+For every vendor row, a documented minimum applies from that software floor
+onward. A new build remains eligible for reads under the documented identity
+and wire rules. An observed fact applies from the observed build onward. It
+is graded Hypothesis on an unseen build above the floor until an observation
+grades it. A recorded observation can narrow the fact. Huawei's
+[software applicability section](huawei/monitoring-readonly-v1.md#software-applicability)
+describes the branch comparison for its documented floors.
 
 ## Independent reference works
 
@@ -249,7 +245,7 @@ a reference work, one note per work, beginning with the bold label
 | --- | --- | --- | --- |
 | `sunspec.core.readonly.v1` | SunSpec model chains using the explicitly listed model identifiers and lengths | public interoperability standard facts | declared from the public standard for the listed models |
 | `sunspec.der.readonly.v2` | Common 1/66 plus Models 701/153, 702/50, 703/17, 713/7, 714 variable geometry, 715/7, 802/62, 803 variable geometry, and 804 variable geometry at the exact pinned V2 schema revision | public Apache-2.0 model catalogue and independently stated interoperability facts | declared from the public standard for the listed models |
-| `fronius.sunspec.float.v1` | manufacturer `Fronius` and model `Symo GEN24 10.0`, each exact, with the chain compared exactly: flavor 1.1.0 from firmware `1.41.11-1`, flavor 1.2.0 from `1.42.9-1`, each until a changed chain is recorded; the V1.1 chain is on the [flavor page](fronius/sunspec-float-v1.md), and that page, the [Fronius qualification card](fronius/qualification-readiness-v1.md), and the registry keep their exact-tuple comparison of the firmware until a registry follow-up replaces it with these floors | vendor-copyright-inspection-only plus sanitized interoperability facts | declared from the SunSpec Common model; observed flavours recorded as tested_on_hardware |
+| [Fronius SunSpec float](fronius/sunspec-float-v1.md) | manufacturer `Fronius` and model `Symo GEN24 10.0`, each exact, with a supported ordered wire chain and standard three-phase monitoring capability; reads are independent of firmware | vendor-copyright-inspection-only plus sanitized interoperability facts | declared from the SunSpec Common model; hardware tests recorded as `tested_on_hardware` |
 | `huawei.smartlogger.readonly.v1` | SmartLogger at gateway unit 0, with an exact model and a software floor: model `SmartLogger` from `V300R001C00`, the minimum of the V300 line that every consulted SmartLogger edition with a V300 entry states, the editions with cover labels `V300R024C10SPC191` and `V300R024C10SPC210` among them, and model `Smart Logger` from the observed firmware `V300R023C10SPC620`, whose branch precedes V300R024C10 along the documented upgrade path and lies above that minimum; a build that follows a floor, or one of a branch with no documented relation to it, inherits with grade Hypothesis | vendor-copyright-inspection-only plus sanitized interoperability facts from observation | declared from the consulted documents; observed tuples recorded as tested_on_hardware |
 | `huawei.sdongle.readonly.v1` | SDongleA-05, SDongleB-03, or SDongleB-06 from `V200R022C10`, the minimum that the consulted editions state for those models, whose cover labels `V200R025C00SPC120` and `V200R022CC10` identify the editions and are not floors, with protocol main revision 5 from D5.0 onward, plus, as a separate entry, one observed single-inverter path: gateway unit 100 and child unit 1, with no gateway model variant and no gateway software, so no floor relates it to the candidate | vendor-copyright-inspection-only plus sanitized interoperability facts from observation | declared from the consulted documents; the observed tuple is recorded as tested_on_hardware; a missing gateway identity stays Unknown; persistent non-response backs off, values stay stale or unknown, and reads resume without approval |
 | `huawei.emma.readonly.v1` | SmartHEMS, a model admitted by family through the catalogue rows of the family `EMMA`, which the consulted editions name without a model list, with `EMMA-A01` and `EMMA-A02` as the observed models and a model of the family beyond them graded Hypothesis until observed, from `SmartHEMS V100R024C00SPC100` onward in the R024C00 branch and from SPC102 onward in the R025C00 branch, the minima that the two editions state, a build that follows a floor, or one of a branch with neither a documented floor nor a documented relation, inheriting with grade Hypothesis, plus, as the observation of that candidate, one observed gateway at unit 0 whose model value, software branch, and suffix are withheld, with SUN2000-family inverters at their own routed units | vendor-copyright-inspection-only plus sanitized interoperability facts from observation | declared from the consulted documents; the observed tuple is recorded as tested_on_hardware; capability, battery addressing, further models, and the other branch stay Unknown; the qualification card stays evidence blocked |

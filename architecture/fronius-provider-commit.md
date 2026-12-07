@@ -34,7 +34,8 @@ Current implementation evidence is narrower than this proposed lifecycle:
   replay of the exact card plan, a complete terminal snapshot, and equality of
   replayed words, occurrences and source views. Extra views after the terminator
   are rejected. The card checks requested and received function, table and unit,
-  and requires the exact observed flavor before returning an observation.
+  and requires matching Common identity, standard monitoring capability, and a
+  supported ordered wire chain before returning an observation.
 
 | Evidence class | Meaning here | Independent qualification state |
 | --- | --- | --- |
@@ -52,23 +53,21 @@ and authorization remain later lifecycle subjects.
 The existing card remains read-only: FC03, holding registers, Unit Identifier 1,
 base-candidate set exactly `[40000]`, maximum 512 chain words, maximum 64 model
 occurrences and at most 125 words per read. A generic planner's wider accepted
-parameter range does not widen these card limits. The required ordered geometry
+parameter range does not widen these card limits. One supported ordered geometry
 is `1/65`, `113/60`, `120/26`, `121/30`, `122/44`, `123/24`, `160/88`,
-`124/24`, then `ffff/0`, as defined by the native contracts.
+`124/24`, then `ffff/0`. The chain without `123/24` is also supported.
 
 Only explicitly configured bounded reads within this card may be proposed.
 No source, base, unit, function or profile scan is introduced. There is no
 automatic retry or fallback in this proposal; a new attempt requires a fresh
 cycle with a finite deadline and the same explicit acquisition boundary.
 
-Generic three-phase monitoring capability, exact vendor-flavor match and
-hardware qualification are separate results. A complete generic capability
-match alone cannot produce a Fronius qualification observation. Required
-non-sentinel facts and their declared units must remain valid. Unknown models,
-duplicate occurrences and unsupported lengths keep their native dispositions;
-they cannot be removed to force an exact match. Multiple positive flavor
-candidates are a proposed fail-closed ambiguity outcome, never a first-match
-selection. The cited card does not establish such a multi-candidate resolver.
+Fronius selection requires standard three-phase monitoring capability,
+matching Common manufacturer and model, and a supported wire chain. Reported
+firmware is a native value. Required non-sentinel facts and their declared
+units must remain valid. Unknown models, duplicate occurrences and unsupported
+lengths retain their native dispositions. Hardware qualification is recorded
+separately.
 
 ## Proposed identities and retained envelope
 
@@ -95,7 +94,7 @@ identity around the existing native evidence; it does not replace that evidence.
 `RetainedResult` is one immutable envelope containing the complete native
 qualification observation, its raw words, ordered occurrences, decoder keys or
 opaque dispositions, source spans and logical-view provenance, plus the generic
-capability outcome, exact flavor outcome, card identity, and original cycle
+capability outcome, matched wire chain, card identity, and original cycle
 context. Candidate field identifiers retain their native meaning and units;
 this envelope grants no semantic promotion. All unlisted and unavailable raw
 values remain retained. Missing values never become numeric zero.
@@ -113,7 +112,7 @@ may be diagnostics only and must never appear as retained observations.
 | `Begin(context)`: idle to collecting | Validate explicit card bounds; create a fresh chain and token; retain the previous complete envelope without modifying it | Card `NewReplayChain` and plan constructor exist; provider token and freshness tracking are proposed |
 | `AcceptChunk(token, request, view)`: collecting to collecting | Admit only the next planner-issued request through native acquisition validation; preserve ordered views and source evidence; reject unexpected, duplicate, out-of-order or identity-mixed completion | Card replay asks for exactly one next request and uses `AdmitReplay`; provider token guard is proposed |
 | Terminator accepted: collecting to complete candidate | Require the native complete snapshot including `ffff/0` and no extra source views; check all bounds and provenance; stop requesting chunks | Native contract and exact replay require completeness; provider staging state is proposed |
-| `Select(token)`: complete candidate to selected or rejected | Evaluate generic capability separately, then require unique exact flavor and successful card `Qualify`; retain all negative/opaque evidence | Native matrix and `Qualify` define exact acceptance; explicit ambiguity handling is proposed |
+| `Select(token)`: complete candidate to selected or rejected | Evaluate generic capability separately, then require matching Common identity, supported wire chain, and successful card `Qualify`; retain all negative/opaque evidence | Native matrix and `Qualify` define the acceptance checks |
 | `Commit(token)`: selected to retained | Recheck active token, uncancelled unexpired deadline and unchanged source key; atomically replace the whole retained envelope and publish success with it | Immutable native observation exists; atomic provider replacement is proposed |
 | `Fail(token, reason)`: any uncommitted state to failed | Close the token, stop further work, retain a bounded diagnostic, discard candidate eligibility; apply the failed-refresh rules below | Native invalid/incomplete replay produces no observation; failed-refresh storage policy is proposed |
 | `Cancel(token)` or superseding `Begin`: uncommitted to cancelled | Invalidate the old token before any replacement cycle can commit; reject all subsequent callbacks for it | Cancellation and supersession ordering are proposed; not demonstrated by the cited files |
@@ -129,7 +128,7 @@ outcome. It must serialize against cancellation, supersession and source-key
 change. If invalidation wins, even a fully decoded late result cannot commit.
 If commit wins first, the completed historical result remains immutable; a
 subsequent source change still removes its eligibility for the active source.
-Consumers cannot observe new facts with old flavor, new metadata with old raw
+Consumers cannot observe new facts with old wire evidence, new metadata with old raw
 evidence, or a new poll identity on old words. No persistent crash-atomicity
 guarantee is specified here.
 
@@ -147,7 +146,7 @@ Its original raw evidence, poll generation and deadline identity remain intact;
 an expired acquisition deadline cannot authorize new I/O or imply current data.
 With no prior complete observation, retained observation stays absent. A
 generic-only outcome may be exposed as a separate complete diagnostic, with
-its own evidence and identity, but never combined with the old vendor flavor.
+its own evidence and identity, but never combined with the old wire chain.
 
 A change to any source-key component immediately prevents active reuse, even
 if values look identical or the next refresh fails. The old envelope may remain
@@ -167,11 +166,11 @@ generation `T0`, poll `P0` and deadline `D0`. A normal refresh uses `P1` and
 
 | Case | Candidate outcome | Retained result and evidence boundary |
 | --- | --- | --- |
-| Complete admitted offline observation | Ordered exact-card reads through `ffff/0`; valid generic capability, unique exact flavor and successful `Qualify`; active token at commit | Atomically install `R1` with all `P1/D1` views and raw evidence; offline replay match only; `live_qualified=false`, `automatic_runtime_admission=false`, `write_authority=false` |
+| Complete admitted offline observation | Ordered exact-card reads through `ffff/0`; valid generic capability, matching Common identity, supported wire chain and successful `Qualify`; active token at commit | Atomically install `R1` with all `P1/D1` views and raw evidence; offline replay match only; `live_qualified=false`, `automatic_runtime_admission=false`, `write_authority=false` |
 | Failed later chunk | A valid prefix is followed by a failed read or invalid chunk | Close attempt; no new observation or prefix merge; `R0` stays stale last-known-good for the unchanged source key |
 | Missing terminator | Payload arrives but terminal chunk does not | No selection; incomplete until finite deadline or cancellation, then failed/cancelled; `R0` stays stale, never completed by assumption |
-| Generic-capability-only result | Complete native chain admits generic monitoring but does not match the exact vendor flavor | No Fronius commit; separate generic diagnostic keeps its own complete evidence; `R0` remains stale, with failed vendor refresh visible |
-| Ambiguous flavor | More than one positive vendor-flavor candidate | Select none and fail the attempt; do not pick by order or publish an exact flavor; `R0` remains stale for the unchanged key |
+| Generic-capability-only result | Complete native chain admits generic monitoring but has a Common identity mismatch or an unsupported wire chain | No Fronius commit; separate generic diagnostic keeps its own complete evidence; `R0` remains stale, with failed vendor refresh visible |
+| Ambiguous monitoring source | More than one source for required monitoring facts | Fail the attempt; `R0` remains stale for the unchanged key |
 | Changed acquisition provenance | New source, connection, transport generation, function, table, unit or card/schema context; or a mixed-identity chunk within the cycle | Source change makes `R0` historical and ineligible immediately; mixed chunks fail candidate validation; no active observation until a complete coherent result for the new key commits |
 | Late completion after cancellation | Terminal callback or selection finishes after token cancellation or supersession | Ignore for commit, stop further candidate work; `R0` remains stale if compatible; a newer committed result is never overwritten |
 
