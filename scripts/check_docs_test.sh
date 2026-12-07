@@ -209,7 +209,9 @@ fronius_qualification_fixture="$fixture_root/fronius-qualification-readiness-v1.
 
 "$repo_root/scripts/check_docs.sh" --check-fronius-qualification-readiness "$fronius_qualification_document"
 for mutation in \
-  's/set is exactly `\[40000\]`; the maximum chain is 512 words and 64 model/set is broad; the maximum chain is unbounded and has unlimited model/' \
+  's/set is exactly `\[40000\]`/set is broad/' \
+  's/maximum chain is 512/maximum chain is unbounded/' \
+  's/64 model occurrences/unlimited model occurrences/' \
   's/retain the opaque occurrence, raw words, order, and source spans/discard the opaque occurrence/' \
   's/remain incomplete and produce no qualification observation/pad the missing chunk and produce a qualification observation/' \
   's/manufacturer `Fronius`/manufacturer `Other`/' \
@@ -221,6 +223,10 @@ for mutation in \
   's/recorded as `tested_on_hardware` and conditions nothing/recorded as a condition of admission/' \
   's/eligible for semantic mapping/ineligible for semantic mapping/'; do
   sed "$mutation" "$fronius_qualification_document" > "$fronius_qualification_fixture"
+  if cmp -s "$fronius_qualification_document" "$fronius_qualification_fixture"; then
+    echo "Fronius qualification readiness mutation did not change the document: $mutation" >&2
+    exit 1
+  fi
   if "$repo_root/scripts/check_docs.sh" --check-fronius-qualification-readiness "$fronius_qualification_fixture"; then
     echo "Fronius qualification readiness mutation was accepted: $mutation" >&2
     exit 1
