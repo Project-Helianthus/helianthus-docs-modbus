@@ -8,7 +8,9 @@ Implementation-neutral wire references remain separately under CC0-1.0 in
   SunSpec model-chain, retention, and capability-admission contract.
 - [`fronius-observed-flavor-v1.md`](protocol-routing-vendor-fronius-observed-flavor-v1.md) records a historical observation.
 - [`fronius-observed-flavor-v1-1.md`](protocol-routing-vendor-fronius-observed-flavor-v1-1.md) records a historical observation.
-- [`fronius-observed-flavor-v1-2.md`](protocol-routing-vendor-fronius-observed-flavor-v1-2.md) records a historical observation.
+- [`fronius-observed-flavor-v1-2.md`](protocol-routing-vendor-fronius-observed-flavor-v1-2.md)
+  records a historical observation. As a qualification record, V1.2 does not
+  replace or widen V1 or V1.1.
 - [`additional-model-evidence-v1.md`](protocol-routing-vendor-sunspec-additional-model-evidence-v1.md)
   records the FMV3-M7-01 manufacturer-neutral candidate sets and read-only
   admission boundary for later standard-model expansion. The same page records

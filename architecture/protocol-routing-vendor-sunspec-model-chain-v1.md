@@ -252,7 +252,8 @@ monitoring capability, and the supported ordered wire chains.
 [`fronius-observed-flavor-v1.md`](protocol-routing-vendor-fronius-observed-flavor-v1.md),
 [`fronius-observed-flavor-v1-1.md`](protocol-routing-vendor-fronius-observed-flavor-v1-1.md),
 and [`fronius-observed-flavor-v1-2.md`](protocol-routing-vendor-fronius-observed-flavor-v1-2.md)
-record past observations. The latter two have the same chain with standard
+record past observations. As a qualification record, V1.2 does not reinterpret
+or widen V1 or V1.1. The latter two have the same chain with standard
 Model `123/L24`. Each observed flavor is a `tested_on_hardware` record of
 one model and bounds nothing.
 
