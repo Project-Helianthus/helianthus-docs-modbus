@@ -56,7 +56,7 @@ The caller retains the same owner across cycles and does not copy it after use.
 Inputs remain immutable during calls; callback results must be immutable during
 validation. `View()` supplies the detached result boundary. Native raw words,
 occurrence order, decoder keys/opaque dispositions, source spans, capability,
-flavor and provenance remain with the observation. No field projection or
+wire chain and provenance remain with the observation. No field projection or
 semantic promotion is introduced; unavailable evidence never becomes zero.
 
 ## Finite work and callback preconditions
@@ -166,7 +166,7 @@ and `write_authority=false`, including a successful replacement.
 | Same-key cancellation B | Cancel wins before publication; even a late complete callback result cannot replace E. E remains stale with A and age C. Without E, absence remains absence. |
 | Same-key supersession B by D | B's late completion cannot affect D; before D succeeds E remains stale at age C. A successful D replaces E wholly with D's evidence and new local age. |
 | Key replacement K to L | Changing any single compatibility axis drops E immediately, even if L has identical measurements or an invalid context. Failure/cancellation for L leaves absence; returning to K still leaves absence until a new complete commit. |
-| Successful same-key replacement B | Complete coherent exact-card result replaces E atomically with B's own envelope and commit age; no prefix, old words or old flavor is spliced into B. |
+| Successful same-key replacement B | Complete coherent exact-card result replaces E atomically with B's own envelope and commit age; no prefix, old words or old wire evidence is spliced into B. |
 | Invalid callback/bounds | Callback is never invoked; the key fence still removes incompatible history. Compatible E remains stale with age C after the failed attempt. |
 
 Review each source-view identity axis independently against the exact-card

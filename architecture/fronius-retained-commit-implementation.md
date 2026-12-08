@@ -18,7 +18,7 @@ Qualification and admission are separate axes that this component does not chang
 ## Native authority
 
 The [canonical Fronius provider commit contract](https://github.com/Project-Helianthus/helianthus-docs-modbus/blob/main/architecture/fronius-provider-commit.md) supplies the lifecycle authority and links the CC0 native contracts that own protocol facts and exact applicability.
-The reviewed component implements the bounded in-memory portion of that contract; existing qualification-card bounds and exact applicability remain unchanged.
+The reviewed component implements the bounded in-memory portion of that contract; qualification-card bounds apply alongside firmware-independent Common identity and wire-chain checks.
 
 ## Reviewed API and implementation boundary
 
@@ -51,7 +51,7 @@ The latest attempt can differ from `Envelope.Attempt`, which retains the observa
 | --- | --- |
 | Absent | The envelope is nil before the first complete success; absence is never zero measurements. |
 | Latest-attempt success | A complete exact-card observation has committed; fresh means latest-attempt success only, not operational freshness. |
-| Retained stale | Starting another same-key attempt marks the previous envelope stale; failure or cancellation retains its original attempt, commit age, raw words, ordered occurrences, source spans, capability and flavor unchanged. |
+| Retained stale | Starting another same-key attempt marks the previous envelope stale; failure or cancellation retains its original attempt, commit age, raw words, ordered occurrences, source spans, capability unchanged. |
 | Invalidated by key change | A key change immediately drops the prior envelope even if Begin is invalid; returning to the earlier key cannot reactivate it. |
 | Unknown compatibility | Unknown source, connection, generation or card/schema identity fails closed. |
 
@@ -67,7 +67,7 @@ These are reported synthetic proof of the offline boundary, not qualification or
 
 ## Boundaries and remaining acceptance
 
-The component adds no acquisition, planning, flavor selection, polling, transport registration, discovery, semantic promotion or gateway integration.
+The component adds no acquisition, planning, polling, transport registration, discovery, semantic promotion or gateway integration.
 It preserves native authorization-scope provenance without adding an authentication, authorization, principal or permission check.
 Existing eBUS MCP behavior is untouched; later integration must preserve MCP and GraphQL parity and make projection loss explicit, while eeBUS binding remains with its driver owner.
 The implementation is a partial slice: modbusreg issue #201 remains open, with hardware, transport, integration, independent review and committed-head gates remaining acceptance work.

@@ -6,3 +6,7 @@ and `1.41.11-1`, with ordered model occurrences
 It used FC03 holding-register reads, unit ID `1`, and PDU offset `40000` for
 the SunSpec signature. This is a device-specific observation, not a default
 transport configuration or product-family support statement.
+
+The reported identity and ordered chain describe this observation. Current
+reads follow the [Fronius SunSpec float contract](../fronius/sunspec-float-v1.md)
+and accept the reported firmware as a native value.

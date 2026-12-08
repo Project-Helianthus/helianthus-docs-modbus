@@ -228,7 +228,8 @@ class ModbusV1LiveQualificationContractTest(unittest.TestCase):
         normalized = " ".join(CONTRACT.read_text(encoding="utf-8").split())
         self.assertIn("Neither marks a missing observation.", normalized)
         self.assertIn(
-            "The matched observed flavor, or none, is a `tested_on_hardware` record and bounds nothing.",
+            "A hardware test records `tested_on_hardware`. Read applicability is "
+            "the same with or without a matching hardware observation.",
             normalized,
         )
         self.assertIn(

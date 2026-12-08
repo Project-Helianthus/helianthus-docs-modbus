@@ -209,15 +209,24 @@ fronius_qualification_fixture="$fixture_root/fronius-qualification-readiness-v1.
 
 "$repo_root/scripts/check_docs.sh" --check-fronius-qualification-readiness "$fronius_qualification_document"
 for mutation in \
-  's/set is exactly `\[40000\]`; the maximum chain is 512 words and 64 model/set is broad; the maximum chain is unbounded and has unlimited model/' \
+  's/set is exactly `\[40000\]`/set is broad/' \
+  's/maximum chain is 512/maximum chain is unbounded/' \
+  's/64 model occurrences/unlimited model occurrences/' \
   's/retain the opaque occurrence, raw words, order, and source spans/discard the opaque occurrence/' \
   's/remain incomplete and produce no qualification observation/pad the missing chunk and produce a qualification observation/' \
-  's/retain the raw value; reject the generic capability and exact flavor/convert the sentinel to zero and admit the flavor/' \
+  's/manufacturer `Fronius`/manufacturer `Other`/' \
+  's/model `Symo GEN24 10.0`/model `Other`/' \
+  's/regardless of the reported firmware/only on the recorded firmware/' \
+  's/retain the raw value; reject the required monitoring capability/convert the sentinel to zero and admit the capability/' \
   's/it is not a promotion or publication decision./it is a promotion and publication decision./' \
   's/Documented support is declared from the SunSpec Common model identity./Documented support stays an observation./' \
   's/recorded as `tested_on_hardware` and conditions nothing/recorded as a condition of admission/' \
   's/eligible for semantic mapping/ineligible for semantic mapping/'; do
   sed "$mutation" "$fronius_qualification_document" > "$fronius_qualification_fixture"
+  if cmp -s "$fronius_qualification_document" "$fronius_qualification_fixture"; then
+    echo "Fronius qualification readiness mutation did not change the document: $mutation" >&2
+    exit 1
+  fi
   if "$repo_root/scripts/check_docs.sh" --check-fronius-qualification-readiness "$fronius_qualification_fixture"; then
     echo "Fronius qualification readiness mutation was accepted: $mutation" >&2
     exit 1
@@ -1285,8 +1294,12 @@ expect_vendor_rule_failure heading --check-huawei-qualification-readiness "$vend
 cp "$fronius_qualification_document" "$vendor_fixture"
 printf '\n| Term | Meaning |\n| --- | --- |\n| chain | one ordered model sequence |\n' >> "$vendor_fixture"
 "$repo_root/scripts/check_docs.sh" --check-fronius-qualification-readiness "$vendor_fixture"
-sed 's/^| Duplicate known model | retain each occurrence separately; exact flavor does not match |$/| Duplicate known model | keep the first occurrence; exact flavor does not match |/' \
+sed 's/^| Duplicate known model | retain each occurrence separately; reject the unsupported Fronius wire chain |$/| Duplicate known model | keep the first occurrence; reject the unsupported Fronius wire chain |/' \
   "$fronius_qualification_document" > "$vendor_fixture"
+if cmp -s "$fronius_qualification_document" "$vendor_fixture"; then
+  echo 'Vendor row mutation did not change the document' >&2
+  exit 1
+fi
 expect_vendor_rule_failure row --check-fronius-qualification-readiness "$vendor_fixture"
 
 # statement: a rewrapped statement passes; a statement moved out of its

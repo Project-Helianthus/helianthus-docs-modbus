@@ -590,16 +590,16 @@
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Scope and evidence state",
       "kind": "statement",
-      "value": "The exact applicability tuple is manufacturer `Fronius`, model `Symo GEN24 10.0`, firmware `1.41.11-1`, Unit Identifier 1, and flavor `sunspec.flavor.fronius.gen24.float.observed@1.1.0`.",
-      "reason": "Identity tuple of the observed flavor: manufacturer, model, firmware, unit and flavor key."
+      "value": "Common Model 1 must contain manufacturer `Fronius`, model `Symo GEN24 10.0`.",
+      "reason": "Required Common manufacturer and model."
     },
     {
       "contract": "fronius_qualification",
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Scope and evidence state",
       "kind": "statement",
-      "value": "The generic three-phase SunSpec monitoring capability is evaluated separately from this vendor tuple.",
-      "reason": "The generic capability never establishes the vendor flavor."
+      "value": "The driver reads and decodes the device regardless of the reported firmware.",
+      "reason": "Reads are independent of the reported firmware."
     },
     {
       "contract": "fronius_qualification",
@@ -782,7 +782,7 @@
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Complete-chain replay matrix",
       "kind": "row",
-      "value": "| Structurally valid unknown model | retain the opaque occurrence, raw words, order, and source spans; generic capability may remain admitted; exact flavor does not match |",
+      "value": "| Structurally valid unknown model | retain the opaque occurrence, raw words, order, and source spans; generic capability may remain admitted; reject the unsupported Fronius wire chain |",
       "reason": "Value-table row of the complete-chain replay matrix."
     },
     {
@@ -790,7 +790,7 @@
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Complete-chain replay matrix",
       "kind": "row",
-      "value": "| Duplicate known model | retain each occurrence separately; exact flavor does not match |",
+      "value": "| Duplicate known model | retain each occurrence separately; reject the unsupported Fronius wire chain |",
       "reason": "Value-table row of the complete-chain replay matrix."
     },
     {
@@ -798,7 +798,7 @@
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Complete-chain replay matrix",
       "kind": "row",
-      "value": "| Known model with an unsupported length | retain it as `unsupported_length`; exact flavor does not match |",
+      "value": "| Known model with an unsupported length | retain it as `unsupported_length`; reject the unsupported Fronius wire chain |",
       "reason": "Value-table row of the complete-chain replay matrix."
     },
     {
@@ -814,7 +814,7 @@
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Complete-chain replay matrix",
       "kind": "row",
-      "value": "| Unavailable sentinel in a required Model 113 fact | retain the raw value; reject the generic capability and exact flavor |",
+      "value": "| Unavailable sentinel in a required Model 113 fact | retain the raw value; reject the required monitoring capability |",
       "reason": "Value-table row of the complete-chain replay matrix."
     },
     {
@@ -822,7 +822,7 @@
       "page": "protocols/fronius/qualification-readiness-v1.md",
       "section": "## Complete-chain replay matrix",
       "kind": "row",
-      "value": "| Different manufacturer, model, or firmware | generic standard capability may remain admitted; exact Fronius flavor does not match |",
+      "value": "| Different manufacturer or model | generic standard capability may remain admitted; reject the Fronius Common identity |",
       "reason": "Value-table row of the complete-chain replay matrix."
     },
     {

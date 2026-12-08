@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fronius SunSpec reads use the Common manufacturer and model, standard
+  monitoring capability, and the supported wire chains across firmware builds.
+  Historical qualification records describe hardware test results.
+
 - S-Dongle offline route planning uses the observation's firmware admission
   at or above the documented floor `V200R022C10` when the remaining route
   evidence is complete.

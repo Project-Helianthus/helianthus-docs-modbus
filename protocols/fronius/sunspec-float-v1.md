@@ -1,15 +1,14 @@
-# Fronius SunSpec Float Flavor V1
+# Fronius SunSpec Float Reads
 
 ## Scope
 
-This flavor specifies one Fronius three-phase float SunSpec V1.1 chain. It consumes
-the standard SunSpec core and adds only manufacturer applicability and observed
-chain geometry. It does not redefine standard units, sentinels, fields, or
+This page describes the Fronius three-phase float SunSpec read contract.
+It uses standard SunSpec decoders and checks the ordered wire chain. It does not redefine standard units, sentinels, fields, or
 capabilities.
 
 ## Exact chain geometry
 
-The V1.1 chain has this ordered model sequence:
+The supported chain with Model 123 has this ordered model sequence:
 
 ```text
 1/65
@@ -24,30 +23,25 @@ ffff/0
 ```
 
 Each pair is `model-id/declared-length`. A different length selects a different
-schema revision or remains opaque. Optional models may be absent on another
-Fronius product, but that product does not inherit this exact flavor without
-its own applicability fixture.
+schema revision or remains opaque. The driver also accepts the sequence with Model 123 omitted. Both
+sequences include the terminal marker.
 
 ## Applicability
 
-Common Model 1 must contain manufacturer `Fronius`, model `Symo GEN24 10.0`,
-and version `1.41.11-1`. Serial number is retained only as private provenance
-and is not a detector or a public fact. Any other tuple is outside this flavor.
+Common Model 1 must contain manufacturer `Fronius`, model `Symo GEN24 10.0`.
+The driver reads and decodes the device regardless of the reported firmware.
 
-The chain must contain Model 113 with the exact admitted length. Model 103 is a
-standard equivalent encoding candidate, not evidence for this float flavor.
-Manufacturer identity without a valid chain, or a valid chain without the
-manufacturer tuple, is insufficient evidence.
+The driver requires a complete supported wire chain and an admitted standard
+three-phase monitoring capability with one Model `113/L60` source.
 
 ## Read-only result
 
-Decoding this exact geometry yields the standard fields that are valid in
+Decoding either supported chain yields the standard fields that are valid in
 Models 1, 113, 120, 121, 122, 123, 160, and 124. Unknown blocks and unknown
 fields retain raw extent and provenance.
 
-This flavor creates no control operation. Model 121 and Model 124 values are
-observations only. Automatic activation, live endpoint qualification, and
-support publication require separate runtime evidence.
+This read contract describes observations, including Model 121 and Model 124.
+Hardware test status records an evidence level.
 
 Executable fixture decoding and negative-overlap proof belong to the consuming
 profile registry. This page creates no profile admission by itself.

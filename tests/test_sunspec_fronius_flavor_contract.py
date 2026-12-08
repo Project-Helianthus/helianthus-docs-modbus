@@ -95,45 +95,34 @@ def test_capability_input_reasons_and_normalization_are_closed() -> None:
     assert "only a zero value" in normalized
 
 
-def test_observed_fronius_flavor_is_exact_evidence_bounded_and_read_only() -> None:
-    flavor = text(FLAVOR)
-    normalized = " ".join(flavor.lower().split())
+def test_fronius_read_uses_common_identity_and_supported_wire_chains() -> None:
+    page = ROOT / "protocols/fronius/sunspec-float-v1.md"
+    document = text(page)
+    applicability = " ".join(
+        document.split("## Applicability", 1)[1].split("## Read-only result", 1)[0].split()
+    )
+    assert (
+        "Common Model 1 must contain manufacturer `Fronius`, model `Symo GEN24 10.0`."
+        in applicability
+    )
+    assert "regardless of the reported firmware" in applicability
+    assert "an admitted standard three-phase monitoring capability" in applicability
+    assert "one Model `113/L60` source" in applicability
+    assert "sequence with Model 123 omitted" in document
+    assert FLAVOR_ID not in document
+    assert "1.41.11-1" not in document
 
-    for value in (
-        FLAVOR_ID,
-        CAPABILITY_ID,
-        "Fronius",
-        "Symo GEN24 10.0",
-        "1.41.11-1",
-        "1/65, 113/60, 120/26, 121/30, 122/44, 160/88, 124/24, FFFF/0",
-        "Project-Helianthus/helianthus-gateway#807",
-        "FC03",
-        "unit ID `1`",
-        "PDU offset `40000`",
-    ):
-        assert value in flavor
 
-    for required in (
-        "exact string match",
-        "exact ordered chain match",
-        "capability must already be admitted",
-        "experimental",
-        "no write authority",
-        "not a product-family support claim",
-        "no semantic override",
-        "no documented quirk",
-        "non-actionable provenance only",
-        "must not use them to construct a request",
-        "those decisions remain gateway-owned",
-        "serial",
-        "endpoint",
-    ):
-        assert required in normalized
+def test_fronius_qualification_card_requires_unit_identifier_one() -> None:
+    page = ROOT / "protocols/fronius/qualification-readiness-v1.md"
+    card = text(page).split("## Qualification card", 1)[1].split("\n## ", 1)[0]
+    assert "reads to Unit Identifier 1 beginning at PDU offset 40000." in " ".join(card.split())
 
 
 def test_flavor_mismatch_outcomes_are_fail_closed_and_indexed() -> None:
     flavor = text(FLAVOR)
     chain = text(CHAIN)
+    assert "historical qualification record" in flavor
     for reason in (
         "CAPABILITY_NOT_ADMITTED",
         "COMMON_IDENTITY_MISMATCH",

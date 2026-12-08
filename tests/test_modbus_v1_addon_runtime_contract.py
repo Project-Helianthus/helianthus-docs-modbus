@@ -933,7 +933,8 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         for required in (
             "Admission covers every device the documentation declares for the family.",
             "A chain whose capability the registry admits from its public model identifiers is `GO`.",
-            "The matched observed flavor, or none, is a `tested_on_hardware` record and bounds nothing.",
+            "A hardware test records `tested_on_hardware`.",
+            "Read applicability is the same with or without a matching hardware observation.",
             "`NO_GO` marks a capability the device or its documentation rejects.",
             "`STOP` marks a chain that does not parse.",
             "Neither marks a missing observation.",

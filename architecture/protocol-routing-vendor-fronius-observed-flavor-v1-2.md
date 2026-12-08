@@ -1,5 +1,11 @@
 # Fronius Observed SunSpec Flavor V1.2
 
+Current reads follow the [Fronius SunSpec float read contract](../protocols/fronius/sunspec-float-v1.md).
+The flavor identifiers, firmware comparisons, and outcomes below describe the
+historical qualification record. The current driver reads and decodes the
+device regardless of the reported firmware and uses the Common manufacturer
+and model, supported wire chain, and standard monitoring capability.
+
 ## Status and evidence boundary
 
 `sunspec.flavor.fronius.gen24.float.observed@1.2.0` is an experimental,
