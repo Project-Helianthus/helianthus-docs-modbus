@@ -2270,8 +2270,8 @@
       "page": "protocols/sunspec/controls-v1.md",
       "section": "## SemReg setters",
       "kind": "row",
-      "value": "| `storage.operation.set_discharge_limit` | `storage.limit.discharge_power` (W) | 124 | `OutWRte`, optional `InOutWRte_RvrtTms`, then `StorCtl_Mod` | percent of `WDisChaMax`; `WChaMax` only with explicit evidence it equals `WDisChaMax`; otherwise withheld | clears the matching bit | re-read |",
-      "reason": "Model 124 discharge setter uses WDisChaMax and withholds an unknown denominator."
+      "value": "| `storage.operation.set_discharge_limit` | `storage.limit.discharge_power` (W) | 124 | `OutWRte`, optional `InOutWRte_RvrtTms`, then `StorCtl_Mod` | percent of the separate Model 120 discharge maximum when available, otherwise of Model 124 `WChaMax` when the chain has no separate discharge maximum; withheld without a usable denominator | clears the matching bit | re-read |",
+      "reason": "Model 124 discharge setter prefers a separate discharge maximum, falls back to WChaMax when absent, and requires a usable denominator."
     },
     {
       "contract": "sunspec_controls",
@@ -2374,8 +2374,8 @@
       "page": "protocols/sunspec/controls-v1.md",
       "section": "## SemReg setters",
       "kind": "statement",
-      "value": "Discharge uses percent of `WDisChaMax`. `WChaMax` is the discharge denominator only when explicit evidence shows it equals `WDisChaMax`. When the discharge denominator is unknown, the discharge setter is withheld.",
-      "reason": "Model 124 OutWRte discharge conversion uses WDisChaMax or withholds the setter."
+      "value": "Model 124 defines `OutWRte` as a percentage of maximum discharge (`WDisChaMax`) and has no separate maximum discharge point. The model leaves the relationship between the charge and discharge ratings unspecified. The SemReg discharge setter uses the separate Model 120 discharge maximum when available. When the chain has no separate discharge maximum, the setter uses Model 124 `WChaMax` as its fallback. When no usable denominator is available, the discharge setter is withheld.",
+      "reason": "Model 124 OutWRte native denominator, SemReg fallback precedence, and setter withholding."
     },
     {
       "contract": "sunspec_controls",

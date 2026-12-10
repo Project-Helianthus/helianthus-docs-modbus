@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from check_public_domain_boundary import violations
+
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / 'scripts/sunspec_contract_rules.json'
 CHECKER = ROOT / 'scripts/check_sunspec_contract.py'
@@ -548,35 +550,36 @@ class SunSpecContractRules(unittest.TestCase):
                     failures = ENGINE.check_page(group, lines)
                     self.assertIn(caught_by, [item['kind'] for item, _ in failures])
 
-    def test_model_124_discharge_uses_wdischamax_or_withholds(self):
-        """OutWRte discharge conversion divides by WDisChaMax.
+    def test_sunspec_controls_respects_cc0_boundary(self):
+        page = 'protocols/sunspec/controls-v1.md'
+        fixture = self.work / page
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text(self.page_text(page), encoding='utf-8')
+        self.assertEqual(violations(self.work), [])
 
-        Using WChaMax when the discharge denominator is unknown fails the
-        discharge row and the withhold statement.
-        """
+    def test_model_124_discharge_rating_and_project_fallback(self):
         page = 'protocols/sunspec/controls-v1.md'
         text = self.page_text(page)
-        self.assertIn('percent of `WDisChaMax`', text)
-        self.assertIn(
-            'When the discharge denominator is unknown, the discharge setter is withheld.',
-            text)
-        self.assertNotIn('percent of `WChaMax`, or of the maximum discharge rate', text)
-        unsafe_row = text.replace(
-            'percent of `WDisChaMax`; `WChaMax` only with explicit evidence it equals `WDisChaMax`; otherwise withheld',
-            'percent of `WChaMax`, or of the maximum discharge rate where the device reports one',
+        mutations = (
+            ('row', 'otherwise of Model 124 `WChaMax` when the chain has no separate discharge maximum',
+             '`WChaMax` only with explicit evidence it equals `WDisChaMax`'),
+            ('statement', 'a percentage of maximum discharge (`WDisChaMax`) and has no separate maximum discharge point',
+             'a percentage of `WChaMax`'),
+            ('statement', 'The model leaves the relationship between the charge and discharge ratings unspecified.',
+             'The model defines equal charge and discharge ratings.'),
+            ('statement', 'The SemReg discharge setter uses the separate Model 120 discharge maximum when available.',
+             'The SemReg discharge setter uses `WChaMax` in preference to a separate Model 120 discharge maximum.'),
+            ('statement', 'When the chain has no separate discharge maximum, '
+             'the setter uses Model 124 `WChaMax` as its fallback.',
+             'When the chain has no separate discharge maximum, the setter requires proof of equal ratings.'),
+            ('statement', 'When no usable denominator is available, the discharge setter is withheld.',
+             'When no usable denominator is available, the discharge setter is still offered.'),
         )
-        self.assertNotEqual(unsafe_row, text)
-        self.write(page, unsafe_row)
-        self.assert_contract_fails('sunspec_controls', 'row')
-        self.restore(page)
-        unsafe_statement = text.replace(
-            'When the discharge denominator is unknown, the discharge setter is withheld.',
-            'When `WDisChaMax` is absent, discharge uses percent of `WChaMax`.',
-        )
-        self.assertNotEqual(unsafe_statement, text)
-        self.write(page, unsafe_statement)
-        self.assert_contract_fails('sunspec_controls', 'statement')
-        self.restore(page)
+        for kind, original, replacement in mutations:
+            with self.subTest(kind=kind, replacement=replacement):
+                self.assertEqual(text.count(original), 1)
+                self.write(page, text.replace(original, replacement))
+                self.assert_contract_fails('sunspec_controls', kind)
 
 
 if __name__ == '__main__':
