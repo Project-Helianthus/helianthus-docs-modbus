@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from check_public_domain_boundary import violations
+
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / 'scripts/sunspec_contract_rules.json'
 CHECKER = ROOT / 'scripts/check_sunspec_contract.py'
@@ -548,6 +550,13 @@ class SunSpecContractRules(unittest.TestCase):
                     failures = ENGINE.check_page(group, lines)
                     self.assertIn(caught_by, [item['kind'] for item, _ in failures])
 
+    def test_sunspec_controls_respects_cc0_boundary(self):
+        page = 'protocols/sunspec/controls-v1.md'
+        fixture = self.work / page
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text(self.page_text(page), encoding='utf-8')
+        self.assertEqual(violations(self.work), [])
+
     def test_model_124_discharge_rating_and_project_fallback(self):
         page = 'protocols/sunspec/controls-v1.md'
         text = self.page_text(page)
@@ -558,10 +567,11 @@ class SunSpecContractRules(unittest.TestCase):
              'a percentage of `WChaMax`'),
             ('statement', 'The model leaves the relationship between the charge and discharge ratings unspecified.',
              'The model defines equal charge and discharge ratings.'),
-            ('statement', 'Helianthus uses the separate Model 120 discharge maximum when available.',
-             'Helianthus uses `WChaMax` in preference to a separate Model 120 discharge maximum.'),
-            ('statement', 'When the chain has no separate discharge maximum, Helianthus uses Model 124 `WChaMax` as a project fallback.',
-             'When the chain has no separate discharge maximum, Helianthus requires proof of equal ratings.'),
+            ('statement', 'The SemReg discharge setter uses the separate Model 120 discharge maximum when available.',
+             'The SemReg discharge setter uses `WChaMax` in preference to a separate Model 120 discharge maximum.'),
+            ('statement', 'When the chain has no separate discharge maximum, '
+             'the setter uses Model 124 `WChaMax` as its fallback.',
+             'When the chain has no separate discharge maximum, the setter requires proof of equal ratings.'),
             ('statement', 'When no usable denominator is available, the discharge setter is withheld.',
              'When no usable denominator is available, the discharge setter is still offered.'),
         )

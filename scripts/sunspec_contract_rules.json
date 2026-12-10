@@ -2374,8 +2374,8 @@
       "page": "protocols/sunspec/controls-v1.md",
       "section": "## SemReg setters",
       "kind": "statement",
-      "value": "Model 124 defines `OutWRte` as a percentage of maximum discharge (`WDisChaMax`) and has no separate maximum discharge point. The model leaves the relationship between the charge and discharge ratings unspecified. Helianthus uses the separate Model 120 discharge maximum when available. When the chain has no separate discharge maximum, Helianthus uses Model 124 `WChaMax` as a project fallback. When no usable denominator is available, the discharge setter is withheld.",
-      "reason": "Model 124 OutWRte native denominator, Helianthus fallback precedence, and setter withholding."
+      "value": "Model 124 defines `OutWRte` as a percentage of maximum discharge (`WDisChaMax`) and has no separate maximum discharge point. The model leaves the relationship between the charge and discharge ratings unspecified. The SemReg discharge setter uses the separate Model 120 discharge maximum when available. When the chain has no separate discharge maximum, the setter uses Model 124 `WChaMax` as its fallback. When no usable denominator is available, the discharge setter is withheld.",
+      "reason": "Model 124 OutWRte native denominator, SemReg fallback precedence, and setter withholding."
     },
     {
       "contract": "sunspec_controls",
