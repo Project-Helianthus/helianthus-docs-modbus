@@ -129,6 +129,46 @@ Detached reads of diagnostic values absent from the latest published
 observation report them as unavailable. Fencing cancels an active refresh and
 prevents new refreshes.
 
+### Requested Growatt observation members
+
+This subsection states the requested contract for the schema
+`modbus.storage.growatt.observe/v1`. It is a coordinated native-producer
+change, not a description of the response that is deployed today. The
+currently deployed response carries only `Status`, `Slices`, `Receipt` and
+`Diagnostic`. A reader must not assume that the three members below are
+present until the native producer delivers them. The gateway passes the
+native result through unchanged and holds no Growatt protocol knowledge of its
+own. The change defines no new command, changes no profile admission and
+implies no hardware validation.
+
+| Member | Requested meaning |
+| --- | --- |
+| `UnitID` | The station unit of the same correlated base observation that supplied `Status` and `Slices`. It is the unit that observation was read and correlated for, not a constant and not a configuration default. |
+| `Profile` | The existing read-only profile identifier `growatt.bms.rs485.1xsxxp.v2_02.readonly.v1`. It names the admitted read-only profile and adds no other profile. |
+| `Qualified` | True only when the current response carries a decoded, correlated base observation with a valid `Receipt` for that profile. It does not assert write support, installation qualification or completeness of the diagnostic. |
+
+The new members use the member casing of the existing four. They add to the
+response; every existing native value keeps its meaning and its value.
+
+- The acquisition stays the four base reads followed by the three optional
+  diagnostic reads. The change adds no read, no default, no timeout and no
+  admission gate.
+- A missing or incomplete diagnostic leaves `Diagnostic` null. It does not
+  change `Qualified`, which reports the base observation alone.
+- A failed base read returns an error and no status, as it does today. No
+  response with `Qualified` true is produced from it.
+- Whether the native owner emits `Qualified` as false in any response, rather
+  than returning an error, is not established by the public references and
+  stays unknown here. A consumer treats only an explicit true as qualified.
+
+The prior gateway-side Growatt BMS result already names this profile and a
+qualified flag. The [prior envelope](https://github.com/Project-Helianthus/helianthus-gateway/issues/1947),
+the [synthetic replay that showed the three members missing](https://github.com/Project-Helianthus/helianthus-gateway/issues/1952)
+and the [semantic comparison that needs them](https://github.com/Project-Helianthus/helianthus-docs-semantic/issues/306)
+are the public evidence. The native read set stays as described in the
+[published BMS profile](../protocols/growatt/bms-rs485-1xsxxp-v202.md).
+The producer change itself remains open in the registry repository.
+
 The Gen3 instance can register `configure_persistent_current` only when
 the native owner qualifies the current-only schema and its t7/t8 response
 window. The method takes `max_output_current_amps`, `operation_identity`
