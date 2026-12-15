@@ -34,6 +34,27 @@ decoding stays available under its own qualification rules. A documented firmwar
 SKU, exact build, firmware ceiling, and an exact model sequence are outside
 admission. A fixture may assert the exact sequence it replays.
 
+### GEN24 example and registry status
+
+The [float example](sunspec-float-v1.md) records two exact GEN24 chains.
+The [qualification card](qualification-readiness-v1.md) replays the
+chain with Model 123 under a fixed read-only acquisition plan.
+On ModbusReg main, `EvaluateSunSpec` still checks the exact Common
+manufacturer and model and one of the two chains after standard three-phase
+monitoring admission. The card's `Qualify` adds its own exact acquisition
+and chain checks. Neither compares the firmware string. The generic SunSpec
+driver acquires the chain on a configured unit and evaluates standard
+capabilities separately.
+[Fronius evaluator](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/fronius/sunspec_fronius.go) ·
+[Qualification card](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/fronius/sunspec_fronius_qualification_card.go) ·
+[Generic driver](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_sunspec.go)
+
+Fronius family discovery based on the addressed Common identity and the
+capabilities actually present in a validated chain remains pending in
+[ModbusReg #715](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/715).
+An exact-match replay is software evidence for the example. Physical
+qualification records the hardware and capabilities actually exercised.
+
 ## Device and interface evidence
 
 | Family or layout | Inverter and optional data | Interface and limits |
@@ -74,7 +95,7 @@ map corrections. Use the manufacturer release notes for device firmware claims.
 | Inverter temperature availability | The Datamanager integer Complete Map marks `TmpCab`, `TmpSnk`, `TmpTrns` and `TmpOt` unsupported. The GEN24 ROW integer Complete Map documents `TmpCab` and marks the other three unsupported. In that layout, `Tmp_SF` applies to the temperature group. These are availability statements tied to the named maps. |
 | Standard state, event bits and vendor payloads | Decode the standard state and flags from the shared model. Retain the native vendor payload. Datamanager supplies device-family event tables. The GEN24 workbook defines customer event severities in `EvtVnd1` and marks `EvtVnd3` and `EvtVnd4` unsupported. Keep flavor interpretation local. |
 | Nameplate, settings, status and storage | Models 120–124 have shared structural definitions. Respect the individual field applicability, units, and sentinels. Model presence does not establish a writable setting or a functional battery. This page covers reads. |
-| MPPT and battery inputs | Model 160 is a shared repeated structure. The illustrated 20-word groups follow eight fixed payload words. Validate their count against the declared model length. Keep observed module identity separately. Fronius storage layouts include battery groups. A group count or ordinal alone does not establish a PV tracker role. |
+| MPPT and battery inputs | Model 160 is a shared repeated structure. The illustrated 20-word groups follow eight fixed payload words. Validate their count against the declared model length. Keep observed module identity separately. Fronius storage layouts include [battery groups](#model-160-battery-direction). A group count or ordinal alone does not establish a PV tracker role. |
 | Meter identity and direction | Shared meter types define the field encoding. The Fronius meter section assigns sign interpretation by installation location. The same signed power or positive energy counter can have a different role at grid, consumer or external-generation positions. Keep the native sign and meter identity before projection. |
 | DER and auxiliary devices | The US GEN24 maps and Datamanager String Control and Sensor Card each have separate workbooks. The [shared DER contract](../sunspec/read-only-core-v2.md) describes 701 AC measurement and 713 storage capacity, plus supported observed or configuration shapes. A 7xx model outside the shared decoder scope stays opaque. Datamanager maps 403 String Control and Sensor Card 302/303/307 independently. Full energy and meter coverage remains tracked in [ModbusReg #418](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/418). |
 
@@ -82,6 +103,49 @@ A new shared mapping of an otherwise unmapped point requires consistent value
 evidence from at least two device vendors. Where the vendors differ, carry the
 point in the flavor that defines it. Keep an uncorroborated point out of shared
 semantic output. Existing standard fields retain their standard definitions.
+
+### Model 160 battery direction
+
+Archive 1.2.7-2 documents the following Model 160 layouts on the
+`mppt (160)` sheets. Offsets count registers from the model ID at zero.
+`DCV` is one `uint16` word in V with `DCV_SF`. `DCWH` is a two-word
+`acc32` counter in Wh with `DCWH_SF`. Both scale factors are in the fixed
+block of the [shared Model 160 definition](../sunspec/read-only-core-v1-model-families.md#mppt-inputs).
+These encodings apply in both inverter representations.
+
+| Storage workbooks | Model and payload length | Charge group | Discharge group |
+| --- | --- | --- | --- |
+| GEN24 Primo/Symo, ROW and US, float and integer plus scale factor | 160/88 | 3 (`StCha 3`), DCV +60, DCWH +62–63 | 4 (`StDisCha 4`), DCV +80, DCWH +82–83 |
+| Verto three MPPT and one battery, ROW, float and integer plus scale factor | 160/108 | 4 (`StCha 4`), DCV +80, DCWH +82–83 | 5 (`StDisCha 5`), DCV +100, DCWH +102–103 |
+
+The DCV and DCWH notes on both groups distinguish software through 1.30 from
+software starting at 1.31. Through 1.30 the charge group reports zero for
+these points while discharging, and the discharge group reports zero while
+charging. Starting at 1.31 both groups report the inverter battery-port
+voltage and each group reports its own directional energy counter
+regardless of the current direction. The `_CHANGELOG.TXT` entry for map
+edition 1.2.1-2 records the corresponding change in continuous reporting.
+The DCA and DCW rows retain separate inactive-direction notes.
+
+The workbook statements cover the listed battery groups. The GEN24 ROW
+workbooks without storage have two PV groups, and the US workbooks without
+storage mark groups 3 and 4 unsupported. The Verto workbooks without storage
+use their groups for PV trackers. The archive has no Verto four-MPPT storage
+workbook. Earlier Verto firmware availability, exact deployment builds and
+zero behavior at idle or during direction changes are unknown from these rows.
+The version distinction governs interpretation of these points only.
+Family admission is independent of it. Use independently established
+software and group identity before assigning version-specific meaning.
+
+Preserve zero register words and their scale, source and group provenance.
+An inactive-direction zero in the documented older behavior supplies no
+current battery-port voltage or directional counter value. Keep any
+last-known-good value with its own freshness and evidence. When the version,
+group role or direction needed to interpret a zero is unknown, retain the
+native observation and leave its battery interpretation unknown. A valid
+zero counter under the continuous-reporting definition retains its value.
+PV groups, unsupported groups and other device families follow their own
+definitions.
 
 ## Coverage of the workbook crosswalk
 
@@ -116,16 +180,9 @@ availability still depends on the source.
 | Verto three MPPT with storage, integer or float | 73 | 4 | 0 | 77 |
 | Deduplicated union | 128 | 6 | 5 | 139 |
 
-Shared candidates match the catalog point name and register width. This is a
-schema correspondence count. It measures neither runtime driver coverage nor
-equivalence of every interpretation. Flavor rows include vendor states and
-event masks and the interpretation of MPPT labels. The Datamanager Model 121
-and 124 discrepancies remain unresolved in the union. They are Model 121
-`VARMaxQ1` and `VARMaxQ4`, and Model 124 `WchaGra`, `WchaMax`, and
-`WdisChaGra`. Three Datamanager integer meter labels (`PPVphAB`,
-`PPVphBC` and `PPVphCA`) lack an exact match in the integer reference.
-The same logical labels occur in the float comparison, so the union counts
-them once. The integer cases still need their own review.
+Shared candidates in this exact-name inventory match the catalog point name
+and register width. Flavor rows include vendor states, event masks and
+interpretation of MPPT labels. The counts measure schema correspondence.
 
 The shared-candidate share is 128/139, or 92.1%, for the defined legacy
 monitoring comparison. The estimate of roughly 90% is consistent with that
@@ -133,6 +190,58 @@ bounded comparison. It cannot be extended to all firmware, read-write
 operation fields, auxiliary devices, DER 7xx, or non-SunSpec endpoints.
 The workbook-specific meter role correction and the historical energy type
 change are still relevant even when the point name and register width match.
+
+### Verified field correspondences
+
+The Datamanager 1.1.7-0 integer and float inverter workbooks with
+Symo Hybrid Model 124 agree in `Complete Map`, `I121 Basic` and
+`IC124 Basic Storage Control`. Compare SunSpec Models 121 and 124 in the
+catalog above and the [shared SunSpec field definitions](../sunspec/read-only-core-v1-model-families.md).
+The table gives the matching zero-based offsets from each model ID. Each
+field occupies one register.
+
+| Model | Datamanager label | SunSpec point | Offset | Type | Scale factor | Meaning |
+| --- | --- | --- | ---: | --- | --- | --- |
+| 121 | `VARMaxQ1` | `VArMaxQ1` | 8 | `int16` | `VArMax_SF` at +27 | Quadrant 1 maximum reactive power in var |
+| 121 | `VARMaxQ4` | `VArMaxQ4` | 11 | `int16` | `VArMax_SF` at +27 | Quadrant 4 maximum reactive power in var |
+| 124 | `WchaMax` | `WChaMax` | 2 | `uint16` | `WChaMax_SF` at +18 | Maximum charging power in W |
+| 124 | `WchaGra` | `WChaGra` | 3 | `uint16` | `WChaDisChaGra_SF` at +19 | Maximum charge gradient in percent of `WChaMax` per second |
+| 124 | `WdisChaGra` | `WDisChaGra` | 4 | `uint16` | `WChaDisChaGra_SF` at +19 | Maximum discharge gradient in percent of `WChaMax` per second |
+
+The Datamanager scale rows spell these helpers `VARMax_SF`, `WchaMax_SF`
+and `WchaDisChaGra_SF`. Their signed scale-factor words match the indicated
+locations. The Model 121 Q2 and Q3 entries are marked unsupported in these
+workbooks and stay outside the inventory. The Model 124 correspondence
+covers reads. Its availability still depends on storage.
+
+For three-phase wye meters, compare Model 203/105 in the Datamanager
+1.1.7-0 integer meter workbook (`Complete Map`, `M20X Meter`), the 1.2.7-2
+integer Smart Meter workbook (`Complete Map`, `ac_meter (20x)`) and the
+SunSpec Model 203 definition. The 1.2.7-2 workbook uses the SunSpec names.
+
+| Datamanager label | SunSpec Model 203 point | Offset | Meaning |
+| --- | --- | ---: | --- |
+| `PPVphAB` | `PhVphAB` | 12 | A-to-B line voltage |
+| `PPVphBC` | `PhVphBC` | 13 | B-to-C line voltage |
+| `PPVphCA` | `PhVphCA` | 14 | C-to-A line voltage |
+
+All three are one `int16` word in V scaled by the signed `V_SF` at +15.
+The float counterparts in Model 213/124 use the `PPVphAB`, `PPVphBC`
+and `PPVphCA` names at +20, +22 and +24. Each is a two-word `float32` in V
+with no scale factor. See `M21X Meter` in the Datamanager float workbook
+and `ac_meter (21x)` in the 1.2.7-2 float Smart Meter workbook. Select the
+encoding using the discovered model ID and length. Meter implementation
+work is tracked separately in
+[ModbusReg #716](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/716).
+
+Counting only the verified correspondences, the Datamanager inverter row
+has 62 shared candidates, 6 flavor rows and 0 unresolved of 68. The
+Datamanager integer meter row has 40 shared candidates and 0 unresolved of
+40. The deduplicated union has 133 shared candidates, 6 flavor rows and 0
+unresolved of 139 (95.7% shared). The three meter correspondences add
+nothing to the union because the float counterparts already count there.
+These adjusted counts apply to the inventory above. Device availability and
+software coverage require their own evidence.
 
 ## Synthetic examples
 
