@@ -37,6 +37,7 @@ nanoseconds. The SmartLogger label is also its configured link node slot.
 | Family | Host inputs |
 | --- | --- |
 | `sunspec` | Select unit 1. Optionally set `sunspec_models`. Set `pv` with its system slot. Set `storage` with system, battery and native segment positions mapped to pack slots. Set `meter` with the site and segment positions, roles and any grid-connection slots. |
+| `sunspec_rtu` (planned) | Select one inverter station with `unit_id`. Supply the managed serial `transport` and `pv` with its system slot and freshness policy. See [Managed SunSpec RTU](#managed-sunspec-rtu). |
 | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | Supply the routed unit allowlist. Set `pv` with its system slot. Set `huawei_storage` with the storage system and configured routed battery slots or the EMMA site battery slot. Set `huawei_meter` with the site, native unit or grid-point membership, roles and any grid-connection slots. |
 | `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id`, the serial transport and `freshness`. At startup, this explicit choice reads the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
 | `legacy_wall_connector` | Set the serial path through `transport` and supply the `compatibility` family. An optional `binding` carries `evse_id`, `connector_id`, `primary_id` and `secondary_id`. Supply `freshness` for bound publication. |
@@ -90,6 +91,109 @@ The declaration selects read-only acquisition. Native setting registration
 uses the retained acquisition through the default V1 admission plan. Native
 writes still require the existing V1 qualification, correlated readback and
 generation fencing rules.
+
+## Managed SunSpec RTU
+
+Managed `sunspec` currently uses TCP and inverter unit 1. The existing
+[production RTU endpoint](https://github.com/Project-Helianthus/helianthus-modbus/blob/main/rtu_production.go)
+opens an explicitly configured Linux serial port and provides single-flight
+FC03/FC04 reads with exchange evidence. The following planned factory selection
+uses only FC03 on that transport. Implementation is tracked in
+[ModbusReg #714](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/714).
+For the inverter interface, device addressing and feature-specific software
+floors, see [Datamanager 2.0 inverter RTU](../protocols/fronius/sunspec-family-applicability.md#datamanager-20-inverter-rtu).
+
+This synthetic factory record illustrates the selection. Its path, station,
+serial format, timing and freshness values are examples. Use the actual
+configured station and serial format. Size the timing bounds for the
+installation's response times.
+
+```json
+{
+  "kind": "modbusreg",
+  "instance": "example-serial-inverter",
+  "enabled": true,
+  "transport": {
+    "serial_path": "/dev/example-rtu",
+    "baud": 9600,
+    "parity": "even",
+    "stop_bits": 1,
+    "response_timeout": 12000000000,
+    "max_response_delay": 10000000000,
+    "max_quiescence": 11000000000
+  },
+  "options": {
+    "sunspec_rtu": {
+      "unit_id": 7,
+      "pv": {
+        "system": "example-pv",
+        "freshness": {
+          "policy_id": "example-pv-freshness",
+          "version": "1",
+          "fresh_for_ns": 60000000000,
+          "retain_for_ns": 300000000000,
+          "max_wall_uncertainty_ns": 1000000000
+        }
+      }
+    }
+  }
+}
+```
+
+Planning selects exactly one family per instance. The `options.sunspec_rtu`
+block is mutually exclusive with the TCP options and other serial family
+blocks. The serial selection requires one integer `unit_id` from 1 through
+247. Omission, broadcast unit 0 and reserved addresses are invalid. Use the
+inverter's configured address. A valid station number alone establishes no
+device identity. Planning validates the serial operands and PV system slot,
+and requires a complete valid `pv.freshness` policy. TCP `units`,
+`sunspec_models`, `pacing` and the separate meter and storage selections
+belong to their existing routes.
+
+Planning and construction perform no I/O. The plan claims the configured
+serial path exclusively for the instance, with one owner across all units
+on that port. The enabled instance opens it at startup. The existing RTU
+validator requires a serial path and supported baud and framing (eight data
+bits, parity `none`, `even` or `odd`, one or two stop bits). Durations are
+integer nanoseconds. The response timeout is positive and at most 30 seconds.
+The positive maximum response delay is at most that timeout. Maximum
+quiescence exceeds the response delay and fits within the response timeout
+plus the transport's inter-frame interval and its 60-second bound.
+
+Startup and refresh use sequential, bounded FC03 holding-register requests on
+the selected station. Admit only the signature and Common reads and the spans
+derived by the [SunSpec chain walk](../protocols/fronius/sunspec-family-applicability.md#discovery-and-attribution).
+Validate the signature, Common identity, model lengths and terminal before
+admitting the chain. Retain structurally valid unknown blocks as raw words.
+There is no port or station scan, automatic fallback to TCP or another unit,
+or settings registration on this path.
+
+The host scopes PV resource identity to the instance and configured `pv.system`.
+Keep the configured endpoint identity and observed unit, Common identity,
+model occurrence and register extent with the native evidence. Correlate
+each receipt to its endpoint generation, request ID, unit, function and
+span. Retain the native words, integrity and outcome, receipt and clock epoch.
+Only a current, successful exchange can contribute to a new observation.
+Keep the serial path in the transport claim. A refresh advances the receipt
+for the valid facts it supplies under the same resource identity. An unavailable
+optional fact or an independent read failure leaves its last-known-good observation at
+its original receipt under the configured freshness and retention policy.
+Valid independent observations can still advance. An incomplete chain or a
+malformed or wrong-unit reply supplies no new evidence for the affected
+observation. Retained observations never qualify a new generation.
+
+Withdrawal fences the instance, cancels in-flight observation and prevents
+late publication. Stop closes the owned port. RTU transport faults fence
+the affected transport generation. Further reads require a current generation
+after the transport's bounded recovery or a new start. The serial refresh
+trigger and cycle operand remain open in the implementation contract.
+`pv.freshness` governs the age of observations. It sets no polling interval.
+
+The [managed TCP meter selection](#managed-sunspec-meter-units) continues to
+address each configured meter on its own unit and receipt alongside the TCP
+inverter on unit 1. RTU inverter configuration carries no meter bridge or
+control route. Both the proposed serial behavior and its synthetic example
+describe a software contract. Physical comparison is a separate task.
 
 ## Managed SunSpec meter units
 
