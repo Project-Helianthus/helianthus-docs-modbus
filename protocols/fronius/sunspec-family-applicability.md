@@ -151,6 +151,57 @@ evidence from at least two device vendors. Where the vendors differ, carry the
 point in the flavor that defines it. Keep an uncorroborated point out of shared
 semantic output. Existing standard fields retain their standard definitions.
 
+### Split-phase Smart Meter layouts
+
+The Fronius Smart Meter maps in archive 1.2.7-2 list `202/105` and `212/124`
+for split single-phase service with lines A and B and neutral (ABN). The
+integer-plus-scale-factor `ac_meter (20x)` and float `ac_meter (21x)` sheets
+agree with the SunSpec `v2026-04-20` definitions on the layout below.
+`L` counts payload registers. Offsets count from the model ID at zero, with
+`L` at +1 and the first payload register at +2. Subtract one from the model
+sheet's one-based register number, or add two to the SunSpec payload offset.
+[Fronius archive 1.2.7-2](https://www.fronius.com/~/downloads/Solar%20Energy/Operating%20Instructions/gen24-modbus-api-external-docs.zip) ·
+[SunSpec Model 202](https://github.com/sunspec/models/blob/v2026-04-20/smdx/smdx_00202.xml) ·
+[SunSpec Model 212](https://github.com/sunspec/models/blob/v2026-04-20/smdx/smdx_00212.xml)
+
+| Quantity | 202/105 offset | 212/124 offsets |
+| --- | --- | --- |
+| Total current `A` | +2 | +2–3 |
+| Phase currents `AphA`, `AphB`, `AphC` | +3, +4, +5 | +4–5, +6–7, +8–9 |
+| Mean phase-to-neutral voltage `PhV` | +7 | +10–11 |
+| A–N, B–N, C–N voltages `PhVphA`, `PhVphB`, `PhVphC` | +8, +9, +10 | +12–13, +14–15, +16–17 |
+| Mean line-to-line voltage `PPV` | +11 | +18–19 |
+| A–B, B–C, C–A voltages | `PhVphAB` +12, `PhVphBC` +13, `PhVphCA` +14 | `PPVphAB` +20–21, `PPVphBC` +22–23, `PPVphCA` +24–25 |
+
+Model 202 uses one `int16` register per measurement. Multiply the raw value
+by 10 raised to the signed scale in `A_SF` at +6 for amperes or `V_SF` at
++15 for volts. Each scale factor occupies one `sunssf` register. Model 212
+reports amperes and volts as two-register `float32` values with no scale
+factors.
+
+Generic Model 202 makes `AphB` and `AphC` mandatory and `AphA` optional.
+Generic Model 212 makes `AphA` and `AphB` mandatory and `AphC` optional.
+Both models require A–N, B–N and A–B voltage. Both Fronius sheets mark
+`AphB` and `AphC` availability as dependent on the grid connection or meter.
+They leave the combinations that return an unavailable current unspecified.
+
+For read-only qualification, Model 202 with `0x8000` in `AphC` leaves a
+mandatory point unsatisfied. Preserve the raw word as native evidence and
+treat the current as unavailable. Model 212 can qualify with `AphC`
+unavailable when its mandatory points and the other read-only checks pass.
+[Generic SunSpec meter rules](../sunspec/read-only-core-v1-model-families.md#meters) ·
+[SunSpec Device Information Model Specification v1.2.1, §6.4.1](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Device-Information-Model-Specificiation-V1-2-1.pdf#page=34)
+
+Use the addressed meter's own Common `1/65` block for identity. The two
+workbooks give `Mn` = `Fronius` and `Md` = `Smart Meter 63A` as examples.
+The Smart Meter US instructions document a single-phase three-wire
+connection with a midpoint neutral. Which Common pair an addressed meter
+returns on that connection, and whether that pair accompanies `202/105`
+with `AphC` unavailable, remain unknown. The examples establish neither a
+model-prefix match nor a binding to that layout and availability.
+[GEN24 Modbus instructions](https://manuals.fronius.com/html/4204102649/en-US.html) ·
+[Smart Meter US instructions](https://manuals.fronius.com/html/4204102289/en-US.html)
+
 ### Model 160 battery direction
 
 Archive 1.2.7-2 documents the following Model 160 layouts on the
