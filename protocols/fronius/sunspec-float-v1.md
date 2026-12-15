@@ -2,13 +2,13 @@
 
 ## Scope
 
-This page describes the Fronius three-phase float SunSpec read contract.
-It uses standard SunSpec decoders and checks the ordered wire chain. It does not redefine standard units, sentinels, fields, or
-capabilities.
+This historical GEN24 example records two three-phase float SunSpec chains.
+The Fronius evaluator uses standard SunSpec decoders and checks the ordered
+wire chain.
 
 ## Exact chain geometry
 
-The supported chain with Model 123 has this ordered model sequence:
+The example with Model 123 has this ordered model sequence:
 
 ```text
 1/65
@@ -23,16 +23,21 @@ ffff/0
 ```
 
 Each pair is `model-id/declared-length`. A different length selects a different
-schema revision or remains opaque. The driver also accepts the sequence with Model 123 omitted. Both
-sequences include the terminal marker.
+schema revision or remains opaque. The Fronius evaluator also accepts the
+sequence with Model 123 omitted. Both sequences include the terminal marker.
+The qualification card replays the sequence that includes Model 123.
 
 ## Applicability
 
+For the Fronius evaluator on ModbusReg main, the following checks apply.
 Common Model 1 must contain manufacturer `Fronius`, model `Symo GEN24 10.0`.
 The driver reads and decodes the device regardless of the reported firmware.
 
-The driver requires a complete supported wire chain and an admitted standard
-three-phase monitoring capability with one Model `113/L60` source.
+The evaluator requires a complete supported wire chain and an admitted
+standard three-phase monitoring capability with one Model `113/L60` source.
+The [family discovery contract and registry status](sunspec-family-applicability.md#gen24-example-and-registry-status)
+describe the separate generic SunSpec path and the pending Fronius discovery
+work in ModbusReg #715.
 
 ## Read-only result
 
