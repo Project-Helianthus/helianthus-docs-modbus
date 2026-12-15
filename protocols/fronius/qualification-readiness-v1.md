@@ -4,18 +4,19 @@
 
 This procedure covers offline replay and operator-approved read-only runs.
 The qualification card uses the exact GEN24 example as its regression case.
+For that card, the identity and monitoring requirements are fixture-specific.
 Common Model 1 must contain manufacturer `Fronius`, model `Symo GEN24 10.0`.
 The driver reads and decodes the device regardless of the reported firmware.
 
-The Fronius evaluation requires an admitted standard three-phase SunSpec
-monitoring capability and a supported ordered wire chain. Documented support is
-declared from the SunSpec Common model identity. A hardware test of an
+The legacy replay requires an admitted standard three-phase SunSpec monitoring
+capability and the card's ordered wire chain. Documented support is declared
+from the SunSpec Common model identity. A hardware test of an
 operator-owned installation is recorded as `tested_on_hardware` and conditions nothing.
 
-The [family discovery contract and registry status](sunspec-family-applicability.md#gen24-example-and-registry-status)
-describe the separate generic SunSpec path and the pending Fronius discovery
-work in ModbusReg #715. A card mismatch records a replay outcome. Capability
-discovery evaluates the actual addressed chain and its native evidence.
+The [Fronius family applicability contract](sunspec-family-applicability.md)
+defines the documented devices, interfaces and feature-specific firmware floors.
+The family path evaluates the actual addressed chain and its native evidence.
+A card mismatch records a fixture replay outcome.
 
 ## Qualification card
 
@@ -24,8 +25,9 @@ The card identity is
 holding-register reads to Unit Identifier 1 beginning at PDU offset 40000.
 The initial base-candidate set is exactly `[40000]`; the maximum chain is 512
 words and 64 model occurrences; and each individual read is bounded by the
-protocol acquisition adapter to at most 125 words. A caller supplies endpoint
-and capture identity, which must remain consistent across the complete chain.
+protocol acquisition adapter to at most 125 words. The card uses the pinned V1
+decoder registry. A caller supplies endpoint and capture identity, which must
+remain consistent across the complete chain.
 
 The card requires this ordered chain:
 
@@ -41,13 +43,16 @@ The card requires this ordered chain:
 ffff/0
 ```
 
-The terminal marker is part of the required result. The Fronius evaluator
-also accepts the chain without Model 123. The card's `Qualify` requires
-the exact chain shown above and replays its exact acquisition plan.
+The terminal marker is part of the required result. The historical evaluator
+also accepted the chain without Model 123 as a second GEN24 example. The
+card's `Qualify` requires the exact chain shown above and replays its exact
+acquisition plan.
 Every valid decoded fact of the admitted models is eligible for semantic mapping.
 
 ## Complete-chain replay matrix
 
+This matrix preserves the legacy GEN24 replay outcomes. The Fronius wire
+chain and Common identity rejections in the matrix refer to the example.
 Every row begins at the acquisition adapter and uses source-backed logical
 views. Classification happens only after the terminal marker is accepted.
 
@@ -67,6 +72,35 @@ views. Classification happens only after the terminal marker is accepted.
 Unknown or duplicate occurrences must never be discarded merely to make the
 wire chain match. A missing chunk must never be inferred from a later
 chunk, padded, or converted into a partial positive result.
+
+## Managed family observations
+
+ModbusReg main after #717 discovers Fronius inverter layouts from the addressed
+Common identity and the admitted monitoring capability. It follows the
+discovered model order without requiring the example's exact SKU or sequence.
+The managed TCP plan currently allows 1,024 total words and 32 model
+occurrences. Family qualification still inherits the 512-word Phase One
+observation validation limit. That inherited limit is the defect in the
+family path. The 512-word replay budget belongs to the original card.
+
+The [planned ModbusReg #719 correction](../sunspec/sunspec-model-chain-v1.md#references)
+requires a separate bounded managed walk and family observation validation for
+the synthetic Primo GEN24 US image of 1,901 words and 21 model occurrences.
+It exceeds the current managed word budget without reaching its occurrence
+limit and also exceeds the inherited observation word limit. Its dimensions
+describe a regression case. The managed plan must retain explicit bounds on
+total words, occurrences and register addresses, with at most 125 words in each
+FC03 request. Phase One and the card keep their existing limits.
+
+The separate 355-word mixed-revision excerpt fits the word budgets. It fails
+before revision-aware evaluation, so a larger budget alone leaves that case
+unresolved. Planned qualification must validate each assigned decoder key
+against its own occurrence and apply the
+[wire and provenance checks](../sunspec/sunspec-model-chain-v1.md#validating-retained-occurrences).
+Then it must establish an applicable Fronius Common identity and an admitted
+monitoring capability with an unambiguous source and valid required facts.
+Opaque blocks stay in the observation with their raw evidence. A valid chain
+can contain them while qualifying independently supported monitoring facts.
 
 ## Typed native facts and retention
 
