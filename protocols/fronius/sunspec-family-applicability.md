@@ -60,7 +60,7 @@ qualification records the hardware and capabilities actually exercised.
 | Family or layout | Inverter and optional data | Interface and limits |
 | --- | --- | --- |
 | Original Datamanager | TCP SunSpec for connected inverters. Model availability depends on the device and reported layout. | The original Datamanager manual, 42,0426,0173,EA edition 003, PDF page 65, describes TCP. The Datamanager 2.0 RTU and firmware history do not establish original logger support. |
-| Classic Symo with Datamanager 2.0 | Integer plus scale factor or float inverter models. Model 160 is documented for multi-string inverters. A meter is optional and separately addressed. | Datamanager manual 42,0410,2049 edition 035. The Datamanager release history identifies the feature introduction dates below. |
+| Classic Symo with Datamanager 2.0 | Integer plus scale factor or float inverter models. Model 160 is documented for multi-string inverters. A meter is optional and separately addressed. | Datamanager manual 42,0410,2049 edition 035. See [inverter RTU](#datamanager-20-inverter-rtu) for its interface limits and the feature floors. |
 | Symo Hybrid | The Datamanager inverter workbook includes Model 124. The manufacturer limits storage Model 124 to a storage solution. | Apply the Hybrid device manual and release history. Preserve battery identity and separate it from Model 160 PV groups. |
 | Symo and Primo GEN24 | Archive 1.2.7-2 provides integer 101/103 and float 111/113 maps, separated by region and storage. ROW examples have Model 160 with two groups without storage and four with storage. ROW storage adds Model 124. | GEN24 manual 42,0410,2649 edition 035 covers TCP and RTU. US maps include 701–713. The manual's 700-series activation section limits the documented feature to Primo GEN24 208–240 V, 3.8–10.0 kW. US maps can include a 124 block whose fields are unsupported when no battery is present. |
 | Tauro and Tauro Eco | Three-phase 103 or 113. Tauro copies show three Model 160 groups and Eco copies show one. Their ROW maps do not include Model 124 or 7xx. | The Tauro and Tauro Eco device manual and the named Tauro workbooks supply applicability. The GEN24 US variant supplies no Tauro evidence. |
@@ -77,6 +77,53 @@ bundles and from map editions.
 | 3.3.4-8 | Adds the SunSpec RTU interface on Datamanager 2.0. |
 | 3.3.6-13 | Adds selectable float or integer representations, the TCP bridge for RTU meters, and Model 160 for multi-string inverters. |
 | 3.7.4-6 | Corrects the float meter energy register types to `float32` for 211–214. This is meter-specific evidence. |
+
+### Datamanager 2.0 inverter RTU
+
+The [Fronius Datamanager Modbus TCP and RTU instructions, 42,0410,2049 edition 035](https://www.fronius.com/~/downloads/Solar%20Energy/Operating%20Instructions/42,0410,2049.pdf)
+document the addressed inverter in “Modbus Device ID for Inverters”
+(PDF page 67) and RTU availability and encoding selection in “Data Output via
+Modbus” (PDF pages 77–79). Use the configured inverter number as its device
+ID, with inverter number `00` mapped to station `100`. Station `0` is reserved
+for broadcast and is outside this read path. Select one known station and
+match the configured serial format. Read the signature, Common block and
+model chain by FC03. Each device has its own Common block, described on
+PDF page 84.
+
+The [Datamanager 2 release history](https://www.fronius.com/~/downloads/Solar%20Energy/Firmware/SE_FW_Changelog_Fronius_Datamanager_DE-EN.pdf)
+gives `3.3.4-8` as the minimum interface bundle for RTU (English §2.1.46).
+Bundle `3.3.6-13` supplies selectable encoding and adds Model 160 for
+multi-string inverters (§2.1.44). Apply that later floor to those features.
+Use the observed model ID and payload length to distinguish integer plus
+scale factor (101–103) from float (111–113). Changing the encoding moves
+subsequent model headers, so follow the reported lengths. Interpret Model 160
+only when the addressed inverter supplies an applicable, structurally valid
+block. An eligible bundle alone establishes neither the selected encoding nor
+the presence of Model 160 or any particular tracker group.
+
+The firmware floors above refer to the Datamanager 2 interface bundle.
+The addressed inverter's SunSpec Common `Vr` reports inverter software.
+Neither the Common value nor the returned model sequence supplies the
+Datamanager bundle. Independently establish that bundle to apply a
+bundle-specific floor. If it is unavailable, the interface version and the
+corresponding floor check stay unknown. A valid chain can still supply native
+evidence under the generic SunSpec structural rules.
+
+The inverter RTU output is a separate path from the TCP meter bridge.
+Edition 035 (PDF page 77) states that configuring a Modbus energy meter on
+Datamanager disables the inverter RTU output selection. The meter attached
+by RS-485 is read through the Datamanager TCP bridge at unit 240 (PDF page 101).
+The bridge's `3.3.6-13` introduction and the `3.7.4-6` float meter energy
+correction apply to those meter features. Use the meter's independent Common
+block, model chain and evidence on the TCP path.
+
+The read contract for [ModbusReg #714](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/714)
+covers only the configured inverter station. Comparing physical RTU and TCP
+observations remains a separate task, including the actual interface bundle,
+reported Common version, model lengths and scaling, and any independently
+addressed TCP meter.
+
+### Map revisions
 
 The Datamanager 1.1.7-0 map history marks Model 160 module event fields
 `1_DCEvt` and `2_DCEvt` unsupported, following a correction for `Tmp`.
