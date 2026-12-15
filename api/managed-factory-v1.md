@@ -100,6 +100,8 @@ opens an explicitly configured Linux serial port and provides single-flight
 FC03/FC04 reads with exchange evidence. The following planned factory selection
 uses only FC03 on that transport. Implementation is tracked in
 [ModbusReg #714](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/714).
+Periodic refresh is tracked in
+[ModbusReg #720](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/720).
 For the inverter interface, device addressing and feature-specific software
 floors, see [Datamanager 2.0 inverter RTU](../protocols/fronius/sunspec-family-applicability.md#datamanager-20-inverter-rtu).
 
@@ -129,10 +131,10 @@ installation's response times.
         "system": "example-pv",
         "freshness": {
           "policy_id": "example-pv-freshness",
-          "version": "1",
-          "fresh_for_ns": 60000000000,
-          "retain_for_ns": 300000000000,
-          "max_wall_uncertainty_ns": 1000000000
+          "version": "1.0.0",
+          "fresh_for_ns": "60000000000",
+          "retain_for_ns": "300000000000",
+          "max_wall_uncertainty_ns": "1000000000"
         }
       }
     }
@@ -160,6 +162,14 @@ The positive maximum response delay is at most that timeout. Maximum
 quiescence exceeds the response delay and fits within the response timeout
 plus the transport's inter-frame interval and its 60-second bound.
 
+Set the optional `options.sunspec_rtu.pacing.cycle` as a JSON integer in
+nanoseconds. Omission, as in the example, or zero runs acquisition only at
+startup. A positive duration enables periodic refresh after a successful
+startup. Planning rejects negative durations. The cycle schedules new chain
+walks. The serial transport's response timeout and quiescence bounds govern
+individual exchanges and recovery. The `pv.freshness` policy governs the
+age and retention of published observations.
+
 Startup and refresh use sequential, bounded FC03 holding-register requests on
 the selected station. Admit only the signature and Common reads and the spans
 derived by the [SunSpec chain walk](../protocols/fronius/sunspec-family-applicability.md#discovery-and-attribution).
@@ -173,21 +183,22 @@ Keep the configured endpoint identity and observed unit, Common identity,
 model occurrence and register extent with the native evidence. Correlate
 each receipt to its endpoint generation, request ID, unit, function and
 span. Retain the native words, integrity and outcome, receipt and clock epoch.
-Only a current, successful exchange can contribute to a new observation.
-Keep the serial path in the transport claim. A refresh advances the receipt
-for the valid facts it supplies under the same resource identity. An unavailable
-optional fact or an independent read failure leaves its last-known-good observation at
-its original receipt under the configured freshness and retention policy.
-Valid independent observations can still advance. An incomplete chain or a
-malformed or wrong-unit reply supplies no new evidence for the affected
-observation. Retained observations never qualify a new generation.
+Keep the serial path in the transport claim. Observations can advance only
+after a complete, validated chain walk through the terminal, with current,
+successful exchanges from one transport generation and clock epoch. A walk
+that aborts, for example on a missing terminal reply or a wrong-unit reply,
+leaves all prior observations at their original timestamps. Within a
+completed walk, valid observations advance independently under the same
+resource identity, using the terminal exchange's receipt. If an optional
+observation is unavailable, its last-known-good value keeps its original
+timestamp and ages under the configured freshness and retention policy.
 
-Withdrawal fences the instance, cancels in-flight observation and prevents
-late publication. Stop closes the owned port. RTU transport faults fence
-the affected transport generation. Further reads require a current generation
-after the transport's bounded recovery or a new start. The serial refresh
-trigger and cycle operand remain open in the implementation contract.
-`pv.freshness` governs the age of observations. It sets no polling interval.
+Withdrawal fences the instance, cancels in-flight acquisition and prevents
+late publication. Stop waits for the polling worker to exit before closing
+the owned port. RTU transport faults fence the affected transport generation.
+After bounded recovery or a new start, a fresh complete walk must establish
+observations in the current generation. Retained observations cannot qualify
+that generation.
 
 The [managed TCP meter selection](#managed-sunspec-meter-units) continues to
 address each configured meter on its own unit and receipt alongside the TCP
