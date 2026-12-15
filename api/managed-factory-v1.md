@@ -91,6 +91,88 @@ uses the retained acquisition through the default V1 admission plan. Native
 writes still require the existing V1 qualification, correlated readback and
 generation fencing rules.
 
+## Managed SunSpec meter units
+
+Per-meter unit selection is planned in
+[ModbusReg #716](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/716).
+The following contract describes that change. Deployed versions retain
+meter selection by position on inverter unit 1 until they include it.
+
+Each object in TCP `options.meter.meters` uses these JSON fields.
+
+| Field | Type and meaning |
+| --- | --- |
+| `unit` | Optional integer from 1 through 247. This is the Modbus unit on the shared TCP endpoint. Omission selects the inverter unit, 1. Explicit unit 1 also uses the inverter chain. |
+| `position` | Required unsigned 32-bit integer of at least 2. This is the one-based model occurrence in that unit's SunSpec chain, with the initial Common model at position 1. |
+| `role` | String. An omitted or empty role leaves the meter unassigned. The configured roles are `feeder` and `grid_connection`. |
+| `grid_connection` | String. The `grid_connection` role requires a nonempty slot listed in `options.meter.grid_connections` and a nonempty `options.meter.site`. Other roles require this field to be empty or omitted. |
+
+Planning rejects invalid units, positions and roles, duplicate effective
+`(unit, position)` pairs, and invalid or repeated grid-connection assignments.
+An omitted unit and explicit unit 1 at the same position form a duplicate.
+A unit can serve different positions, and distinct units can use the same
+position. Role and grid membership come from configuration.
+
+The [Fronius family applicability table](../protocols/fronius/sunspec-family-applicability.md#device-and-interface-evidence)
+lists Datamanager TCP bridge unit 240 and GEN24's configurable meter address,
+whose factory default is 200. The following redacted JSON excerpts show
+separate configurations with synthetic slot names. Use the actual configured
+meter unit and position. Family identity alone never selects a meter unit
+or triggers a probe.
+
+Datamanager
+
+```json
+{
+  "options": {
+    "meter": {
+      "site": "example-site",
+      "grid_connections": ["example-grid"],
+      "meters": [
+        {"unit": 240, "position": 2, "role": "grid_connection", "grid_connection": "example-grid"}
+      ]
+    }
+  }
+}
+```
+
+GEN24
+
+```json
+{
+  "options": {
+    "meter": {
+      "site": "example-site",
+      "grid_connections": ["example-grid"],
+      "meters": [
+        {"unit": 200, "position": 2, "role": "grid_connection", "grid_connection": "example-grid"}
+      ]
+    }
+  }
+}
+```
+
+At startup and during refresh, the factory attempts bounded FC03 holding
+register reads on explicitly configured external meter units. Each external
+unit needs its own complete SunSpec chain, including the signature, Common
+model and terminal, and replies correlated to that unit's requests.
+Publication requires a supported meter occurrence at the configured position
+and carries that unit's native evidence and its own receipt. A successful
+refresh advances the existing meter observation under the same identity.
+
+A missing, incomplete or wrong-unit meter reply yields no new meter
+observation. An optional meter read failure leaves independently valid
+inverter observations available. When the meter has a last-known-good
+observation, it keeps its original receipt and ages under the configured
+freshness and retention policy. The examples establish configuration shape.
+Live availability and qualification depend on the endpoint's actual replies.
+
+The factory keeps one transport claim for the shared TCP endpoint.
+`options.units` continues to select only inverter unit 1, which remains
+the default when that list is omitted. External meter acquisition uses
+FC03 only. Inverter writes and the PV and storage control routes continue
+to target inverter unit 1 under their existing qualification rules.
+
 ## Managed Huawei PV child identity
 
 A timeout, incomplete reply or incomplete inventory preserves the routed
