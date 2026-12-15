@@ -22,6 +22,7 @@ Current protocol contracts:
 - [SunSpec V2 Model 707 typed-fact projection contract](protocols/sunspec/der-trip-lv-typed-fact-projection-v2.md)
 - [SunSpec V2 dynamic structural selection](protocols/sunspec/dynamic-structural-selection-v2.md)
 - [Fronius SunSpec float flavor](protocols/fronius/sunspec-float-v1.md)
+- [Fronius SunSpec family and layout applicability](protocols/fronius/sunspec-family-applicability.md)
 - [Huawei gateway read-only candidates](protocols/huawei/gateway-readonly-v1.md)
 - [Huawei SmartLogger observed identity and inventory](protocols/huawei/smartlogger-observed-inventory-v1.md)
 - [Huawei S-Dongle observed single-inverter identity](protocols/huawei/sdongle-observed-identity-v1.md)
