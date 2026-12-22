@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The managed Modbus factory page states the native read methods, the coupling
+  of a battery to its inverter and the SunSpec power limit step, as ModbusReg
+  #738, #741 and #737 define them.
 - The managed Modbus factory page states what a connection-only endpoint
   publishes, its default freshness policies and resource anchors, and the Huawei
   transport event counts, as ModbusReg #733 defines them.
