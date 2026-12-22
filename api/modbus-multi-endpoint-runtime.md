@@ -458,6 +458,16 @@ Identity outcomes, which follow the identity events of the
 | Reach one device through two labels | One identity. When both paths expose the same native child key, the unit is one resource in one home asset, and each path is a binding with an identity link that names it. Until the hub accepts a second source for one asset, the second claimant is withheld as `ASSET_CONFLICT`: an explicit conflict, never a second identity | Hypothesis |
 | Reach one `sunspec` device through two endpoints | The second instance is withheld as `ASSET_CONFLICT` | Hypothesis |
 
+For an endpoint that names only its connection, the managed factory's
+[defaults](managed-factory-v1.md#endpoint-options) differ from the identity
+rules in this section. The factory anchors a SunSpec inverter and PV system on a
+digest of the Common manufacturer, model and serial; this section uses the
+instance label and admits no serial digest. It anchors SmartLogger and S-Dongle
+children on the label and routed unit; this section withholds a child without an
+operator label and keeps its resource across a unit change. The factory behavior is Proven only for the code
+of [ModbusReg #733](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/733).
+Which identity rule the gateway composition keeps is Unknown.
+
 ## Observability
 
 Status is required per endpoint on every surface that reports Modbus or driver
