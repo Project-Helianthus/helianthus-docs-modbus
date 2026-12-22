@@ -386,6 +386,46 @@ This behavior belongs to the managed projection and adds no native wire or
 write capability. The [managed-host regression replay](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/625)
 covers withdrawal and requalification.
 
+## The battery under its inverter
+
+The driver relates an inverter to the battery read at the same place. The
+relation is `relation.storage_coupling`, a core definition with basis
+`gate_rule`. It runs from the `resource.inverter` to the battery, and from the
+inverter to each storage interface of that battery's packs. These relations are
+the change in
+[ModbusReg #741](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/741).
+A registry version without it states none of them.
+
+The place anchors the relation. The inverter and the battery keep their own
+resource anchors.
+
+| Family | Same place | Storage declaration |
+| --- | --- | --- |
+| `sunspec` | One Common model in the unit's chain | A `storage` segment whose `position` is that Common model's position, where the chain has an admitted storage model other than Model 120 |
+| `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | One routed unit | A `huawei_storage.batteries` entry for that unit, where the unit shows a battery |
+
+A configured battery slot gives both couplings. Without one, the inverter is
+coupled to the storage interface only. No `pv.system` is needed. A Model 120
+rating alone shows no battery. A site battery selected by
+`huawei_storage.emma_site` names no unit and is not coupled. `sunspec_rtu` has
+no storage block, so it has no coupling. The driver does not publish
+`relation.storage_system_inverter`.
+
+A host sees these results when a side is absent:
+
+- With no inverter published at the battery's place, no coupling is stated. The
+  battery, its packs and its interfaces are still published.
+- An inverter with no battery read at its place gets no coupling.
+- A missing coupling does not state that the other device is absent.
+- A later poll that misses the battery or the inverter keeps a stated
+  coupling, except after the identity loss described next.
+- A Huawei child whose inverter identity is definitively lost has its coupling
+  withdrawn. Sibling couplings stay. The same inverter states it again when it
+  returns. The lost inverter's link claim stays in the host's ledger, because
+  the driver cannot withdraw a claim.
+- A coupling ends with its inverter's binding. A new source epoch states only
+  what it reads under the current configuration.
+
 ## Huawei transport event counts
 
 `Factory.TransportMetrics` returns the transport event counts of the running
@@ -424,10 +464,109 @@ stop, and when only uncounted events occurred. A synthetic sample:
 helianthus_huawei_transport_events_total{family="huawei.sdongle",function="fc03",outcome="response_receive"} 5
 ```
 
+## Native read methods
+
+A host reads device values through methods on the root of a running instance.
+Each method takes one JSON object with the named members only. These methods,
+apart from `observe-growatt-storage`, are the change in
+[ModbusReg #738](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/738).
+
+| Method | Instances | Arguments | Device reads |
+| --- | --- | --- | --- |
+| `read-registers` | `sunspec`, `huawei.smartlogger`, `huawei.sdongle` and `huawei.emma` over Modbus TCP | `unit_id`, `function`, `offset`, `quantity` | One register read |
+| `read-profile-observation` | `sunspec` over Modbus TCP | Optional `sample_id` | None |
+| `read-instance-status` | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | `{}` | None |
+| `read-current-limits` | `tesla_gen3_hsc` | `{}` | None |
+| `read-charger-status` | `tesla_gen3_hsc` | `{}` | None |
+| [`observe-growatt-storage`](#native-reads-and-qualified-settings) | `growatt_bms_rs485` | `{}` | A new battery observation |
+
+`sunspec_rtu`, `protocol_ii` and `legacy_wall_connector` declare none of these
+methods.
+
+### `read-registers`
+
+All four arguments are required integers.
+
+| Argument | Accepted values |
+| --- | --- |
+| `unit_id` | 1 through 247. It need not appear in `units`. |
+| `function` | 3 for holding registers or 4 for input registers |
+| `offset` | 0 through 65535 |
+| `quantity` | 1 through 125, with `offset` plus `quantity` at most 65536 |
+
+The result has `endpoint_ref`, a digest in place of the endpoint, and echoes
+`unit_id`, `function`, `offset` and `quantity`. It carries `words` and
+`wire_bytes_hex`. Its provenance members are `wire_response_id`,
+`logical_view_id`, `physical_request_id`, `connection_id`,
+`transport_generation`, `poll_generation_id` and `deadline_identity`.
+
+The read shares the instance's connection, request slot and pacing. An instance
+admits four calls in any one second. A call ends after three seconds, including
+any wait for the slot and any reconnect. A failed read that leaves the
+connection needing a reconnect is tried once more on the next one, within the
+same three seconds.
+
+A refused or incomplete read returns an error and no result, never a partial
+word list.
+
+- An invalid argument, a missing or unknown member, or a fifth call within one
+  second sends nothing. An invalid call does not count toward the quota.
+- A stopped instance refuses the call. Stopping cancels a running call.
+- A device exception or a reply with another word count is an error.
+- A network failure or an expired call is an error that does not name the
+  endpoint address.
+
+### Retained observations and status
+
+`read-profile-observation` returns one of the newest 32 qualified observations
+of the instance. It returns the newest when `sample_id` is omitted. A published
+chain is retained only when the registry qualifies its layout. Other chains and
+failed refreshes leave the retained ones in place, so check
+`local_receipt_time`. The call fails when nothing is retained or the sample is
+no longer held. The result has these members:
+
+- `profile_id`, `profile_version`, `codec_version`, `sample_id` and
+  `poll_generation_id`;
+- `source_validity`, which is `terminal_verified`, an empty `source_time` and
+  `local_receipt_time`;
+- `detection_evidence` and `activation_evidence`;
+- `observation_json_base64`, with endpoints replaced by digests;
+- `replay`, a list of `logical_view_id`, `wire_response_id`, `offset` and
+  `words`.
+
+`read-instance-status` reports the last poll: `family`, `disposition`,
+`qualified`, `failure`, `cycle`, `completed_at`, `children`,
+`published_resources` and `loss`. `disposition` is `COMPLETE`, `INCOMPLETE` or
+`INSUFFICIENT_EVIDENCE`. `qualified` is true when the gateway identity is
+established. `failure` is absent, or it is `reconnect_failed`,
+`refresh_failed` or `publication_failed`. After a failed reconnect or refresh,
+`disposition` is `INCOMPLETE` and `qualified` is false. The children and
+`completed_at` still describe the last completed cycle. Each child has `unit`,
+`family`, `profile`, `evidence` and `reason`, and where known `resource`,
+`identity_link_state` and `binding_incarnations`. A child with current evidence
+that is not published has `refusal` `not_published` or `identity_withdrawn`.
+
+`read-current-limits` returns `operation_version`, `outbound_allowed`,
+`persistent` and `provisional`. A limit with `present` true carries its values:
+`max_output_current_amps` for the persistent limit, and
+`limit_current_max_amps`, `limit_timeout_s`, `inhibit_charging` and
+`configured_current_amps` for the provisional one. A limit with `present` false
+has no value. Its `reason` is `never_received` or `payload_mismatch`, and any
+received payloads are still listed. The provisional limit needs the set request,
+its acknowledgement and the readback. A charger that is only polled therefore
+reports `never_received` there.
+
+`read-charger-status` returns `disposition`, `version`, `compatibility`,
+`outbound_allowed` and `native_records`, one for each retained payload. A
+record carries the payload with its slot, operation, direction, outcome,
+provenance digest and receipt. If a retained payload forms no record, the call
+returns an error and no status.
+
 ## Native reads and qualified settings
 
-The instance's registered native reads return retained observations. They do
-not trigger a bus read. A scoped setting uses the current resource, binding
+The instance's registered native members return retained observations. They do
+not trigger a bus read. The [native read methods](#native-read-methods) state
+which calls read the device. A scoped setting uses the current resource, binding
 and capability published by its native owner. Replacing a generation withdraws
 its setting registrations and qualified operations check current evidence,
 including the source epoch. The next driver generation supplies its own routes.
@@ -515,3 +654,50 @@ another setting can reach the wire.
 The [early observation entry point](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/540)
 and the [explicit factory routes](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/541)
 use synthetic transport replays in the registry tests.
+
+## Power limit step
+
+A SunSpec percentage register holds only whole steps of the rating. This applies
+to `pv.operation.set_active_power_limit`,
+`storage.operation.set_charge_limit` and
+`storage.operation.set_discharge_limit` on the SunSpec TCP setting routes. The
+published step is the change in
+[ModbusReg #737](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/737).
+The lowering is done by the SemReg router with
+[SemReg #337](https://github.com/Project-Helianthus/helianthus-semreg/pull/337).
+
+The route states a minimum of 0 W, the rating as maximum, and a step of the
+rating times 10 to the power of the register scale, divided by 100. Both come
+from device reads. An 8,000 W rating with scale -1 gives 8 W. A 4,600 W rating
+gives 4.6 W. The [SunSpec controls](../protocols/sunspec/controls-v1.md) page
+states which rating each limit uses. A route states no step when the register
+scale is not established or the exact step does not fit a SemReg decimal.
+
+The router rounds down. It requests the greatest step that does not exceed the
+caller's value: 3,333 W with an 8 W step becomes 3,328 W. A value below one step
+becomes 0 W. The route's and the pack's bounds are checked against the caller's
+own value, so a refused value is never lowered into range. A value on the step,
+a release and a route without a step are unchanged. The Huawei routes state no
+step.
+
+The driver reads the device again before the first write. If the rating or
+scale changed and the value is no longer on the step, it refuses with
+`off_step` and sends nothing. The result has `kernel_outcome`
+`failed_no_contact` and `delivery` `not_sent`, and the step in
+`compound_execution` carries the reason. After the limit owner's own device
+reads show another rating or scale, the route is published again under a new
+capability instance, and the earlier instance is withdrawn. Use the route whose
+capability is available. Periodic polls do not republish it.
+
+The operation result is the receipt. It has `status`, `kernel_outcome`,
+`delivery`, `acknowledgement`, `readback_relation`, `reason` and
+`compound_execution`, where they apply. It states no watt value, neither the
+caller's nor the lowered one. The operation, the dispatch, the expected effect
+and the readback comparison use the lowered value. The caller's request is not
+modified. When a readback confirms or contradicts, the watts read back are in
+the published readback observation.
+
+An inverter limit is confirmed only when both the registers and the watts match.
+It is contradicted only when both differ. Otherwise it stays acknowledged. A
+storage limit is confirmed when both match and contradicted when the registers
+differ.
