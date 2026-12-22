@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The managed Modbus factory page states what a connection-only endpoint
+  publishes, its default freshness policies and resource anchors, and the Huawei
+  transport event counts, as ModbusReg #733 defines them.
 - Fronius SunSpec reads use the Common manufacturer and model, standard
   monitoring capability, and the supported wire chains across firmware builds.
   Historical qualification records describe hardware test results.
