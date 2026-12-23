@@ -1062,8 +1062,8 @@
       "page": "protocols/huawei/qualification-readiness-v1.md",
       "section": "## S-Dongle evidence-blocked card",
       "kind": "statement",
-      "value": "Further I/O remains a hard stop.",
-      "reason": "The S-Dongle stop is a hard stop."
+      "value": "The card stays blocked until its evidence is closed.",
+      "reason": "The S-Dongle card stays blocked."
     },
     {
       "contract": "huawei_qualification",
@@ -1342,7 +1342,7 @@
       "page": "protocols/huawei/inverter-battery-readonly-v1.md",
       "section": "## Detection contract",
       "kind": "statement",
-      "value": "A future profile selection requires all of: exact model identity, exact firmware identity, unit identity, and a pinned register map.",
+      "value": "A profile selection requires all of: exact model identity, exact firmware identity, unit identity, and a pinned register map.",
       "reason": "Identity tuple of a future profile selection."
     },
     {
@@ -1358,7 +1358,7 @@
       "page": "protocols/huawei/inverter-battery-readonly-v1.md",
       "section": "## Detection contract",
       "kind": "statement",
-      "value": "The default outcome is `INSUFFICIENT_EVIDENCE`. More than one positive candidate for one endpoint and unit is `AMBIGUOUS` with no selection and no ordering or priority rule. Every row selects no profile and emits zero native facts. The table is a decision contract only; it is not executable detection.",
+      "value": "The default outcome is `INSUFFICIENT_EVIDENCE`. More than one positive candidate for one endpoint and unit is `AMBIGUOUS` with no selection and no ordering or priority rule. Every row other than a declared one selects no profile and emits zero native facts. The table is a decision contract only; it is not executable detection.",
       "reason": "Default and ambiguity outcomes of the decision table."
     },
     {

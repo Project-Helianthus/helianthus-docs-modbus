@@ -38,19 +38,21 @@ admission. A fixture may assert the exact sequence it replays.
 
 The [float example](sunspec-float-v1.md) records two exact GEN24 chains.
 The [qualification card](qualification-readiness-v1.md) replays the
-chain with Model 123 under a fixed read-only acquisition plan.
-On ModbusReg main, `EvaluateSunSpec` still checks the exact Common
-manufacturer and model and one of the two chains after standard three-phase
-monitoring admission. The card's `Qualify` adds its own exact acquisition
+chain with Model 123 under a fixed read-only acquisition plan. Those two chains
+bound that replay only. On ModbusReg main, any chain that identifies the family
+is read: `EvaluateSunSpec` requires one source whose Common Model 1 has
+manufacturer `Fronius` and a non-empty model, and whose chain admits standard
+three-phase monitoring, with integer or float layouts. It compares no model
+text and no model sequence. The card's `Qualify` adds its own exact acquisition
 and chain checks. Neither compares the firmware string. The generic SunSpec
-driver acquires the chain on a configured unit and evaluates standard
-capabilities separately.
+driver acquires the chain on a configured unit and evaluates the capabilities
+of each Fronius device in it.
 [Fronius evaluator](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/fronius/sunspec_fronius.go) ·
 [Qualification card](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/fronius/sunspec_fronius_qualification_card.go) ·
 [Generic driver](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_sunspec.go)
 
-Fronius family discovery based on the addressed Common identity and the
-capabilities actually present in a validated chain remains pending in
+This family discovery, from the addressed Common identity and the capabilities
+present in a validated chain, is the change of
 [ModbusReg #715](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/715).
 An exact-match replay is software evidence for the example. Physical
 qualification records the hardware and capabilities actually exercised.

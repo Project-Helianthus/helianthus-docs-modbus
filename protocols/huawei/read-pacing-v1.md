@@ -41,7 +41,7 @@ source settles it.
 | PE-01 | Every request of each monitoring run was carried on one TCP connection, with one request in flight, and the gateway answered under that discipline on all three paths. | Proven |
 | PE-02 | The consulted editions of the three gateway families each state a response deadline of five seconds. The longest reply observed in an answered run took about 1.9 s, at the S-Dongle child. | Proven (observed replies); documentary deadline |
 | PE-03 | Apart from the first request of an S-Dongle connection (PD-01), every exception arrived as a reply within the same latency band as data replies, so an exception did not need the deadline to expire. | Proven |
-| PE-04 | The consulted editions bound an FC03 read at 1 to 125 registers. The largest group on the monitoring contract is 46 registers, and the largest observed group answered with data is 33 (the SmartLogger AC group). | Proven (observed groups); documentary bound |
+| PE-04 | The consulted editions bound an FC03 read at 1 to 125 registers. The largest gateway group on the monitoring contract is 46 registers, a catalogue card read is at most 48, and the largest observed group answered with data is 33 (the SmartLogger AC group). | Proven (observed groups); documentary bound |
 | PE-05 | The consulted gateway editions state a frame maximum of 256 bytes. The groups of the monitoring contract stay far below it, while the SmartLogger's inventory pages exceed it (SL-14), so the documented maximum does not bound a tolerant reader. | Proven |
 | PE-06 | At the EMMA, a client that the gateway does not allow is accepted at the TCP level and reset or closed after each request (EM-56). | Hypothesis |
 | PE-07 | The effect of a second client on the same gateway, such as the vendor's cloud service, and the shortest sustainable gap and cycle on any path. | Unknown |
@@ -51,7 +51,7 @@ a 125-register FC03 read takes 259 bytes with its MBAP header, more than the
 256-byte maximum, while a 123-register response takes 255 bytes. The gateway
 reference settles this with a client policy of its own, not a vendor statement,
 by capping a read at 123 registers. This contract adopts that cap as its own
-policy (rule 5). The largest group on the monitoring contract is 46 registers,
+policy (rule 5). The largest read of the driver is 48 registers,
 so the cap changes no read, and it does not bound the inventory pages, whose
 tolerance is on the SmartLogger observation.
 
@@ -72,7 +72,8 @@ Contract rules that apply to every path:
    definitive reply: it is recorded, retained, and not repeated in the cycle. A
    connection reset or close after a written request is a failed attempt, never
    evidence of absence.
-5. **Extent.** A read is exactly one group or identity read of the linked pages.
+5. **Extent.** A read is exactly one group or identity read of the linked pages,
+   or one read of the plan of the selected catalogue card.
    Groups are never merged into a longer read, and a refused group is never split
    into reads that the monitoring contract does not list. No FC03 read exceeds
    123 registers.
@@ -100,10 +101,13 @@ Contract for the SmartLogger path:
    stricter of the two intervals that the issues of the V300R025C10 edition
    state, which meets both.
 2. **Cycle.** A recommended cycle of 60 s (Hypothesis: the maximum sustained
-   cycle was not measured). A cycle reads the counter and then three groups at
-   each listed and allowed inverter, 25 reads for the observed eight inverters,
-   about 19 s at the gap. When the read time of a cycle would exceed three
-   quarters of the cycle, the cycle is lengthened; the gap is never shortened.
+   cycle was not measured). A cycle reads the counter, the two logger plant
+   groups, the groups of each listed and allowed inverter, and the two windows of
+   each listed and allowlisted meter: 31 reads for the observed eight M3 series
+   inverters and two meters, about 23 s at the gap. An inverter read with a
+   catalogue card takes that card's whole plan. When the read time of a cycle
+   would exceed three quarters of the cycle, the cycle is lengthened; the gap is
+   never shortened.
 3. **Guard.** Each cycle starts with the counter read at unit 0, as the
    guard-counter rule of the [gateway contract](gateway-readonly-v1.md) orders.
 4. **Re-enumeration.** On a changed counter, the cycle sends no routed read, and
@@ -130,8 +134,10 @@ Contract for the EMMA path:
 1. **Connect.** A connect attempt is allowed the same five seconds as a request,
    so a routed host's slower connect is not a failure (Hypothesis, PM-03).
 2. **Gap and cycle.** 750 ms and a recommended cycle of 60 s. A cycle reads the
-   three EMMA unit 0 site groups once they are observed, then three groups at
-   each listed and allowed inverter, nine reads for the observed site.
+   three EMMA unit 0 site groups, the five built-in sensor groups, and then the
+   plan of each listed and allowed inverter. A catalogue card plan with battery
+   groups is 43 to 51 reads, so two such inverters need more than 60 s at the gap
+   and the cycle is lengthened; the gap is never shortened.
 3. **No guard.** The listing is read at start and after each reconnect only, and
    the gateway contract's rule that an unbracketed listing stays unconfirmed
    applies. A listing re-read that fails withholds every child of the endpoint
@@ -157,7 +163,7 @@ The consulted S-Dongle editions list values for the first word of that read,
 and the observed value 4 is not among them. The read is used here only for its
 third word and for the search state, never to decode the first word.
 
-Contract for the S-Dongle path, once the recorded stop is superseded:
+Contract for the S-Dongle path:
 
 1. **First request.** The first request of each connection generation is the
    search-sequence read at unit 100. It may take one extra attempt on the same
@@ -166,17 +172,19 @@ Contract for the S-Dongle path, once the recorded stop is superseded:
 2. **Guard.** Each cycle starts with that read. When the state word is 0 and the
    change sequence word equals the value bound when the child was identified,
    the cycle reads the child. When either differs, or the read fails, no child
-   read is sent in that cycle and the child is identified again at unit 1 in the
-   next cycle (Hypothesis, PD-05).
+   read is sent in that cycle and the children are identified again at their
+   units in the next cycle (Hypothesis, PD-05).
 3. **Gap and deadline.** 5 s between requests, the observed gap, and the
    five-second deadline, which leaves margin over the child's longest observed
    reply of about 1.9 s.
-4. **Cycle.** A recommended cycle of 60 s. A cycle reads the guard, the four
-   child groups, and the two unit 100 plant groups once they are observed: seven
-   reads, about 35 s at the gap.
-5. **Units.** Only units 100 and 1 are addressed. Unit 0 and every other unit
-   are never addressed, because unit 0 costs about 50 s per request for no
-   reply.
+4. **Cycle.** A recommended cycle of 60 s. A cycle reads the guard, the two
+   unit 100 plant groups, and at each configured child its four inverter groups,
+   the battery groups of its catalogue card, and the four meter windows. With the
+   battery groups this takes more than 60 s at the gap, so the cycle is
+   lengthened; the gap is never shortened.
+5. **Units.** Unit 100 and the configured child units are addressed. Unit 0 and
+   every other unit are never addressed; unit 0 costs about 50 s per request for
+   no reply.
 
 ## Production acquisition cycle
 
@@ -187,14 +195,17 @@ contract.
 
 | Path | Cycle order |
 | --- | --- |
-| SmartLogger | Counter at unit 0, then logger plant groups at unit 0 once observed. Read listed and allowlisted children after the gateway guard and gateway groups, in ascending child-unit order. For an inverter, read status, string, and energy. For a `PowerMeter` child, read FC03 at 32260 (33 words), followed by 32335 (30 words). |
-| EMMA | site energy, site power, and state of charge at unit 0 once observed; at each listed and allowed inverter, the status, string, and energy groups |
-| S-Dongle | Search-sequence guard at unit 100, then plant power and plant active power at unit 100 once observed, then the status, string, power, and energy groups at each configured and qualified inverter. Each inverter also receives optional reads for the catalogue battery windows and the meter windows at 37100 (1 word), 37101 (24 words), 37125 (1 word), and 37126 (13 words). |
+| SmartLogger | Counter at unit 0, then logger plant groups at unit 0. Read listed and allowlisted children after the gateway guard and gateway groups, in ascending child-unit order. For an inverter, read the groups of its profile or catalogue card. For a `PowerMeter` child, read FC03 at 32260 (33 words), followed by 32335 (30 words). |
+| EMMA | site energy, site power, state of charge, and the built-in sensor groups at unit 0; at each listed and allowed inverter, the groups of its catalogue card, or the status, string, and energy groups where no card row covers it |
+| S-Dongle | Search-sequence guard at unit 100, then plant power and plant active power at unit 100, then the status, string, power, and energy groups at each configured and qualified inverter. Each inverter also receives optional reads for the catalogue battery windows and the meter windows at 37100 (1 word), 37101 (24 words), 37125 (1 word), and 37126 (13 words). |
 
-A group that the monitoring contract marks as planned is not part of a
-production cycle until an operator-approved observation records its answer and
-the monitoring contract is revised. S-Dongle inverter battery and meter window
-refusals follow the [optional-group rules](inverter-battery-readonly-v1.md#optional-groups).
+The groups, their offsets, and their counts are on the [monitoring
+contract](monitoring-readonly-v1.md). The providers hold the order
+([SmartLogger](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_smartlogger_readonly_provider.go),
+[EMMA](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_emma_readonly_provider.go),
+[S-Dongle](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sdongle_readonly_provider.go)). S-Dongle inverter
+battery and meter window refusals follow the
+[optional-group rules](inverter-battery-readonly-v1.md#optional-groups).
 
 **Per-child isolation.** A failed required read, by timeout, exception, or a
 malformed reply, withholds that child for the cycle only. Both SmartLogger
@@ -217,17 +228,18 @@ taken in it before re-establishing the route. An inverter requires a fresh
 identity read. A SmartLogger meter requires a validated listing and an
 allowlisted routed unit.
 
-**Loss.** What is not published is named, not hidden: the planned groups until
-they are observed, the refused power group on the M3 and MAP0 series, the words
-of a group that the monitoring contract does not consume, the battery group of
-the MAP0 series, every zero word at a battery offset, and values from meter
-groups outside the production cycle. A consumer sees each of them as Unknown,
-never as zero, empty, or false.
+**Loss.** What is not published is named, not hidden: a refused group, such as
+the power group on the M3 series, the words of a group that the monitoring
+contract does not consume, the groups of a child that no catalogue row covers,
+and a battery zero that is no value under the [battery
+rule](monitoring-readonly-v1.md#battery-rule). A consumer sees each of them as
+Unknown, never as zero, empty, or false.
 
 ## Production-site rules
 
 1. **Read only.** A provider sends FC03 reads of the groups of the monitoring
-   contract and the identity reads of the observation pages, and nothing else.
+   contract and of the selected catalogue card and the identity reads of the
+   observation pages, and nothing else.
    Device identification (FC2B with MEI 0x0e) is sent only for identity, at
    start and after a reconnect or a guard change. FC06, FC10, FC0x41, and FC0x17
    are never sent.
@@ -237,10 +249,9 @@ never as zero, empty, or false.
    The provider reads SmartLogger meter units only when the validated listing
    labels them `PowerMeter` and the operator allowlists them. PLC and backup-box
    units are withheld. The provider does not scan or probe other units.
-3. **Approval.** The first run at a site, any read that the linked pages do not
-   list, and any planned group need the operator's approval at action time, and
-   the first such run is an observation, not production. Production follows
-   only after the monitoring contract is revised.
+3. **Provider reads.** The reads of the providers, which rule 1 names, need no
+   approval at a site. Any other read needs the operator's approval at action
+   time, and it is an observation, not production.
 4. **Budget.** A cycle sends at most four wire attempts per read it plans, and a
    cycle that exhausts its budget ends, keeping what it has retained. No cycle
    starts while the previous one is still running.

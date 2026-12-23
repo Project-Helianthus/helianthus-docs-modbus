@@ -5,7 +5,8 @@
 This page covers power meters that a Huawei gateway lists as children, and the
 meter paths observed behind three gateways: what the observations show, what
 identity a meter needs, how a meter is exposed, and why a meter's electrical
-role is configuration. It defines no register, scale, unit, decoder, or
+role is configuration. The driver reads the meter groups of all three paths and
+publishes a meter for each meter unit with a decoded value, without a role. It defines no register, scale, unit, decoder, or
 acquisition, and it creates no admission. The groups that were read, their value
 form, and the reads themselves are on the
 [monitoring contract](monitoring-readonly-v1.md). The historical V1 name implies
@@ -57,7 +58,7 @@ contract establishes the make, model, and firmware, no meter identity exists.
 
 | Field | Contract |
 | --- | --- |
-| Required tuple | Unknown. Operator-confirmed family and variants do not establish the required native meter tuple. A meter tuple needs an exact model and firmware read at the meter's routed unit, or an exact gateway-level read if exposure is gateway-level, under a meter class contract that does not exist yet. Until one exists, every meter is `INSUFFICIENT_EVIDENCE`. |
+| Required tuple | Unknown. Operator-confirmed family and variants do not establish the required native meter tuple. A meter tuple needs an exact model and firmware read at the meter's routed unit, or an exact gateway-level read if exposure is gateway-level, under a meter class contract that does not exist yet. Until one exists, the native identity of every meter is `INSUFFICIENT_EVIDENCE`, and no make or model is stated; the meter groups are read all the same. |
 | Forbidden identity | The listing label `PowerMeter`, any other listing content (model, firmware, unit), serial number or ESN, the content of the meter-number group, writable alias, readability of any register, an electrical value, a meter status or type word, a transformer ratio, a declared role, a declared make or family, a SUN2000 or other class identity at the unit, and a prefix or wildcard match. |
 | Multiple-positive outcome | `AMBIGUOUS`; no selection, order, or priority. |
 | Negative-overlap obligations | Executable fixtures showing a meter unit fails the SUN2000 tuple (the model read at unit 11 is an exception, PM-05), and against SmartLogger, EMMA, S-Dongle, and SunSpec probes. Unit 19 was not sent the SUN2000 model read, so it has no evidence for that fixture. |

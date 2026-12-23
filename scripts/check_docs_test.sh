@@ -194,7 +194,7 @@ for mutation in \
   's/No class is `HARDWARE_TEST_READY`./SmartLogger is `HARDWARE_TEST_READY`./' \
   's/produces no SmartLogger/produces a SmartLogger/' \
   's/No comparison crosses branches./R025 is newer than R024./' \
-  's|Further I/O remains a hard stop.|Further I/O resumes automatically.|' \
+  's/The card stays blocked until its evidence is closed\./The card resumes automatically./' \
   's/selects no class/selects the first class/' \
   's/any failed class stays/any failed class selects/' \
   's/zero automatic requests/one automatic request/' \
@@ -1313,8 +1313,8 @@ if cmp -s "$private_function_document" "$vendor_fixture"; then
   exit 1
 fi
 "$repo_root/scripts/check_docs.sh" --check-private-function-contract "$vendor_fixture"
-sed 's/^Further I\/O remains a hard stop\. Resumption/Resumption/' "$huawei_qualification_document" > "$vendor_fixture"
-printf '\nFurther I/O remains a hard stop.\n' >> "$vendor_fixture"
+sed 's/^The card stays blocked until its evidence is closed\. Closing/Closing/' "$huawei_qualification_document" > "$vendor_fixture"
+printf '\nThe card stays blocked until its evidence is closed.\n' >> "$vendor_fixture"
 expect_vendor_rule_failure statement --check-huawei-qualification-readiness "$vendor_fixture"
 
 # forbidden: a near-miss sentence passes; a granted write authority fails.

@@ -6,12 +6,13 @@ This page defines identity applicability for the SUN2000 inverter tuple observed
 behind a SmartLogger-family gateway, with an exact model and a software floor,
 and records the LUNA2000 optional group as an Unknown placeholder. It is an
 identity contract only. It defines no monitoring register, scale, unit, decoder,
-or acquisition. Profile admission still requires a pinned register map, so the
-outcome of the [inverter and battery
-disposition](inverter-battery-readonly-v1.md) for profile selection is
-unchanged: `NO_ADMISSIBLE_PROFILE`. Where that page records identity as
-unobserved, this page supersedes the status for identity only; every monitoring,
-scale, unit, access-mode, and availability fact stays Unknown. The disposition
+or acquisition. Profile selection is not decided by this page: the [inverter and
+battery disposition](inverter-battery-readonly-v1.md) declares the class, and the
+register groups that the driver reads are on the
+[monitoring contract](monitoring-readonly-v1.md). Where the disposition records
+identity as unobserved, this page supersedes the status for identity only; this
+page establishes no monitoring, scale, unit, access-mode, or availability fact.
+The disposition
 page publishes no register offset by design, so the offsets this identity
 contract needs are published here.
 
@@ -47,7 +48,7 @@ historical V1 name implies no stability before Helianthus 1.0.
 | Multiple-positive outcome | `AMBIGUOUS`: another Huawei class contract that is also positive at the same endpoint and unit produces no selection, and no order or priority breaks the tie. |
 | Negative-overlap obligations | Executable fixtures against SmartLogger (the counter read at the unit is an exception and the MEI reply is the gateway's), EMMA (the model gate fails on non-text data), S-Dongle (search and capacity reads are exceptions; the protocol read answers and is no discriminator), SunSpec (no marker), and Growatt (Unknown: not probed). The evidence is in the observation page's overlap table. |
 | Failure outcome | A missing, non-ASCII, unpadded, excepted, timed-out, or contradictory element produces `INSUFFICIENT_EVIDENCE`, no profile, and zero native monitoring facts. A firmware text that differs from the observed one is not a failure; it inherits as the required tuple states. |
-| Outcome when every element matches | Identity applicability holds for this tuple: Proven for the observed firmware text, and Hypothesis for an inherited one. Profile selection stays `NO_ADMISSIBLE_PROFILE` and zero monitoring facts are emitted. |
+| Outcome when every element matches | Identity applicability holds for this tuple: Proven for the observed firmware text, and Hypothesis for an inherited one. This tuple alone selects no profile and emits no monitoring fact. |
 
 A listing may limit which identity requests a provider sends to a listed,
 allowed unit, but it never supplies the answer. The identity reads of one tuple
@@ -57,7 +58,7 @@ are all taken at the same routed unit.
 
 | Situation | Outcome |
 | --- | --- |
-| Model exact and firmware read at the routed unit, unit validated | identity applicability holds, graded as the outcome row above states; profile `NO_ADMISSIBLE_PROFILE` |
+| Model exact and firmware read at the routed unit, unit validated | identity applicability holds, graded as the outcome row above states; the tuple alone selects no profile |
 | Model without firmware, or firmware without model | `INSUFFICIENT_EVIDENCE` |
 | Listing entry only, no routed read | `INSUFFICIENT_EVIDENCE` |
 | Serial number or ESN only | `INSUFFICIENT_EVIDENCE` |

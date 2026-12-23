@@ -9,11 +9,16 @@ It is independent of proposed registry types and requires no other proposed
 page to interpret its fields. The historical V1 name does not imply stability;
 nothing is stable before Helianthus 1.0.
 
+The driver reads the battery groups of an inverter child on the SmartLogger,
+EMMA, and S-Dongle paths. Their offsets, counts, and zero rule are on the
+[monitoring contract](monitoring-readonly-v1.md#battery-groups), and the states
+below are a proposed retention model that changes none of those reads.
+
 The public native contract comes first:
 
 - [Inverter and battery disposition](https://github.com/Project-Helianthus/helianthus-docs-modbus/blob/main/protocols/huawei/inverter-battery-readonly-v1.md)
   establishes the separate classes, exact identity requirements, optional-group
-  absence and exception rules, and current `NO_ADMISSIBLE_PROFILE` outcome.
+  absence and exception rules, and the declared class disposition.
 - [Gateway read-only contract](https://github.com/Project-Helianthus/helianthus-docs-modbus/blob/main/protocols/huawei/gateway-readonly-v1.md)
   establishes that gateway inventory is not battery qualification and that
   Huawei classes do not inherit capabilities from one another.
@@ -22,9 +27,9 @@ The public native contract comes first:
 
 | Evidence label | Meaning here | Qualification consequence |
 | --- | --- | --- |
-| Proven | The cited public contracts state default denial and no covered LUNA2000 family or firmware range; no battery behavior is proven by this page | None; current outcome remains `NO_ADMISSIBLE_PROFILE` |
+| Proven | The cited public contracts declare the classes from the consulted documents; no battery behavior is proven by this page | None from this page |
 | Hypothesis | The proposed transitions below describe how a future implementation should retain evidence | Synthetic examples demonstrate intended decisions only |
-| Unknown | Battery registers, presence/absence encoding, monitoring values, scales, units, exact applicability, and live behavior | No capability or current value may be inferred |
+| Unknown | An explicit absence encoding, agreement of a value with a reference reading, exact applicability of this retention model, and live behavior | No capability or current value may be inferred from this page |
 
 These labels describe evidence strength, separately from observation state,
 qualification, acquisition success, and admission. Inventory presence, successful
@@ -33,11 +38,10 @@ No SUN2000, SmartLogger, EMMA, S-Dongle, or SunSpec capability is borrowed.
 
 ## Current disposition and conditional reopening
 
-All states in this revision have `NO_ADMISSIBLE_PROFILE`, with
-`catalog_registered=false`, `automatic_runtime_admission=false`,
-`support_claim=false`, and `write_authority=false`. No new native facts, requests,
-or runtime support follow from this page. FC0x41 and FC0x17 remain `NO_SEND` for
-these classes. Unknown or absent values are never numeric zero.
+No state in this revision is a qualification: `support_claim=false` and
+`write_authority=false`. No new native facts, requests, or runtime support follow
+from this page. FC0x41 and FC0x17 remain `NO_SEND` for these classes. Unknown or
+absent values are never numeric zero.
 
 The future `qualified` transition is **conditional/unmet**. It requires accepted
 exact evidence and a revision of the native inverter/battery disposition to an
@@ -90,7 +94,8 @@ fields from one successful sibling.
 
 A future caller must supply the following finite bounds before evaluating new
 evidence. This page assigns no numerical defaults or device-derived values.
-Currently there is no admitted acquisition; the request count remains zero.
+This page assigns no acquisition of its own; the driver's battery reads are on
+the [monitoring contract](monitoring-readonly-v1.md#battery-groups).
 
 | Budget input | Required meaning | Missing, invalid, or exhausted outcome |
 | --- | --- | --- |
@@ -125,8 +130,7 @@ interpret presence/absence and optional failures. A contradictory absence and
 presence result in one evaluation is invalid evidence, never a priority winner.
 Freshness is checked independently for every field after each transition.
 Reasons below are descriptive contract reasons, not new registry error codes.
-The profile disposition remains `NO_ADMISSIBLE_PROFILE` in every executable
-case today.
+No state below changes what the driver reads.
 
 | Previous state | Evidence/event | Next state | Retained history | Current eligibility | Reason |
 | --- | --- | --- | --- | --- | --- |
@@ -136,9 +140,9 @@ case today.
 | unknown / observed absent / identity changed | No usable presence evidence, including inventory-only evidence | unknown | Preserve old partition separately if any | None | Insufficient native evidence |
 | present-unqualified / qualified / temporarily unreadable | Disconnect, timeout, malformed/partial group evidence, missing budgets, or exhausted budget | temporarily unreadable | Preserve permitted last-known-good fields without refreshing failed fields | No fresh group result; historical fields require independent future-profile freshness/retention permission | Failed acquisition/evaluation is not absence |
 | unknown / observed absent / identity changed | Same failure without a currently established group binding | unknown | Preserve old history without attaching it to a replacement | None | Failure cannot establish presence or absence |
-| Any, after binding checks | Explicit absence interpreted by accepted exact evidence | observed absent | Preserve historical values with absence marker within retention bounds | No current group values; unknown, never zero | Absence is a distinct observation; encoding remains unknown today |
-| Any, after binding checks | Valid presence, but missing exact qualification | present-unqualified | Retain bounded observation; old values remain historical | No qualified current values | Presence is not qualification; `NO_ADMISSIBLE_PROFILE` today |
-| present-unqualified / temporarily unreadable / qualified | Complete fresh exact evidence accepted under the revised native contract and coherent current parent binding | qualified, conditional/unmet | Retain evidence and independently valid fields under their exact bindings | Only covered fresh fields, conditional on separate admission; none admitted today | Future qualification requirements are unmet |
+| Any, after binding checks | Explicit absence interpreted by accepted exact evidence | observed absent | Preserve historical values with absence marker within retention bounds | No current group values; unknown, never zero | Absence is a distinct observation; an explicit absence encoding is not established |
+| Any, after binding checks | Valid presence, but missing exact qualification | present-unqualified | Retain bounded observation; old values remain historical | No qualified current values | Presence is not qualification |
+| present-unqualified / temporarily unreadable / qualified | Complete fresh exact evidence accepted under the revised native contract and coherent current parent binding | qualified, conditional/unmet | Retain evidence and independently valid fields under their exact bindings | Only covered fresh fields, conditional on separate admission; none qualified today | Future qualification requirements are unmet |
 | present-unqualified / qualified / temporarily unreadable | Optional-group exception with unchanged positively identified parent and group binding | temporarily unreadable | Retain permitted partial last-known-good state and the native exception | No new group result; permitted history stays explicitly historical and freshness is evaluated per field | Optional failure does not negate identified parent or unit |
 | Any | Freshness or retention age expires without a new presence result | Unchanged observation state | Mark stale or evict as budget requires | Expired fields ineligible; state label cannot refresh them | History is not current evidence |
 | Any | Reconnect opens a new source association | unknown | Prior epoch history remains separately bounded | None until new parent and group evidence is accepted | Reconnect is not requalification |
@@ -149,9 +153,10 @@ binding under the
 it is recorded, and the facts graded at the observed build carry over with grade
 Hypothesis until an observation grades them at the build that follows.
 
-An explicit absence cannot be reached by this revision's unknown battery
-encoding. Its row is a future decision rule, not a claim of implemented absence
-detection. On reappearance after absence, evaluate presence and qualification
+No explicit absence encoding is established, so the explicit-absence row is a
+future decision rule, not a claim of implemented absence detection. A zero at a
+battery offset follows the [battery
+rule](monitoring-readonly-v1.md#battery-rule). On reappearance after absence, evaluate presence and qualification
 anew; old qualified history does not bypass either step. From `identity changed`,
 new valid presence starts `present-unqualified` under a new partition; only a
 subsequent complete accepted exact evaluation could take the conditional step.

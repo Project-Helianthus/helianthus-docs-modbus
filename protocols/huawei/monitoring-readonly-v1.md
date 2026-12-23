@@ -14,11 +14,20 @@ production-site rules are on the companion
 [read pacing and acquisition contract](read-pacing-v1.md). The historical V1
 name implies no stability before Helianthus 1.0.
 
-This page creates no admission and changes no disposition. Profile selection
-for the SUN2000 and LUNA2000 classes is declared from the consulted documents under the
-[inverter and battery disposition](inverter-battery-readonly-v1.md), the
-S-Dongle outcome stays `PRE_LIVE_INSUFFICIENT_EVIDENCE` with its recorded stop
-in force, and a point the source documents as writable gets an operation, through SemReg where SemReg has the element, otherwise decoded and callable by hand through MCP and GraphQL in the modbusreg namespace. The registry companions are helianthus-modbusreg issue 348 for the
+The Huawei read-only providers of ModbusReg read all three paths
+([SmartLogger](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_smartlogger_readonly_provider.go),
+[EMMA](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_emma_readonly_provider.go),
+[S-Dongle](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sdongle_readonly_provider.go)), and the
+[gateway driver](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_huawei.go) publishes what they
+decode. This page states what each path reads and keeps the observations that
+grade the value forms. A grade and a run of this page condition no read: a
+group that no run read is read all the same, and its value form stays
+Hypothesis.
+
+Profile selection for the SUN2000 and LUNA2000 classes is declared from the consulted documents under the
+[inverter and battery disposition](inverter-battery-readonly-v1.md). The
+S-Dongle outcome `PRE_LIVE_INSUFFICIENT_EVIDENCE` records one bounded
+observation run and does not limit what the driver reads. A point the source documents as writable gets an operation, through SemReg where SemReg has the element, otherwise decoded and callable by hand through MCP and GraphQL in the modbusreg namespace. The registry companions are helianthus-modbusreg issue 348 for the
 monitoring profiles and issue 349 for the read-only providers.
 
 The page rests on two kinds of source. The vendor interface definitions listed
@@ -72,18 +81,18 @@ pages.
 3. **Value.** A signed type is two's complement. The physical value is the raw
    integer divided by the gain, in the stated unit.
 4. **Extent.** A group is read exactly as listed, with a quantity of at most 125.
-   An observed group never spans an offset the observation did not cover. A
-   planned group never spans an offset that its consulted editions leave
-   undefined, and it ends on a value boundary.
+   An observed group never spans an offset the observation did not cover. A group
+   that no run of this page read has the offset and quantity that the driver
+   uses, as the sections below give them.
 5. **Refusal.** An exception reply to a group is recorded with its code and
    retained. Exception 3 to a group that another family answers, or that an
    edition of the same family defines, is a refused group, not an absent device:
-   the unit stays identified, and the group is not sent again until a revision
-   of this page (see the gates below).
+   the unit stays identified, and the driver does not send the group again (see
+   the gates below).
 6. **Timeout.** A timeout is a failed attempt and never evidence of absence.
-7. **Zero.** A zero word is a value only where this page defines the word for the
-   family. Elsewhere it is no evidence of a value or of its absence (see the
-   battery rule below).
+7. **Zero.** A zero word at a battery offset follows the [battery
+   rule](#battery-rule). Elsewhere a zero word is a value only where this page
+   defines the word for the family.
 8. **Energy.** Energy counters are published as read. Energy is not derived
    from power or from other counters. Rollover and reset behavior is
    Unknown, because none was observed.
@@ -167,6 +176,13 @@ to listed units in the operator allowlist, under the routing rules of the
 monitoring read. The operator opts in to monitoring a listed `PowerMeter`
 by adding its routed unit to the allowlist.
 
+Each listed and allowlisted inverter is read with the profile that the
+[driver selects](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_readonly_provider_cycle.go) for its
+listed model. The M3 series model observed here has its own profile, which reads
+the status, string, and energy groups and sends no power group. A listed model
+that the catalogue places on the MA-V200 card is read with that card's plan. A
+child with neither is withheld.
+
 ### Inverter groups (M3 series)
 
 The consulted SUN2000MC edition names the observed model token in its
@@ -204,32 +220,39 @@ statistics-time pair in the energy group (offset 32110) is retained and not
 consumed. Its decoded value lay within seconds of the read moment in local time
 rather than in UTC, at all three paths (Hypothesis; one reading per unit).
 
-### Logger plant groups (planned)
+The runs read the energy group with quantity 10. The driver's
+[M3 and M1 series profiles](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sun2000_monitoring.go) read it
+with quantity 14, which adds the current-month counter at offset 32116 and the
+current-year counter at offset 32118, each two words, U32, kWh, gain 100
+(Hypothesis).
 
-No logger plant register was read in any run. The two groups below are planned
-reads, named from the two consulted SmartLogger editions, which agree on them.
-They are not sent until an operator-approved observation records their answer
-and this page is revised.
+### Logger plant groups
 
-| Group | Read | Consumed fields in both editions | Grade |
+The driver reads both groups at unit 0 in every SmartLogger cycle
+([plant groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_plant_groups.go)). The two consulted
+SmartLogger editions agree on them. No run of this page read a logger plant
+register, so each value form is a document's.
+
+| Group | Read at unit 0 | Fields and use | Grade |
 | --- | --- | --- | --- |
-| Plant power | FC03 offset 40521, quantity 6, at unit 0 | plant DC input power at offset 40521 (U32, kW, gain 1000) and plant AC power at offset 40525 (I32, kW, gain 1000); the pair at offset 40523 is not consumed | Hypothesis for the value form; whether the observed logger answers is Unknown |
-| Plant energy | FC03 offset 40560, quantity 4, at unit 0 | plant energy in total at offset 40560 (U32, kWh, gain 10) and for the current day at offset 40562 (U32, kWh, gain 10) | Hypothesis for the value form; whether the observed logger answers is Unknown |
+| Plant power | FC03 offset 40521, quantity 6 | plant DC input power at offset 40521 (U32, kW, gain 1000), kept native under the driver's own name; plant AC power at offset 40525 (I32, kW, gain 1000), published as the PV system's active power; the pair at offset 40523 is kept as words and is no fact | Hypothesis |
+| Plant energy | FC03 offset 40560, quantity 4 | plant energy in total at offset 40560 (U32, kWh, gain 10), published as the PV system's generated energy; plant energy for the current day at offset 40562 (U32, kWh, gain 10), published as the PV system's daily yield | Hypothesis |
 
 The plant energy values carry a gain of 10, while the inverter counters of the
 SUN2000MC edition carry a gain of 100 (DN-04). The editions state no sign for
-the plant AC power.
+the plant AC power, and the published value keeps the sign of the register. The
+[PV mapping](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/pv/huawei.go) publishes these values.
 
 ### Facts on the SmartLogger path
 
 | Fact | Source | Grade |
 | --- | --- | --- |
-| PV energy per inverter (accumulated, current-day, current-hour) | energy group at each inverter unit | Accumulated: Proven at units 1 and 2; current-day and current-hour: Hypothesis; all Hypothesis at units 3 through 8, which answered identity reads but were not read for monitoring |
+| PV energy per inverter (accumulated, current-day, current-hour, current-month, current-year) | energy group at each inverter unit | Accumulated: Proven at units 1 and 2; the period counters: Hypothesis; all Hypothesis at units 3 through 8, which answered identity reads but were not read for monitoring |
 | String voltage and current per inverter | string group | Voltage Proven and current Hypothesis at units 1 and 2; Hypothesis at units 3 through 8 |
-| PV power per inverter | power group, refused | Unknown |
-| Plant PV power and energy | plant groups, planned | Hypothesis (documentary) |
-| Grid or meter power and energy | AC and energy groups at meter units 11 and 19, answered once (MM-01) | Hypothesis for the value form; the sign is Unknown (meter paths below) |
-| Battery state of charge and power | no battery is described; zero words only (MS-07) | Unknown; the zero words are not published as a battery value |
+| PV power per inverter | M3 series: the power group is refused and is not sent. MA-V200 card: the card's power window | M3 series: Unknown. MA-V200 card: Hypothesis |
+| Plant PV power and energy | plant groups at unit 0 | Hypothesis (documentary) |
+| Grid or meter power and energy | AC and energy groups at each listed and allowlisted meter unit; answered once at units 11 and 19 (MM-01) | Hypothesis for the value form; the sign follows the [meter paths](#meter-paths) |
+| Battery state of charge and power | [battery groups](#battery-groups), for a child whose card states them; the observed M3 series inverters have no described battery (MS-07) | Hypothesis; a zero word follows the [battery rule](#battery-rule) |
 
 ## EMMA path
 
@@ -244,11 +267,11 @@ backup box has no class contract, so no read is sent to unit 2.
 
 ### Inverter groups (MAP0 series)
 
-No consulted document covers this family: the model-identifier word that the
-ratings group carries at units 3 and 4 is not in the SUN2000MC edition's
-supported-model table (Proven). The groups below were read at the offsets used
-on the other two paths, and their words were decoded with the layout of the
-SUN2000MC edition as a cross-family hypothesis.
+The model-identifier word that the ratings group carries at units 3 and 4 is
+not in the SUN2000MC edition's supported-model table (Proven). In the
+observation run, the groups below were read at the offsets used on the other two
+paths, and their words were decoded with the layout of the SUN2000MC edition as
+a cross-family hypothesis.
 
 | ID | Statement | Grade |
 | --- | --- | --- |
@@ -257,52 +280,73 @@ SUN2000MC edition as a cross-family hypothesis.
 | ME-03 | The power group (offset 32064, quantity 32) was refused with exception 3 at both units, as at the SmartLogger path. | Proven |
 | ME-04 | The energy group (offset 32106, quantity 10) answered at both units. Decoded with the SUN2000MC layout, the accumulated counter is lower than the DC-input counter, and the hour, day, and accumulated counters are ordered as expected. The hybrid inverter's battery flows prevent a power cross-check. | Proven (answered); value form Hypothesis |
 | ME-05 | A battery group answered at both inverter units with data: a 30-word read at offset 37000 with 10 non-zero words, a 4-word read at offset 37066 with all words non-zero, and a single read at offset 47000 with the same non-zero word at both units. The batteries are therefore visible as registers of the inverter units, not as units of their own and not as listing entries. | Proven |
-| ME-06 | What the battery group's words mean, their gains and signs, and how many packs each inverter carries. No consulted document defines these offsets for this family. The operator describes two LUNA2000 packs per inverter, each with one BMS and three modules. That description is configuration, not evidence. | Unknown |
+| ME-06 | What the observation run could say about the battery group's words: their meaning, gains, and signs, and how many packs each inverter carries. The run checked none of them. The operator describes two LUNA2000 packs per inverter, each with one BMS and three modules. That description is configuration, not evidence. | Unknown from the run |
 
-No word of the MAP0 series groups is consumed as a fact until a
-consulted edition covers the family or an independent check grades the layout.
-The groups stay native evidence.
+The driver does not take its EMMA child layout from this run. It
+[identifies each listed inverter child](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_emma_readonly_provider.go)
+and applies the [inverter catalogue](sun2000-inverter-catalogue-v1.md):
+
+- where the catalogue selects a row, such as a MAP0 series row of the MA-V200
+  card, it reads that card's plan and publishes the card's facts, among them the
+  string values, the power window from offset 32064, the energy counters, the
+  status code under the card's dictionary, and the [battery
+  groups](#battery-groups), each graded Hypothesis;
+- where no catalogue row covers the child, it reads the status group (offset
+  32000, quantity 16), the string group (offset 32016, quantity 24), and the
+  energy group (offset 32106, quantity 10), keeps their words native, and
+  publishes no fact from them;
+- where the catalogue selection is ambiguous or selects no row for a stated
+  reason, the child is withheld.
 
 ### EMMA unit 0 site groups
 
 The EMMA's own site values are the documented source of the site PV, grid, and
-battery facts on this path. Two reads of the meter run touched these groups: the
-site power group was read as listed, and a part of the site energy group was read
-as a shorter group of its own (MM-09). The groups below are named from the two
-consulted SmartHEMS editions, which agree on every consumed field. A group not
-yet read is a planned read, and it is not sent until an operator-approved
-observation records its answer.
+battery facts on this path. The driver reads all three groups at unit 0 in every
+EMMA cycle ([site groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_emma_site_groups.go)). The two
+consulted SmartHEMS editions agree on every field. Two reads of the meter run
+touched these groups: the site power group was read as listed, and a part of the
+site energy group was read as a shorter group of its own (MM-09).
 
-| Group | Read at unit 0 | Consumed fields in both editions | Grade |
-| --- | --- | --- | --- |
-| Site energy | FC03 offset 30306, quantity 46 | battery charge energy for the current day (offset 30306, U32) and in total (offset 30308, U64); battery discharge energy for the current day (offset 30312, U32) and in total (offset 30314, U64); grid export energy for the current day (offset 30330, U32) and in total (offset 30332, U64); grid import energy for the current day (offset 30336, U32) and in total (offset 30338, U64); PV energy for the current day (offset 30346, U32) and in total (offset 30348, U64); all in kWh, gain 100 | Hypothesis for the value form; whether the EMMA answers the group as listed is Unknown; its consumption and grid part, read at offset 30324 with quantity 18, answered (MM-09) |
-| Site power | FC03 offset 30354, quantity 12 | site PV power (offset 30354, U32), site consumption power (offset 30356, U32), grid exchange power (offset 30358, I32), battery power (offset 30360, I32), and the inverters' AC power (offset 30364, I32); all in kW, gain 1000 | Hypothesis for the value form; signs Unknown; answered with data at unit 0 (MM-09) |
-| State of charge | FC03 offset 30368, quantity 1 | battery state of charge, U16, %, gain 100 | Hypothesis; whether the EMMA answers is Unknown |
+| Group | Read at unit 0 | Fields | Use | Grade |
+| --- | --- | --- | --- | --- |
+| Site energy | FC03 offset 30306, quantity 46 | battery charge energy for the current day (offset 30306, U32) and in total (30308, U64); battery discharge energy for the current day (30312, U32) and in total (30314, U64); household consumption energy for the current day (30324, U32) and in total (30326, U64); grid export energy for the current day (30330, U32) and in total (30332, U64); grid import energy for the current day (30336, U32) and in total (30338, U64); PV energy for the current day (30346, U32) and in total (30348, U64); all in kWh, gain 100. Rated storage capacity (30322, U32, kWh, gain 1000) | total battery charge and discharge energy: site battery; consumption total: load energy consumed; export and import totals: meter energy exported and imported; PV total and day: PV generated energy and daily yield; the other fields stay native | Hypothesis for the value form; the answer to the group as listed was not observed, and its consumption and grid part, read at offset 30324 with quantity 18, answered (MM-09) |
+| Site power | FC03 offset 30354, quantity 12 | site PV power (30354, U32), site consumption power (30356, U32), grid exchange power (30358, I32), battery power (30360, I32), and the inverters' AC power (30364, I32); all in kW, gain 1000 | consumption: load active power; inverter AC power: PV system active power; grid exchange and battery power: published with the derived sign below; PV power stays native | Hypothesis for the value form; answered with data at unit 0 (MM-09) |
+| State of charge | FC03 offset 30368, quantity 1 | battery state of charge (30368, U16, %, gain 100) | site battery state of charge | Hypothesis; the answer was not observed |
 
-The site power group stops before offsets 30366 and 30367, which the editions
-leave undefined, so the state of charge is a separate read. The editions state
-no sign for the grid exchange power or for the battery power, so both signs
-are Unknown. No value is published with an assumed sign. A rated storage capacity
-pair at offset 30322 (U32, kWh, gain 1000) is a candidate presence word for the
-battery group (Hypothesis); it is not part of the planned reads.
+The site power group stops before offsets 30366 and 30367, so the state of
+charge is a separate read. The editions state no sign for the grid exchange power
+or for the battery power. The driver keeps each register's sign as not stated and
+[derives the direction](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_power_sign.go) from the energy
+counters of consecutive cycles: the grid export and import totals for offset
+30358, and the battery charge and discharge totals for offset 30360. When exactly
+one of the two counters advanced, the direction is taken from it; otherwise the
+direction is Unknown with its reason. No value is published with an assumed sign.
+The grid-side values are published where the operator binds the site to a grid
+connection.
 
 ### Facts on the EMMA path
 
 | Fact | Source | Grade |
 | --- | --- | --- |
-| Site PV power and PV energy | site power group, answered once (MM-09); site energy group, planned | Hypothesis (documentary) |
-| Grid exchange power, and grid export and import energy | site power group and the consumption and grid energy part of the site energy group, answered once (MM-09); sign of the power Unknown | Hypothesis (documentary) |
-| Battery state of charge, power, and charged and discharged energy | battery power in the site power group, answered once; the other fields in planned groups; sign of the power Unknown | Hypothesis (documentary) |
-| PV energy and string values per inverter | inverter groups, answered; not consumed as facts (ME-02, ME-04) | Hypothesis (no consulted edition for the family) |
-| PV power per inverter | power group, refused | Unknown |
-| Built-in sensor values, which the operator attributes to the backup box's meter | built-in sensor groups at unit 0, answered once (MM-09) | Hypothesis for the value form, withheld while no meter class contract exists; the meter identity is Hypothesis (MM-12), the sign Unknown (meter paths below) |
+| Site PV power and PV energy | site power and site energy groups | Hypothesis (documentary) |
+| Household consumption power and energy | offsets 30356 and 30326 | Hypothesis (documentary) |
+| Grid exchange power, and grid export and import energy | site power group and site energy group; the sign of the power is derived from the counters | Hypothesis (documentary) |
+| Battery state of charge, power, and charged and discharged energy | state of charge group, site power group, and site energy group; the sign of the power is derived from the counters | Hypothesis (documentary) |
+| PV energy and string values per inverter | the child's catalogue card plan; observed groups ME-02 and ME-04 | Hypothesis |
+| PV power per inverter | the card's power window from offset 32064; the quantity-32 read was refused (ME-03) | Hypothesis |
+| Built-in sensor values, which the operator attributes to the backup box's meter | [built-in sensor groups](#emma-unit-0-groups) at unit 0, read in every EMMA cycle | Hypothesis for the value form; the meter identity is Hypothesis (MM-12), the sign Unknown (meter paths below) |
 
 ## S-Dongle path
 
 ### Units
 
 The S-Dongle answers its own registers at unit 100. In the single-inverter
-observation, the child answered at unit 1. Production reads follow the
+observation, the child answered at unit 1. The driver reads unit 100 and every
+configured child unit
+([S-Dongle provider](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sdongle_readonly_provider.go)). A child
+whose catalogue decision selects an M1 series row is read with the M1 series
+profile; another child is withheld. Child
+reads follow the
 [configured child routing and qualification rules](gateway-readonly-v1.md#configured-s-dongle-child-routes).
 
 ### Inverter groups (M1 series)
@@ -326,37 +370,45 @@ Consumed fields of the M1 series groups at unit 1:
 | Fact | Read | Value form (SUN2000MC layout) | Grade |
 | --- | --- | --- | --- |
 | Input power | offset 32064, two words, from the power group | I32, kW, gain 1000 | Proven at the observed child (MD-02, MD-03); family-wide Hypothesis |
-| Active power | offset 32080, two words | I32, kW, gain 1000; positive while producing | Proven at the observed child; the negative range Unknown |
+| Active power | offset 32080, two words | I32, kW, gain 1000; positive while producing, and the driver publishes a positive value only | Proven at the observed child; the negative range Unknown |
 | Device status code | offset 32089, one word | U16 code; only the observed code is published, as grid-connected operation | Hypothesis for its meaning; every other code Unknown and withheld |
 | String voltage and current, string n | as on the SmartLogger path | I16, V, gain 10, and I16, A, gain 100 | Proven at the observed child (MD-03) |
 | Accumulated, current-hour, and current-day energy | offsets 32106, 32112, and 32114, two words each | U32, kWh, gain 100 | Hypothesis: the counters are ordered as expected (MD-03), but no energy change was compared with power over a measured interval |
 
 The reactive power, the grid voltages, currents, and frequency, and the
 efficiency and temperature words of the power group are not consumed. They are
-the anchors of the check above and are retained.
+the anchors of the check above and are retained. The energy group is read with
+quantity 14, as on the SmartLogger path, which adds the current-month and
+current-year counters at offsets 32116 and 32118. The child's battery groups
+come from its catalogue card, as [Battery groups](#battery-groups) states, and
+its meter groups as [S-Dongle child unit 1
+groups](#s-dongle-child-unit-1-groups) states
+([M1 series profile](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sun2000_monitoring.go)).
 
-### S-Dongle unit 100 plant groups (planned)
+### S-Dongle unit 100 plant groups
 
 The consulted S-Dongle editions give the dongle plant-level values, and they
-agree on every consumed field. None was read in any run, and they are not sent
-until an operator-approved observation records their answer.
+agree on every field below. The driver reads both groups at unit 100 in every
+S-Dongle cycle ([plant groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_plant_groups.go)). No run of
+this page read them, so each value form and sign is a document's.
 
-| Group | Read at unit 100 | Consumed fields in both editions | Grade |
+| Group | Read at unit 100 | Fields and use | Grade |
 | --- | --- | --- | --- |
-| Plant power | FC03 offset 37498, quantity 8 | plant DC input power (offset 37498, U32), plant consumption power (offset 37500, U32), grid exchange power (offset 37502, I32, positive when power is imported from the grid and negative when exported to it), and battery power (offset 37504, I32, positive when charging and negative when discharging); all in kW, gain 1000 | Hypothesis for the value form and signs; whether the dongle answers is Unknown |
-| Plant AC power | FC03 offset 37516, quantity 2 | plant AC power, I32, kW, gain 1000 | Hypothesis; whether the dongle answers is Unknown |
+| Plant power | FC03 offset 37498, quantity 8 | plant DC input power (offset 37498, U32), kept native under the driver's own name; plant consumption power (37500, U32), published as load active power; grid exchange power (37502, I32, positive when power is imported from the grid and negative when exported to it), published on the grid connection where one is configured; battery power (37504, I32, positive when charging and negative when discharging), kept native; all in kW, gain 1000 | Hypothesis for the value form and signs |
+| Plant AC power | FC03 offset 37516, quantity 2 | plant AC power, I32, kW, gain 1000, published as the PV system's active power | Hypothesis |
 
-The grid exchange sign of the dongle is the reverse of the meter sign on the EMMA
+The dongle supplies no plant energy total and no daily yield. The grid exchange
+sign of the dongle is the reverse of the meter sign on the EMMA
 and on the inverter-exposed meter group (DN-05). The two are never mixed.
 
 ### Facts on the S-Dongle path
 
 | Fact | Source | Grade |
 | --- | --- | --- |
-| PV input power, active power, strings, and PV energy | inverter groups at unit 1 (energy Hypothesis) | Proven at the observed child; family-wide Hypothesis |
-| Plant DC input, consumption, grid exchange, and battery power | plant groups at unit 100, planned | Hypothesis (documentary) |
-| Grid meter power and energy | inverter-side meter groups at unit 1, answered once (MM-16) | Hypothesis for the value form, a cross-family layout; the status and type words Unknown (meter paths below) |
-| Battery state of charge and power | no battery is described; zero words only (MD-05) | Unknown; the zero words are not published as a battery value |
+| PV input power, active power, strings, and PV energy | inverter groups at the child unit (energy Hypothesis) | Proven at the observed child; family-wide Hypothesis |
+| Plant DC input, consumption, grid exchange, battery, and AC power | plant groups at unit 100 | Hypothesis (documentary) |
+| Grid meter power and energy | inverter-side meter groups at the child unit; answered once at unit 1 (MM-16) | Hypothesis for the value form, a cross-family layout; the status and type words Unknown (meter paths below) |
+| Battery state of charge and power | [battery groups](#battery-groups) of the child's card; the observed site has no described battery (MD-05) | Hypothesis; a zero word follows the [battery rule](#battery-rule) |
 
 ## Version gate: the power group
 
@@ -373,23 +425,39 @@ ends inside a value, and it defines exception 3 only in general terms, as a
 malformed remainder of a request. That reading points at the extent and does
 not settle the cause (MG-03).
 
-The value-aligned power-group extent is offset 32064, quantity 33, on every series. A quantity-32 refusal stays a recorded level. The group consumes reactive power, line and phase voltages, phase currents, frequency, power factor, efficiency, internal temperature, insulation resistance, and the status code with the consulted edition's types and gains. The separate FC03 energy-group response at offset 32106 and quantity 10 supplies the DC-input counter at 32108-32109, U32, kWh, gain 100. It is distinct from the accumulated counter at 32106-32107. A valid energy-group response still yields the exact DC-input counter when the power group is refused or undecodable. A group the device answers with an exception, or answers normally but cannot be decoded, is recorded as a loss with its reason and the other groups continue.
+The driver's power reads are these:
+
+- the M1 series profile reads offset 32064 with quantity 32 and publishes the
+  input power, the positive active power, and no other word of the group;
+- the M3 series profile sends no power group and records the refusal;
+- a [catalogue card plan](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sun2000_catalog_profiles.go),
+  used by EMMA children and by MA-V200 children behind a SmartLogger, reads a
+  power window from offset 32064 of at least 33 words, which ends on a value
+  boundary and reaches no further than offset 32105. It decodes the card's power
+  fields and the status code with the card's types and gains.
+
+A quantity-32 refusal stays a recorded level. The DC-input counter at offsets
+32108-32109, U32, kWh, gain 100, is distinct from the accumulated counter at
+32106-32107. A catalogue card plan reads and decodes it where the card has it,
+including the MC and MA-C00 cards; the M1 and M3 series profiles read across it
+and do not decode it. A group the device answers with an exception, or answers
+normally but cannot be decoded, is recorded as a loss with its reason and the
+other groups continue.
 
 ## Refusals: the SmartLogger meter groups
 
 | ID | Statement | Grade |
 | --- | --- | --- |
 | MG-04 | At the two meter units behind the SmartLogger, the AC group (FC03 offset 32260, quantity 33) and the energy group (offset 32335, quantity 30) answered with data, and the meter-number group (offset 32293, quantity 6) and the configuration group (offset 33000, quantity 7) were refused with exception 3. The logger reports the software recorded in SL-04. | Proven |
-| MG-05 | The meter-number refusal may come from a documented condition. The source limits the meter-table ordinals 16 through 25, which include the meter-number row (offset 32293), to DL/T 645 meters (issue 49; issues 53 and 54 list the row without that note, and the V300R025C10 and V300R026C10 editions of Issue 02 list no meter-number row, DN-08). A route established as Modbus is outside that condition, and RS-485 alone does not identify the protocol (gateway reference). The meters are taken to be of a Modbus RTU family, and the protocol of their route was not established. The AC group answered across two other rows of the same ordinal range (offsets 32289 through 32292), so the condition does not by itself refuse a read. Exception 3 does not establish why a request was refused. | Hypothesis, until an operator-approved observation confirms it |
+| MG-05 | The meter-number refusal may come from a documented condition. The source limits the meter-table ordinals 16 through 25, which include the meter-number row (offset 32293), to DL/T 645 meters (issue 49; issues 53 and 54 list the row without that note, and the V300R025C10 and V300R026C10 editions of Issue 02 list no meter-number row, DN-08). A route established as Modbus is outside that condition, and RS-485 alone does not identify the protocol (gateway reference). The meters are taken to be of a Modbus RTU family, and the protocol of their route was not established. The AC group answered across two other rows of the same ordinal range (offsets 32289 through 32292), so the condition does not by itself refuse a read. Exception 3 does not establish why a request was refused. | Hypothesis, until an observation confirms it |
 | MG-06 | What causes the refusal of the configuration group. The group, offsets 33000 through 33006, is defined in issues 49, 53, and 54 and in the V300R025C10 and V300R026C10 editions of Issue 02, and its rows include the voltage and current transformation ratios (offsets 33002 and 33004, FLOAT). No comparable condition is printed for it in the inspected editions (gateway reference), and exception 3 does not establish why a request was refused. | Unknown |
 | MG-07 | The logger answers two groups that issues 52 and 01 do not define. An edition's silence on a group therefore does not predict a refusal. | Proven (answered) |
 
 A refusal recorded at a build carries forward to the builds that follow it,
 graded Hypothesis, until an observation records an answer. It is never read as
-limited to the observed build. Until an operator-approved observation reads the
-meter-number and configuration groups with a different result, they are not sent
-to a meter unit of a logger at the observed build or at the builds that follow
-it, and the transformer ratios and the meter number stay Unknown.
+limited to the observed build. The driver records the meter-number and
+configuration groups as refused and sends them to no meter unit on any build,
+and the transformer ratios and the meter number stay Unknown.
 
 ## Battery rule
 
@@ -399,10 +467,20 @@ it, and the transformer ratios and the meter number stay Unknown.
 | MB-02 | Battery registers answer zero, not an exception, at an inverter without a battery. | Hypothesis |
 | MB-03 | Which word, if any, states battery presence for the MAP0 or M1 series. No consulted document defines one for these families; on the EMMA path the rated storage capacity at unit 0 is the candidate. | Unknown |
 
-The rule that follows is contract, not evidence. An absent battery group is
-Unknown, never zero. A zero word at a battery offset is never published as a
-state of charge, power, or energy of zero, and presence is never decided from
-the absence of an exception. Battery acquisition follows the [optional-group rules](inverter-battery-readonly-v1.md#optional-groups)
+The rule that follows is what the driver does
+([battery groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_battery_groups.go),
+[optional-state reducer](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/docs/luna-optional-state-reducer.md)), and this
+page states it once.
+
+**Zero rule.** A zero word at a battery offset is a value when the running state
+of its storage unit, read in the same cycle, is not 0; the running state is the
+word at offset 37000 for storage unit 1 and at offset 37741 for storage unit 2.
+A word of the storage system needs one of the two units in that state, and a
+pack word also needs a word of its pack that is not zero. Otherwise, as on an
+inverter without a battery, a zero is no value: the field is Unknown, never
+zero. A card whose plan reads no running-state word has no zero value.
+
+Presence is never decided from the absence of an exception. Battery acquisition follows the [optional-group rules](inverter-battery-readonly-v1.md#optional-groups)
 and the [battery presence rules](luna2000-optional-group-v1.md).
 
 ## Meter paths
@@ -422,9 +500,17 @@ a meter group was decoded against an independent check: the private record holds
 word counts only, and no reference reading of any meter, such as its display or a
 second meter, was taken. The operator's description of a meter is configuration
 under the [power-meter contract](gateway-power-meter-v1.md). It identifies no
-meter, and every meter stays `INSUFFICIENT_EVIDENCE` until an identity read under
-a meter class contract exists. The EMMA built-in sensor groups remain outside
-the production cycle.
+meter make or model, and no word of a meter group does.
+
+The driver reads the meter groups of all three paths, the EMMA built-in sensor
+groups among them ([meter groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_meter.go)). The
+[meter publisher](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/meter/huawei.go) publishes a meter for each meter
+unit that has a decoded value, without an electrical role: the phase voltages and
+currents, and the power factor and powers with the sign their path states. Active
+and reactive power take a grid direction only where the operator binds the meter
+to a grid connection. The S-Dongle energies carry their export and import
+direction; the total, negative, and positive counters of the other two paths
+state no direction and stay native.
 
 | Path | Meter, per the operator | Exposure observed | Answered with data | Refused | Grade |
 | --- | --- | --- | --- | --- | --- |
@@ -439,7 +525,9 @@ listed and allowlisted `PowerMeter` units after the gateway guard and gateway gr
 At each meter, the provider reads FC03 at 32260 (33 words), followed by 32335 (30 words).
 The provider omits 32293 (6 words) and 33000 (7 words). The
 [power-meter contract](gateway-power-meter-v1.md#exposure-routed-gateway-level-or-inverter-side)
-defines the child outcome.
+defines the child outcome. A positive power is read as power fed to the grid for
+a logger of the V300R024C10, V300R025C10, or V300R026C10 builds; on another
+build the sign is not stated.
 
 The reads went to units 11 and 19, the routed units that key 5 gives for the two
 `PowerMeter` entries of the listing (PM-01). The run read the listing again
@@ -457,7 +545,7 @@ reads before and after the meter reads returned the value of the earlier passes
 | ID | Statement | Grade |
 | --- | --- | --- |
 | MM-01 | The AC group and the energy group answered with data at both meter units on the first attempt. Non-zero words: 18 of 33 at each unit in the AC group, and 17 and 16 of 30 in the energy group. | Proven (answered); value form Hypothesis |
-| MM-02 | The meter-number group and the configuration group were refused with exception 3 at both units on the first attempt. The units stay listed and answering, so the refusal is not an absent device (rule 5), and the two groups are not sent again to these units until a revision of this page (MG-05, MG-06). | Proven |
+| MM-02 | The meter-number group and the configuration group were refused with exception 3 at both units on the first attempt. The units stay listed and answering, so the refusal is not an absent device (rule 5), and the driver does not send the two groups (MG-05, MG-06). | Proven |
 | MM-03 | The two units answered different words in both answered groups. The reads were sequential on a changing meter, so the difference may come from time rather than from two distinct devices, and that neither unit is an alias of the other is not established. | Differences observed; non-aliasing Hypothesis |
 | MM-04 | The meters answer at their own routed units, as the listing gives them. Whether the logger also serves them at its unit 0 was not read. | Proven (routed units); unit 0 Unknown |
 | MM-05 | The type, gain, unit, and sign of the answered words, as the consumed-fields table below gives them from the editions that define them. | Hypothesis |
@@ -467,9 +555,11 @@ reads before and after the meter reads returned the value of the earlier passes
 
 ### EMMA unit 0 groups
 
-Seven reads went to the EMMA's own unit 0. The backup-box entry at unit 2 was
-never read, and the EMMA's listing names no meter (PM-10 of the power-meter
-contract).
+The driver makes the five built-in sensor reads in every EMMA cycle, with the
+[site groups](#emma-unit-0-site-groups). The sign of the built-in sensor's powers
+is not stated. In the meter run, seven reads went to the EMMA's own unit 0. The
+backup-box entry at unit 2 was never read, and the EMMA's listing names no meter
+(PM-10 of the power-meter contract).
 
 | Group | Read at unit 0 | What the consulted editions define there |
 | --- | --- | --- |
@@ -495,8 +585,9 @@ At each qualified S-Dongle inverter child, the provider reads the
 inverter-side FC03 meter windows at 37100 (1 word), 37101 (24 words), 37125 (1 word), and 37126 (13 words).
 They are optional groups alongside the battery windows on that inverter's
 catalogue card and follow the same [optional-group rules](inverter-battery-readonly-v1.md#optional-groups).
+The provider reads a positive power word as power fed to the grid.
 
-Four reads went to the child, unit 1, after the child's model read, which was the
+In the meter run, four reads went to the child, unit 1, after the child's model read, which was the
 first request of the connection.
 
 | Group | Read at unit 1 | What the SUN2000MC edition defines there |
@@ -511,7 +602,7 @@ first request of the connection.
 | MM-16 | All four reads answered with data at unit 1. Non-zero words: 1 of 1, 15 of 24, 1 of 1, and 8 of 13. The four groups tile offsets 37100 through 37138 with no gap and no overlap. | Proven (answered); value form Hypothesis |
 | MM-17 | The child's model read, the first request of the connection, went unanswered once and its repeat was answered, as on the pacing contract's PD-01. The four meter reads each answered on the first attempt. | Proven |
 | MM-18 | The meter status word and the meter type word are non-zero. The edition gives both as enumerations and lists no value for either (DN-10), so what the two words say is not decoded, and no word identifies a make or a model. | Unknown |
-| MM-19 | The meter groups are served by the child inverter at unit 1, not as a listing entry: the child's listing names only itself (SD-23, SD-27). The dongle's plant grid power at unit 100 is a planned read and was not read, so whether it comes from the same meter is Unknown. | Proven (answered at unit 1); unit 100 Unknown |
+| MM-19 | The meter groups are served by the child inverter at unit 1, not as a listing entry: the child's listing names only itself (SD-23, SD-27). The dongle's plant grid power at unit 100 was not read in this run, so whether it comes from the same meter is Unknown. | Proven (answered at unit 1); unit 100 Unknown |
 | MM-20 | The meter on the inverter's RS-485 bus is a CHINT DTSU666-family meter, per the operator. The answers fit an attached meter, and no word establishes it. | Unknown; the declaration is configuration |
 | MM-21 | The SUN2000MC edition lists only M3 series models (DN-01), so its meter groups apply to the M1 series child as a cross-family hypothesis. Whether the whole area answers as one read, such as the 38 words refused at the M3 series units (MS-06) or the 39 words to the check word, was not tried. | Hypothesis (layout); Unknown (single read) |
 | MM-22 | The edition states that a positive active power word is power fed to the grid and a negative one is power obtained from it, and it describes the two energy counters as energy fed to the grid and energy absorbed from it. No reading was correlated with a flow. | Hypothesis (documentary, cross-family) |
@@ -538,7 +629,8 @@ and the type word at offset 37125 are retained and not consumed (MM-18).
 
 On the EMMA path the site groups add these consumed fields, all Hypothesis for
 the value form: the grid exchange power at offset 30358 (I32, kW, gain 1000, sign
-Unknown), and, from the grid and consumption energy group, the consumption energy
+derived as on the [EMMA path](#emma-unit-0-site-groups)), and, from the site
+energy group, the consumption energy
 for the current day (offset 30324, U32) and in total (offset 30326, U64), the grid
 feed-in energy for the current day (offset 30330, U32) and in total (offset 30332,
 U64), and the energy supplied from the grid for the current day (offset 30336,
@@ -550,9 +642,28 @@ are never mixed (DN-05).
 
 ## Battery groups
 
-The storage-unit group is offsets 37000 through 37068. The system group is offsets 37741 through 37786. Packs 1 to 3 are the per-pack rows of up to three packs under each storage unit. A pack's identity anchor is its native position under the configured battery, so pack 1, pack 2, and pack 3 stay the same start after start. The groups are read for every family whose consulted edition defines them. For a family no consulted edition covers, including MAP0, the words stay native and named. A zero word on an inverter without a battery is not a value. Observation grades in the runs above stay a level and condition nothing.
+The driver reads the battery groups of the catalogue card selected for an
+inverter child, on all three paths, at that child's unit
+([battery groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_battery_groups.go),
+[storage mapping](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/storage/huawei.go)). The storage-unit group is offsets 37000 through 37069. The system group is offsets 37741 through 37787. Packs 1 to 3 are the per-pack rows of up to three packs under each storage unit. A pack's identity anchor is its native position under the configured battery, so pack 1, pack 2, and pack 3 stay the same start after start. The driver reads the inverter rows of the card that are read-only and numeric, in contiguous FC03 reads of at most 125 words. It reads no text row, identity text among them. The [battery rule](#battery-rule) states when a zero word is a value. Observation grades in the runs above stay a level and condition nothing.
 
-Catalog files `registers-l-v200.json`, `registers-lb-c00.json`, `registers-lb-c10.json`, `registers-lc.json`, and `registers-ma-c00.json` define the rows below in common. The SUN2000MC edition consulted for the M3 series defines the battery state word at offset 37000 and does not define this full group. `registers-mc.json` likewise defines offset 37000 and does not define 37741 through 37786. `registers-ma-v200.json` uses standby where the common cards use idle for state code 1, states no gain at offset 37014, and does not define the pack rows. Those differences stay named. A word in either span that this table does not name stays opaque and named. A sign the cards do not state is not assumed.
+Catalog files `registers-l-v200.json`, `registers-lb-c00.json`, `registers-lb-c10.json`, `registers-lc.json`, and `registers-ma-c00.json` define the rows below in common, and `registers-ma-v200.json`, the card of the MAP0 series, is read with the same offsets and counts. That card uses standby where the common cards use idle for state code 1 and states no gain at offset 37014, so that word is read and kept native. The SUN2000MC edition consulted for the M3 series defines the battery state word at offset 37000 and does not define this full group; `registers-mc.json` and `registers-ma-c20.json` keep that word native and decode no battery field from it. Their card plans still read it, as FC03 offset 37000, quantity 1: the driver sends this read for an EMMA child with either card, and the word stays native. It sends no battery read for either card behind a SmartLogger or an S-Dongle. The COMMERCIAL, HA, HB, HD, MB02, and SUN-C81 cards give no battery read. A word in either span that the table below does not name stays opaque and named. A sign the cards do not state is not assumed.
+
+For the six common cards and MA-V200 the reads are these. For pack `n` of
+storage unit `u`, `o` is the pack block origin `38200 + 126*(u-1) + 42*(n-1)`.
+
+| Group | Reads (offset, count) | Use |
+| --- | --- | --- |
+| Storage unit 1 | (37000, 5), (37006, 5), (37014, 5), (37021, 2), (37025, 1), (37066, 4) | running state, voltage, state of charge, current, temperature, power, and the charge and discharge energy totals are published; the other words stay native |
+| Storage system | (37046, 4), (37758, 3), (37762, 5), (37780, 8) | maximum charge and discharge power and rated capacity are published on the system pack; the other words stay native |
+| Storage unit 2 | (37741, 1), (37743, 2), (37746, 11) | running state, power, voltage, current, temperature, and the charge and discharge energy totals are published; the daily energies stay native |
+| Packs, each `u` and `n` | (o+28, 2), (o+33, 4), (o+38, 4) | state of charge, voltage, current, and the charge and discharge energy totals are published; running state and power stay native |
+| Pack temperatures | (38452, 2), (38454, 2), (38456, 2), (38458, 2), (38460, 2), (38462, 2), one read per pack | stay native |
+| Calibration status | (37920, 6) | stays native |
+
+The L-LEGACY card reads (37001, 2), (37004, 1), and (37015, 4): storage unit 1
+power, state of charge, and daily energies. The SUN-V300 card reads (37000, 3)
+and (37015, 4): running state, power, and daily energies.
 
 The [inverter catalogue sign records](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/337815576b5bf5c844632732e33b54fbd605c747/profiles/vendors/huawei/catalog/dictionaries.json)
 state that positive watts mean charging and negative watts mean discharging
@@ -605,8 +716,8 @@ An unknown sample keeps its raw word when available. If an answered group
 matches the field, the native field carries that group's observation cycle and
 `retained` flag even while its availability remains unknown. A retained
 sample keeps its native evidence, original observation cycle, and age. A
-zero placeholder still means no established value under the battery rule
-above. Both unknown and retained samples publish no current semantic fact.
+zero that is no value under the [battery rule](#battery-rule) stays
+unestablished. Both unknown and retained samples publish no current semantic fact.
 Sleep and standby share a semantic symbol, so the native label remains
 necessary to distinguish them.
 
@@ -642,7 +753,7 @@ of this mapping remains open.
 | 37048 | 2 | U32, gain 1 | W | maximum discharge power of the storage system |
 | 37052 | 10 | text | none | storage unit 1 identity text; not published |
 | 37066 | 2 | U32, gain 100 | kWh | storage unit 1 charge energy total |
-| 37068 | 2 | U32, gain 100 | kWh | storage unit 1 discharge energy total; the low word is the next offset |
+| 37068 | 2 | U32, gain 100 | kWh | storage unit 1 discharge energy total; the value ends at offset 37069 |
 | 37741 | 1 | U16, gain 1 | none | storage unit 2 running state |
 | 37743 | 2 | I32, gain 1 | W | storage unit 2 power with an edition-specific sign record |
 | 37746 | 2 | U32, gain 100 | kWh | storage unit 2 charge energy today |
@@ -661,7 +772,7 @@ of this mapping remains open.
 | 37780 | 2 | U32, gain 100 | kWh | storage system charge energy total |
 | 37782 | 2 | U32, gain 100 | kWh | storage system discharge energy total |
 | 37784 | 2 | U32, gain 100 | kWh | storage system charge energy today |
-| 37786 | 2 | U32, gain 100 | kWh | storage system discharge energy today; the low word is the next offset |
+| 37786 | 2 | U32, gain 100 | kWh | storage system discharge energy today; the value ends at offset 37787 |
 
 For storage unit `u` of 1 or 2 and pack `n` of 1, 2, or 3, the pack block origin is `38200 + 126*(u-1) + 42*(n-1)`. Identity text occupies the first 10 words and is not published. Software text occupies the next 15 words. The measured words, counted from the running-state word at origin plus 28, are:
 
@@ -684,7 +795,7 @@ These notes are findings that no consulted document states in one place.
 | ID | Note | Basis |
 | --- | --- | --- |
 | DN-01 | The SUN2000MC edition binds only the M3 series on this page. The MAP0 and M1 series carry model-identifier words that its supported-model table does not list, and none of the consulted gateway editions defines inverter registers itself: each refers to a separate SUN2000 interface definition. | MS-01, the model-identifier words of the EMMA and S-Dongle children, and the gateway editions' inverter sections |
-| DN-02 | The two SmartLogger editions agree on every planned plant field. The V300R025C10 edition adds a minimum interval between query commands, which the V300R024C10SPC191 edition does not state (see the pacing contract). | both SmartLogger editions |
+| DN-02 | The two SmartLogger editions agree on every plant field that the driver reads. The V300R025C10 edition adds a minimum interval between query commands, which the V300R024C10SPC191 edition does not state (see the pacing contract). | both SmartLogger editions |
 | DN-03 | Neither of the two SmartLogger editions above carries a power-meter register table, although their change history records the addition of power-meter registers. Issue 37 of the logger document carries such a table at the meter's own unit, and the meter reads are named from it and from the other issues that define the same groups (DN-08). The observed logger serves the AC and energy groups and refuses the other two (MG-04). | the change history of the two editions, and Issue 37 |
 | DN-04 | Energy gains differ by source: gain 100 for the inverter counters of the SUN2000MC edition and for the EMMA site energy, and gain 10 for the logger's plant energy. The meter energy counters carry gain 100 in all three sources. A consumer never applies one source's gain to another source's words. | the three documents |
 | DN-05 | Grid signs differ by source: the S-Dongle plant grid exchange power is positive when power is imported from the grid, while the EMMA's external-meter note, the meter note of SmartLogger issues 49, 53, and 54 and of the V300R025C10 and V300R026C10 editions of Issue 02, and the SUN2000MC inverter-exposed meter group use positive for power exported to the grid. The EMMA site grid exchange and battery powers, the EMMA built-in sensor powers, the logger plant AC power, and the inverter active power carry no stated sign. | the S-Dongle, SmartHEMS, SmartLogger, and SUN2000MC documents |
@@ -716,7 +827,7 @@ These notes are findings that no consulted document states in one place.
 | SDongle V200R022CC10 MODBUS Interface Definitions | Issue 02 | 2023-04-20 | the S-Dongle plant groups and their signs, and DN-06 |
 | LUNA2000B V200R024C00SPC410 Modbus Port Definitions | Issue 01 | 2026-01-24 | DN-07 only |
 | LUNA2000C ESS Modbus Port Definitions | Issue 01 | 2023-06-13 | DN-07 only |
-| Huawei inverter catalog storage rows | the five catalog files named in Battery groups | the editions those files cite on the grid-code page | storage-unit group 37000 through 37068, system group 37741 through 37786, and packs 1 to 3 |
+| Huawei inverter catalog storage rows | the five catalog files named in Battery groups | the editions those files cite on the grid-code page | storage-unit group 37000 through 37069, system group 37741 through 37787, and packs 1 to 3 |
 | Huawei gateway Modbus reference | reference baseline 2026-10-26.1 | 2026-10-26 | MG-05: that a route established as Modbus lies outside the DL/T 645 condition and that RS-485 alone does not identify a meter's protocol; MG-06: that the inspected editions print no comparable condition for the configuration group; locating the meter rows of the five SmartLogger issues above |
 
 The observations that grade these facts are the runs described in the scope
@@ -747,12 +858,13 @@ of the reference's engineer-review or operational-authorization clauses.
 
 1. What causes the refusal of the power group on the M3 and MAP0 series (MG-03),
    and does a value-aligned extent answer there?
-2. Which document covers the MAP0 and M1 series inverter groups and their
-   battery group (DN-01, ME-06)? Until one is consulted, those layouts
-   stay a cross-family hypothesis, even where a reading agreed with them.
-3. Do the planned logger and S-Dongle plant groups, and the EMMA site energy
-   group as listed and its state of charge, answer on the observed gateways, and
-   do their values agree with the inverter groups?
+2. Do the catalogue card rows of the MAP0 and M1 series agree with a
+   time-aligned reference reading of their inverter and battery groups (DN-01,
+   ME-06)? Until then those layouts stay Hypothesis, even where a reading agreed
+   with them.
+3. Do the logger and S-Dongle plant groups, and the EMMA site energy group as
+   listed and its state of charge, answer on the observed gateways, and do their
+   values agree with the inverter groups?
 4. What do the EMMA site grid exchange and battery powers use as sign (DN-05)?
 5. Do the built-in sensor groups at the EMMA's unit 0 carry the backup box's own
    meter, as the operator states and the editions' note suggests (MM-12), and
@@ -780,6 +892,6 @@ of the reference's engineer-review or operational-authorization clauses.
 12. Does the whole inverter-side meter area answer as one read at the S-Dongle
     child, and do the four smaller groups answer at the M3 series units
     (MM-21)?
-13. Which reads are still missing: the EMMA's backup box at unit 2, the PLC at
+13. Which reads has no run observed: the EMMA's backup box at unit 2, the PLC at
     unit 9, the S-Dongle's plant grid power at unit 100, and the meter values at
     the SmartLogger's unit 0 (MM-04, MM-19)?

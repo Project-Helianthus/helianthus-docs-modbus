@@ -5,20 +5,18 @@
 This page describes the Huawei SUN2000 inverter catalogue: a consulted-source
 dataset that the registry holds as generated data (helianthus-modbusreg issue
 359, pull request 360). It states what the dataset is and is not, how this page
-cites it, which decisions govern it, that it is inert until a registry change
-consumes it, and how an entry is graded once it is consumed. It restates no
+cites it, which decisions govern it, which parts of the driver consume it, and
+how a consumed entry is graded. It restates no
 register offset, scale, unit, model row, floor, or dictionary entry and
 reproduces no table of the dataset: the dataset is the place for them. The
 historical V1 name implies no stability before Helianthus 1.0.
 
-This page creates no admission and changes no disposition. Profile selection
-for the SUN2000 and LUNA2000 classes stays `NO_ADMISSIBLE_PROFILE` under the
-[inverter and battery disposition](inverter-battery-readonly-v1.md), the groups,
-value forms, and grades of the
-[monitoring contract](monitoring-readonly-v1.md) are unchanged, and
-`catalog_registered=false`, `automatic_runtime_admission=false`,
-`live_qualified=false`, `support_claim=false`, and `write_authority=false` are
-unchanged.
+This page changes no disposition and grants no write. Profile selection for the
+SUN2000 and LUNA2000 classes is declared from the consulted documents under the
+[inverter and battery disposition](inverter-battery-readonly-v1.md), and the
+reads that the driver takes from the dataset are on the
+[monitoring contract](monitoring-readonly-v1.md). `support_claim=false` and
+`write_authority=false` are unchanged.
 
 The grades are those of the monitoring contract: Proven needs a live reading
 that agreed with an independent check, Hypothesis is a fact that a document
@@ -173,29 +171,26 @@ of the licensing page records. No digest appears in public text.
 | Official vendor documentation may be consulted and cited, never copied | the [applicability and licensing page](../applicability-and-licensing.md) | the dataset copies no vendor text, table, label, or link, and vendor attribution stays with the information derived from the documents |
 | A row grants no decoding beyond its class | helianthus-modbusreg issue 359 | `raw-only` and `conflict` rows never decode, and control rows carry no decode definition |
 
-## Inert until consumed
+## Consumption
 
-1. **Nothing reads the dataset.** No selection path, decoding path, detection,
-   read plan, or provider reads it. It registers no profile, selects nothing,
-   admits nothing, and grants no write. The two hand-written SUN2000 monitoring
-   profiles and every disposition are unchanged by it, and no fact of the
-   monitoring contract moves because the dataset exists.
-2. **Consumers are registry follow-ups.** A registry change reads the dataset
-   only through one of two follow-ups: the selection change, which is to select
-   a SUN2000 profile from the catalogue by a routed model token or its recorded
-   wire alias, a model identifier, and a software floor
-   (helianthus-modbusreg issue 362), and the monitoring profiles built on the
-   catalogue, a follow-up to be filed after the qualification captures. The
-   public page text that those changes need follows with them, and this page
-   then names the issue number of the monitoring profiles.
-3. **A consumer makes only what it reads live.** A follow-up that consumes part
-   of the dataset leaves the rest inert. Every default-denied state stays
-   until that follow-up meets its own admission, observation, and
-   negative-overlap requirements.
-4. **The gateway catalogue is a sibling, not a consumer.** helianthus-modbusreg
+1. **Selection.** The driver selects a catalogue row for a routed inverter child
+   by its model token or recorded wire alias, its model identifier, and its
+   software floor
+   ([catalogue selection](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sun2000_catalog_selection.go)).
+2. **Monitoring plans.** The driver builds a monitoring plan from each card
+   ([catalogue profiles](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sun2000_catalog_profiles.go)). EMMA
+   children are read with the plan of their selected card, and SmartLogger
+   children on the MA-V200 card are read with that plan.
+3. **Battery groups.** The driver reads the battery groups of the selected card
+   on all three paths
+   ([battery groups](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_battery_groups.go)), as the
+   [monitoring contract](monitoring-readonly-v1.md#battery-groups) states them.
+4. **A consumer makes only what it reads live.** A consumer of part of the
+   dataset leaves the rest inert, and a write needs its own contract.
+5. **The gateway catalogue is a sibling, not a consumer.** helianthus-modbusreg
    issue 361 extends the same generator to the SmartLogger, S-Dongle, and EMMA
-   editions. It is data only too and creates no consumer.
-5. **Presence is not support.** A model row in the dataset is not detection,
+   editions.
+6. **Presence is not support.** A model row in the dataset is not detection,
    admission, or a support claim for that model.
 
 ## Grading once consumed
@@ -264,12 +259,8 @@ of the reference's engineer-review or operational-authorization clauses.
 
 ## Open questions
 
-1. Which issue number does the follow-up for the monitoring profiles built on
-   the catalogue take? It is to be filed after the qualification captures, and
-   this page names it when it exists. The selection change is
-   helianthus-modbusreg issue 362.
-2. Does a recorded wire form of a model token hold at other builds and behind
+1. Does a recorded wire form of a model token hold at other builds and behind
    other gateways than the ones where it was reported? The alias scope bounds
    the claim, and nothing wider is known.
-3. Which quarantines does an observation of the owned families resolve, and
+2. Which quarantines does an observation of the owned families resolve, and
    which stay open? None is resolved by the dataset.
