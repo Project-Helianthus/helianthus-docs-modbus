@@ -599,6 +599,9 @@ class VendorContractRules(unittest.TestCase):
             '| Packs, each `u` and `n` | (o+28, 2), (o+33, 4), (o+38, 4) |',
             '(38452, 2), (38454, 2), (38456, 2), (38458, 2), (38460, 2), (38462, 2)',
             '| Calibration status | (37920, 6) |',
+            'Their card plans still read it, as FC03 offset 37000, quantity 1: '
+            'the driver sends this read for an EMMA child with either card, and the word stays native.',
+            'It sends no battery read for either card behind a SmartLogger or an S-Dongle.',
             '| 37000 | 1 | U16, gain 1 |',
             '| 37741 | 1 | U16, gain 1 |',
             '| 37786 | 2 | U32, gain 100 |',
@@ -606,6 +609,7 @@ class VendorContractRules(unittest.TestCase):
         )
         for phrase in required:
             self.assertIn(phrase, text)
+        self.assertNotIn('keep that word native and give no battery read', text)
         start = text.index('## Battery groups\n')
         end = text.index('## Derived notes\n')
         self.assertLess(start, end)
