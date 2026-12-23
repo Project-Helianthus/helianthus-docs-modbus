@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The managed Modbus factory page states the 30 s default read cycle of the
+  Growatt battery, Growatt Protocol II and SunSpec RTU families, the binding of
+  the older Wall Connector by labels, several SunSpec inverter units with the
+  automatic choice of the 700 and 800 series, and `sunspec_rtu` and meter units
+  as available, as ModbusReg #779, #781 and #780 define them. It and the
+  multi-endpoint page state that the gateway's endpoints document takes only
+  unit 1 for `sunspec`.
 - The managed Modbus factory page states what a Modbus TCP endpoint publishes
   without a block, including Huawei and SunSpec battery and meter values and
   EMMA PV values, the slots and default freshness policies it uses, and the
