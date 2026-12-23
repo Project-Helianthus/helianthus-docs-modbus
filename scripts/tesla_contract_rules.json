@@ -405,6 +405,30 @@
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": null,
+      "kind": "heading",
+      "value": "## Version rule",
+      "reason": "The page has one version rule."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": null,
+      "kind": "heading",
+      "value": "## Current and lifetime",
+      "reason": "Section that owns the lifetime and the check of the station."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": null,
+      "kind": "heading",
+      "value": "## Stored maximum current write",
+      "reason": "Section that owns the write of the stored maximum current."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": null,
       "kind": "forbidden",
       "value": "([0-9]{1,3}\\.){3}[0-9]{1,3}|(?:[^\\W_]|[.-])+:[0-9]{1,5}|(^|[^0-9A-Fa-f])[0-9A-Fa-f]{40}([^0-9A-Fa-f]|$)|(^|[^0-9A-Fa-f])[0-9A-Fa-f]{64}([^0-9A-Fa-f]|$)",
       "reason": "The operation contract publishes no network coordinates and no 40- or 64-digit fingerprints."
@@ -420,17 +444,17 @@
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
-      "section": "## Scope and evidence status",
+      "section": "## Version rule",
       "kind": "statement",
-      "value": "The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state.",
-      "reason": "Require the build-specific setter and readback admission."
+      "value": "The driver admits the current-limit operation on `24.44.3` and every later version, and refuses an earlier or unidentified version. A version uses the layout of the highest documented version, `24.44.3`, `26.34.0` or `26.42.0`, that is not above it. With the layouts of `26.34.0` and `26.42.0` the t25 request has a same-tag reply. With the layout of `24.44.3` the driver requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state.",
+      "reason": "One version floor, the layout of a newer version, and readback as the only applied-state confirmation."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
-      "section": "## Scope and evidence status",
+      "section": "## Version rule",
       "kind": "statement",
-      "value": "The t26 schema defines a message body. The specifications leave the RS-485 terminal, time and value semantics on `24.44.3` unknown. The two qualification members select the driver contract for that build. A known HSC version, `compatible_candidate`, successful parsing, or a read-only capability does not qualify a current-limit operation. An unknown terminal or field interpretation refuses dispatch.",
+      "value": "The t26 schema defines a message body. The specifications leave the RS-485 terminal, time and value semantics on `24.44.3` unknown. The two qualification members select the driver contract for that layout. A known HSC version, `compatible_candidate`, successful parsing, or a read-only capability does not qualify a current-limit operation. An unknown terminal or field interpretation refuses dispatch.",
       "reason": "Keep unknown wire semantics and refuse an unqualified operation."
     },
     {
@@ -438,8 +462,8 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Scope and evidence status",
       "kind": "statement",
-      "value": "This contract defines driver admission, native records and outcomes for the Tesla Wall Connector Gen 3 FC100 current-limit path for the provisional setter of `evse.limit.allocated_current`. The persistent settings write (t7 to t8) is not a setter.",
-      "reason": "Keep the setter provisional and the persistent write outside it."
+      "value": "This contract defines driver admission, native records and outcomes for the Tesla Wall Connector Gen 3 FC100 current-limit path for the provisional setter of `evse.limit.allocated_current` and for the write of the stored maximum current. The persistent settings write (t7 to t8) is that write; it is not a setter of `evse.limit.allocated_current`.",
+      "reason": "Scope of the two writes; the persistent write is not a setter of the allocated current."
     },
     {
       "contract": "current_limit_operation",
@@ -510,16 +534,16 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Admission preconditions",
       "kind": "statement",
-      "value": "Allocated current of at least 6 A sends t25 with that current, a timeout of 900 seconds, and inhibit false.",
-      "reason": "The 6 A floor is the provisional send."
+      "value": "Allocated current of at least 6 A sends t25 with that current, the timeout of the [lifetime rule](#current-and-lifetime), and inhibit false.",
+      "reason": "A set carries the timeout of the lifetime rule."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Admission preconditions",
       "kind": "statement",
-      "value": "Allocated current 0 A pauses: t25 carries current 6 A, a timeout of 900 seconds, and inhibit true.",
-      "reason": "Zero allocated current pauses with inhibit."
+      "value": "Allocated current 0 A pauses: t25 carries current 6 A, the timeout of the same rule, and inhibit true.",
+      "reason": "0 A is a pause encoded as 6 A with inhibit."
     },
     {
       "contract": "current_limit_operation",
@@ -534,16 +558,8 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Admission preconditions",
       "kind": "statement",
-      "value": "The encoded current, including 6 A for a pause, must fit a usable bound. Non-integer requests are refused before any read or mutation. On `24.44.3` the bound is the configured-current value of the latest current t28 in the same lifecycle generation.",
-      "reason": "Keep the encoded pause current and the qualified baseline bound."
-    },
-    {
-      "contract": "current_limit_operation",
-      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
-      "section": "## Admission preconditions",
-      "kind": "statement",
-      "value": "With no t28 yet in that generation, the owner reads t27 to t28 first. On `26.34.0` and `26.42.0` the native setter reads the maximum installation current with t5 to t6 before t25 (TEDAPI §6.4.3). An absent or unusable bound prevents t25.",
-      "reason": "Require the build-specific prerequisite bound before the mutation."
+      "value": "Non-integer requests are refused before any read or mutation. No bound is read before a set; the station decides about the value.",
+      "reason": "Whole amperes, and no bound is read before a set."
     },
     {
       "contract": "current_limit_operation",
@@ -564,10 +580,10 @@
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
-      "section": "## Admission preconditions",
+      "section": "## Current and lifetime",
       "kind": "statement",
-      "value": "The owning registry must require qualified inputs for those gaps; it must not fill them from names or successful decoding.",
-      "reason": "Gaps are never filled by inference."
+      "value": "Whole-ampere admission and the minimum nonzero set of 6 A are driver requirements, not general firmware limits. They follow IEC 61851-1 Annex A, where 6 A is the lowest charging current a charger can signal. Wire integer capacity is not a safe device maximum. This contract defines no universal maximum amperage or settling delay. The driver fills neither from names or successful decoding.",
+      "reason": "The driver requirements follow IEC 61851-1 Annex A; no universal maximum is defined."
     },
     {
       "contract": "current_limit_operation",
@@ -694,8 +710,8 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Idempotency and retry boundary",
       "kind": "statement",
-      "value": "While a limit other than the release is in force, the owner re-sends the same triple every 300 seconds.",
-      "reason": "An in-force limit is renewed on a fixed interval."
+      "value": "While a limit without a stated lifetime is in force, the owner re-sends the same triple every 300 seconds.",
+      "reason": "Only a limit without a stated lifetime is renewed."
     },
     {
       "contract": "current_limit_operation",
@@ -710,15 +726,15 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Idempotency and retry boundary",
       "kind": "statement",
-      "value": "Release is t25 with the configured current, a timeout of 900 seconds, and inhibit false, after which renewal stops. On `24.44.3` the configured current of a release is the configured current of the latest t28 in the same lifecycle generation. On `26.34.0` and `26.42.0` it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply (TEDAPI Specification §§6.4.3 and 6.6.2), which the native setter reads before t25; the current of the t28 is not used. Missing, zero or invalid configured current prevents release dispatch. Confirm release only with the matching t28 in the same lifecycle generation. This is driver withdrawal policy, not a general wire command to remove a limit.",
-      "reason": "Retain the positive timeout, stop renewal and require a current matching readback without treating withdrawal as wire removal."
+      "value": "A release ends the renewal and is not renewed itself. Its t25 depends on the layout of the version. - With the layout of `26.34.0` the removal form is documented (TEDAPI Specification §7.1.1, rule P2). The driver sends t25 with current 0, a timeout of 0, and inhibit false. The station returns to the default limit of its hardware variant, and the matching t28 carries that limit alone, with no timeout and no inhibit. No configured current is needed.",
+      "reason": "Release by the documented removal form."
     },
     {
       "contract": "current_limit_operation",
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Registry-owned request and response framing",
       "kind": "statement",
-      "value": "The t5 to t6 reply (6/6, TEDAPI Specification §§6.4.3 and 6.6.2) carries the same `WCSettings` member; the native setter reads its `maxOutputCurrentAmps` there for the bound of a set and the current of a release.",
+      "value": "The t5 to t6 reply (6/6, TEDAPI Specification §§6.4.3 and 6.6.2) carries the same `WCSettings` member; the native setter reads its `maxOutputCurrentAmps` there for the current of a release with the layout of `26.42.0`.",
       "reason": "Name the second reply that carries the installation settings and what the setter takes from it."
     },
     {
@@ -734,7 +750,7 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Registry-owned request and response framing",
       "kind": "statement",
-      "value": "| Intent / phase | Request and terminal | Meaning and boundary | | --- | --- | --- | | Persistent installation settings | Family 6, t7 ConfigureSettings → t8 returned settings | `settings` field 1 carries `WCSettings`, whose `maxOutputCurrentAmps` field 1 is signed int32 amperes. t8 returns settings, not an empty ACK. This is not a driver mutation. | | Provisional mutation | Family 6, t25 SetProvisional; schema response t26 | t25 field 1 carries `provOpParams`: `limitCurrentMaxAmps` (uint32 A), `limitTimeoutS` (uint32 s), and `inhibitCharging` (bool), in fields 1–3. The t26 schema body is empty; it is not a guarantee of a t26 terminal on RS-485. | | Provisional readback | Family 6, t27 GetProvisional → t28 returned state | t27 has an empty body. t28 field 1 carries the provisional parameters and field 2 carries `configuredCurrentLimitAmps` (uint32 A). It does not return effective or pilot current. | On 26.34.0 and 26.42.0 a successful t25 reply carries the request tag and its parameters in canonical form, omitting members encoded with default values. It does not establish the applied state; read t27/t28. A correlated family 4, tag 1 terminal carries a numeric TEDAPI status and is rejection, not an ACK; a Modbus exception is separate (TEDAPI §5; RS-485 §11.2).",
+      "value": "| Intent / phase | Request and terminal | Meaning and boundary | | --- | --- | --- | | Persistent installation settings | Family 6, t7 ConfigureSettings → t8 returned settings | `settings` field 1 carries `WCSettings`, whose `maxOutputCurrentAmps` field 1 is signed int32 amperes. t8 returns settings, not an empty ACK. The stored maximum current write uses it. | | Configuration read | Family 6, t5 GetConfig → t6 returned configuration | `settings` field 1 carries `WCSettings`; it is absent in factory state. | | Provisional mutation | Family 6, t25 SetProvisional; schema response t26 | t25 field 1 carries `provOpParams`: `limitCurrentMaxAmps` (uint32 A), `limitTimeoutS` (uint32 s), and `inhibitCharging` (bool), in fields 1–3. The t26 schema body is empty; it is not a guarantee of a t26 terminal on RS-485. | | Provisional readback | Family 6, t27 GetProvisional → t28 returned state | t27 has an empty body. t28 field 1 carries the provisional parameters and field 2 carries `configuredCurrentLimitAmps` (uint32 A). It does not return effective or pilot current. | On 26.34.0 and 26.42.0 a successful t25 reply carries the request tag and its parameters in canonical form, omitting members encoded with default values. It does not establish the applied state; read t27/t28. A correlated family 4, tag 1 terminal carries a numeric TEDAPI status and is rejection, not an ACK; a Modbus exception is separate (TEDAPI §5; RS-485 §11.2).",
       "reason": "Require the three message pairs, body geometry and terminal/status distinction in the framing section."
     },
     {
@@ -742,8 +758,8 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Idempotency and retry boundary",
       "kind": "statement",
-      "value": "On 26.34.0 the station counts down once per second and returns to its hardware variant's default limit on expiry. A valid renewed request reloads the timer. Zero current or zero timeout removes the limit on that build; neither value authorizes a zero-timeout send in this driver.",
-      "reason": "Pin the named build countdown and keep the zero-timeout refusal."
+      "value": "On 26.34.0 the station counts down once per second and returns to its hardware variant's default limit on expiry. A valid renewed request reloads the timer. Zero current or zero timeout removes the limit on that build; the driver sends a zero only in the removal form of a release and as a stated lifetime of 0.",
+      "reason": "Expiry and zero semantics, and where the driver sends a zero."
     },
     {
       "contract": "current_limit_operation",
@@ -758,7 +774,7 @@
       "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
       "section": "## Bench verification boundary",
       "kind": "statement",
-      "value": "Keep a current-only settings body outside driver admission: omitted-field handling and safe updates to existing settings are not specified. Do not infer a live setter from the t26 schema or equate a same-tag reply with readback. Enable and disable are outside this contract.",
+      "value": "A current-only settings body is not sent: the effect of omitted members and safe updates to existing settings are not specified. Do not infer a live setter from the t26 schema or equate a same-tag reply with readback. Enable and disable are outside this contract.",
       "reason": "Do not admit writes on unknown persistent or provisional behavior or add generic controls."
     },
     {
@@ -768,6 +784,134 @@
       "kind": "statement",
       "value": "This page still refuses a universal maximum.",
       "reason": "The page refuses a universal maximum."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Version rule",
+      "kind": "statement",
+      "value": "Where this contract and the [semantic mapping](gen3-semreg-mapping-v1.md) name `24.44.3`, `26.34.0` or `26.42.0` for a current-limit request, reply or readback, the name stands for every version that uses that layout. A citation of a specification keeps the versions the specification names. For a version it does not name, the specification states no behaviour (TEDAPI Specification §1.3), and the choice of the layout is the choice of the driver. MID `25.2.2` follows the same rule; the RS-485 specification places it in another product line (§1.5).",
+      "reason": "A documented version name stands for its layout; a specification citation keeps its own versions."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Current and lifetime",
+      "kind": "statement",
+      "value": "A caller can state the lifetime of a limit, `limitTimeoutS` of t25, as 0 to 86399 s (TEDAPI Specification §§3.5.2 and 6.4.10). A limit with a stated lifetime is sent with it and is not renewed. A limit without a stated lifetime is sent with 900 seconds and renewed every 300 seconds; both values are the choice of the driver. The provisional timeout is a station request value, not the host deadline.",
+      "reason": "The lifetime is a caller parameter; 900 s with renewal is the choice of the driver."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Current and lifetime",
+      "kind": "statement",
+      "value": "A stated lifetime of 0 is sent as 0. On 26.34.0 a zero timeout removes the limit and sets no inhibit (TEDAPI Specification §§7.1.1 and 7.1.3), so such a request neither limits nor pauses there. The specification does not state the effect of a zero lifetime on other versions.",
+      "reason": "A zero lifetime is sent as stated, with its specified effect only."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Current and lifetime",
+      "kind": "statement",
+      "value": "No bound is read before a set, and the driver holds no maximum of its own. The station decides about the current and the lifetime. For 26.34.0 and 26.42.0 the specification states these checks of t25 (TEDAPI Specification §§3.5.2 and 6.4.10): | Status | The station answers it when | | --- | --- | | 9 `FAILED_PRECONDITION` | It holds no non-zero stored capacity. | | 3 `INVALID_ARGUMENT` | The current is above the stored capacity, or the timeout is above 86399. | | 13 `INTERNAL` | It cannot queue the command. |",
+      "reason": "The station decides; its status codes and their causes."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Current and lifetime",
+      "kind": "statement",
+      "value": "That status goes to the caller. For 24.44.3 the specification does not state these checks; a status reply of the station goes to the caller in the same way. The specification does not state which installation setting holds the stored capacity.",
+      "reason": "The station status goes to the caller; unspecified points stay unspecified."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Stored maximum current write",
+      "kind": "statement",
+      "value": "This write changes `maxOutputCurrentAmps` of the installation settings. It uses the four settings members `maxOutputCurrentAmps`, `gmiMode`, `country` and `thirdPartyVehicleMode` (TEDAPI Specification §§6.6.2 and 7.8): 1. The t5 to t6 read returns the installation settings (§6.4.3). 2. The driver replaces `maxOutputCurrentAmps` with the requested current and keeps the other three values. A member absent from t6 has its default value (§1.4). 3. The t7 request carries all four members, also a member with its default value. The t8 reply returns the settings of the request (§6.4.4).",
+      "reason": "The four settings members are read, the current is replaced and all four are sent."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Stored maximum current write",
+      "kind": "statement",
+      "value": "The answer of the station is the result: the settings of t8, or the status of a status reply. A typed reply does not prove that the request took effect; a later t5 to t6 read reports the stored settings (§1.4).",
+      "reason": "The station answer is the result."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Stored maximum current write",
+      "kind": "statement",
+      "value": "The current is a whole number of amperes (int32). The specification states no bounds; the station accepts and returns 20 and 32 (§7.8). The driver reads no bound for this write and holds none of its own.",
+      "reason": "No bound is added to the persistent current."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Stored maximum current write",
+      "kind": "statement",
+      "value": "The specification does not state the effect of omitted members: whether a member that a request omits is kept or cleared is not specified (§7.8). The request carries none of `loadSharingConfig`, `dryContact` and `midConfig`, so what happens to them is not specified either. Whether the station accepts the write while settings are already stored is not specified (§§6.4.4 and 7.8).",
+      "reason": "The effect of omitted members is not specified."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Stored maximum current write",
+      "kind": "statement",
+      "value": "A t6 reply without `settings` (factory state) gives nothing to replace, and no t7 is sent. The specification states the t5 to t6 read and the t7 to t8 write on RS-485 for 26.34.0 and 26.42.0, and neither for 24.44.3. On every admitted version t7 is sent only after a t6 reply that carries the settings.",
+      "reason": "Nothing is written without settings that were read."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Stored maximum current write",
+      "kind": "statement",
+      "value": "The write is an explicit call, separate from a set, a pause and a release. It is admitted under the version rule and the action authority, endpoint and generation, single-flight, evidence, quarantine and retry rules of this contract. Its read and its write use one lifecycle generation. It is never retried and never renewed.",
+      "reason": "The write is explicit, admitted as the other writes, and never retried."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Outcomes and confirmation limits",
+      "kind": "statement",
+      "value": "A t28 with only the default limit in its provisional parameters cannot confirm a set or a pause; it is the matching reply of the removal form of a release.",
+      "reason": "A default-limit reply confirms only the removal form."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Idempotency and retry boundary",
+      "kind": "statement",
+      "value": "A limit with a stated lifetime is not renewed.",
+      "reason": "A stated lifetime ends by itself."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Idempotency and retry boundary",
+      "kind": "statement",
+      "value": "- With the layouts of `24.44.3` and `26.42.0` no removal form is documented. The driver sends t25 with the configured current, a timeout of 900 seconds, and inhibit false.",
+      "reason": "Release with the configured current where no removal form is documented."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Idempotency and retry boundary",
+      "kind": "statement",
+      "value": "On `24.44.3` the configured current of a release is the configured current of the latest t28 in the same lifecycle generation. On `26.42.0` it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply (TEDAPI Specification §§6.4.3 and 6.6.2), which the native setter reads before t25; the current of the t28 is not used. Without a configured current, because it is missing, zero or invalid, no release t25 is sent and no release is confirmed. The renewal ends, and the limit in force runs out by itself at the end of its timeout. The specification states that expiry for 26.34.0 (§7.1.1, rule P3) and not for other versions.",
+      "reason": "Source of the configured current per layout, and the release without one."
+    },
+    {
+      "contract": "current_limit_operation",
+      "page": "protocols/tesla/gen3-current-limit-operation-v1.md",
+      "section": "## Idempotency and retry boundary",
+      "kind": "statement",
+      "value": "Confirm a release only with the matching t28 in the same lifecycle generation. The release with the configured current is driver withdrawal policy, not a wire command to remove a limit.",
+      "reason": "A release is confirmed only by its readback."
     },
     {
       "contract": "read_acquisition",
@@ -934,7 +1078,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Operations in scope",
       "kind": "statement",
-      "value": "The driver selects six read paths, each with an empty request body and the family and terminal tag shown below. TEDAPI §§6.2.1, 6.4.1–6.4.2, 6.4.5–6.4.6 and 6.4.11 specify these FC100 paths for 26.34.0 and 26.42.0. Applicability of those individual reads on `24.44.3` and later `wc3_24_44` builds is not specified by those sections. Missing or unknown compatibility is not admission. | Operation | Family | Request tag → terminal tag | |---|---|---| | Common system information | 4 | 2 → 3 | | WC vitals | 6 | 1 → 2 | | WC lifetime statistics | 6 | 3 → 4 | | WC system information | 6 | 9 → 10 | | WC load-sharing state | 6 | 11 → 12 | | Provisional readback | 6 | 27 → 28 | A deployment configures an ordered, non-empty, duplicate-free subset of these operations as its polling set. Where the configured build establishes t27/t28 compatibility, t27 can be selected alone or beside other supported reads. The lifecycle admits family 6, tags 27 → 28, as a selectable observation and as the on-demand read of the separately admitted native mutation even when tag 27 is absent from periodic Operations. The existing explicit t27 window supplies freshness and retention to that on-demand path without scheduling it. A missing or invalid window prevents only the dependent mutation from sending; it does not stop other reads with valid windows. The only driver mutation is the provisional current-limit operation. The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. See the [current-limit operation contract V1](gen3-current-limit-operation-v1.md). It uses the same single-flight owner and current generation; that mutation is never retried. The persistent settings write (6/7 → 6/8) is a distinct TEDAPI operation (§§6.4.4, 7.8), not a driver setter or acquisition mapping. The configuration read (6/5 → 6/6, §6.4.3) is a setter prerequisite on the same-tag path. It is outside the polling set. Other unselected family/tag pairs are `NO_SEND`.",
+      "value": "The driver selects six read paths, each with an empty request body and the family and terminal tag shown below. TEDAPI §§6.2.1, 6.4.1–6.4.2, 6.4.5–6.4.6 and 6.4.11 specify these FC100 paths for 26.34.0 and 26.42.0. Applicability of those individual reads on `24.44.3` and later `wc3_24_44` builds is not specified by those sections. Missing or unknown compatibility is not admission. | Operation | Family | Request tag → terminal tag | |---|---|---| | Common system information | 4 | 2 → 3 | | WC vitals | 6 | 1 → 2 | | WC lifetime statistics | 6 | 3 → 4 | | WC system information | 6 | 9 → 10 | | WC load-sharing state | 6 | 11 → 12 | | Provisional readback | 6 | 27 → 28 | A deployment configures an ordered, non-empty, duplicate-free subset of these operations as its polling set. Where the configured build establishes t27/t28 compatibility, t27 can be selected alone or beside other supported reads. The lifecycle admits family 6, tags 27 → 28, as a selectable observation and as the on-demand read of the separately admitted native mutation even when tag 27 is absent from periodic Operations. The existing explicit t27 window supplies freshness and retention to that on-demand path without scheduling it. A missing or invalid window prevents only the dependent mutation from sending; it does not stop other reads with valid windows. The driver has two mutations: the provisional current-limit operation and the write of the stored maximum current. The driver admits the current-limit operation on `24.44.3` and every later version, and refuses an earlier or unidentified version. A version uses the layout of the highest documented version, `24.44.3`, `26.34.0` or `26.42.0`, that is not above it. With the layouts of `26.34.0` and `26.42.0` the t25 request has a same-tag reply. With the layout of `24.44.3` the driver requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. See the [current-limit operation contract V1](gen3-current-limit-operation-v1.md). Both mutations use the same single-flight owner and current generation, and neither is retried. The stored maximum current write (6/7 → 6/8, §§6.4.4, 7.8) is not an acquisition mapping. The configuration read (6/5 → 6/6, §6.4.3) is its prerequisite, and that of a release with the layout of `26.42.0`. It is outside the polling set. Other unselected family/tag pairs are `NO_SEND`.",
       "reason": "Keep the six observations and the separate build-specific mutation and prerequisite read."
     },
     {
@@ -966,7 +1110,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Admission rules",
       "kind": "statement",
-      "value": "- The lifecycle is `ready`, station readiness is current, and the endpoint is not closed. - The request is exactly the planned request payload for the selected operation: the planned exact FC100 payload for a selected read or the admitted provisional current-limit mutation, byte for byte. The mutation path also admits its planned prerequisite configuration read where required. No caller-supplied bytes reach the endpoint. - The candidate names the endpoint instance the lifecycle currently owns. A retired or replaced endpoint instance refuses every candidate. - The candidate carries the configured endpoint label and the configured node and function FC100. - The candidate carries the transport generation the current epoch pins for the current endpoint instance. For the first exchange of an epoch on that instance, the generation is newer than every earlier epoch of the same endpoint instance. After recovery replaces a fenced generation of that instance, the epoch pins the successor generation of that instance, and a candidate that still carries the replaced generation is refused. A local Restart under an unchanged station epoch can replace the instance in the same lifecycle epoch; a candidate naming the replaced instance is refused.",
+      "value": "- The lifecycle is `ready`, station readiness is current, and the endpoint is not closed. - The request is exactly the planned request payload for the selected operation: the planned exact FC100 payload for a selected read or the admitted current-limit mutation, byte for byte. A mutation path also admits its planned prerequisite configuration read where required. No caller-supplied bytes reach the endpoint. - The candidate names the endpoint instance the lifecycle currently owns. A retired or replaced endpoint instance refuses every candidate. - The candidate carries the configured endpoint label and the configured node and function FC100. - The candidate carries the transport generation the current epoch pins for the current endpoint instance. For the first exchange of an epoch on that instance, the generation is newer than every earlier epoch of the same endpoint instance. After recovery replaces a fenced generation of that instance, the epoch pins the successor generation of that instance, and a candidate that still carries the replaced generation is refused. A local Restart under an unchanged station epoch can replace the instance in the same lifecycle epoch; a candidate naming the replaced instance is refused.",
       "reason": "Bind dispatch to the exact planned payload, the owned endpoint and node, FC100 and the live generation."
     },
     {
@@ -1222,7 +1366,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Activation prerequisite and the current NO_SEND gate",
       "kind": "statement",
-      "value": "The only bytes the lifecycle causes to be transmitted are the planned read requests, the prerequisite configuration read for the same-tag path, the one provisional current-limit mutation, and the host echo of a greeting. The echo is sent only by a driver whose configuration selects the responder explicitly. A local Restart under an unchanged station epoch sends no echo and does not wait for a second exchange. A station reset invalidates that exception.",
+      "value": "The only bytes the lifecycle causes to be transmitted are the planned read requests, the prerequisite configuration read of a mutation path, the two current-limit mutations, and the host echo of a greeting. The echo is sent only by a driver whose configuration selects the responder explicitly. A local Restart under an unchanged station epoch sends no echo and does not wait for a second exchange. A station reset invalidates that exception.",
       "reason": "Bound all transmissions and distinguish local Restart from a station reset."
     },
     {
@@ -1262,7 +1406,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## What this contract does not claim",
       "kind": "statement",
-      "value": "The persistent settings write, enable, and disable stay outside. - Driver admission does not establish firmware support, and read qualification grants no control authority.",
+      "value": "Enable and disable stay outside. - Driver admission does not establish firmware support, and read qualification grants no control authority.",
       "reason": "Separate read-only qualification from control and keep out-of-scope commands excluded."
     },
     {
@@ -1310,8 +1454,8 @@
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "`evse.operation.set_allocated_current` has capability `evse.capability.set_allocated_current` on `evse.service.connector` and effect `evse.effect.set_allocated_current` on the connector subject for the quantity case. The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. See the [current-limit operation contract](gen3-current-limit-operation-v1.md) for native admission and outcomes. The same operation takes boolean `false` for `evse.limit.allocated_current_enabled` without a numeric argument on release, with `evse.effect.release_allocated_current` on the same connector. Release sends only the documented triple with a valid nonzero configured current, then stops renewal and requires the matching release t28 before publishing false. Missing, zero or invalid configured current sends no release t25 and yields no confirmed release. A numeric set at the configured maximum is still a renewed set and 0 A still pauses.",
-      "reason": "Require build-specific admission and matching readback, retaining release and pause semantics."
+      "value": "`evse.operation.set_allocated_current` has capability `evse.capability.set_allocated_current` on `evse.service.connector` and effect `evse.effect.set_allocated_current` on the connector subject for the quantity case. The driver admits the current-limit operation on `24.44.3` and every later version, and refuses an earlier or unidentified version. A version uses the layout of the highest documented version, `24.44.3`, `26.34.0` or `26.42.0`, that is not above it. With the layouts of `26.34.0` and `26.42.0` the t25 request has a same-tag reply. With the layout of `24.44.3` the driver requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. See the [current-limit operation contract](gen3-current-limit-operation-v1.md) for the version rule, native admission and outcomes. The same operation takes boolean `false` for `evse.limit.allocated_current_enabled` without a numeric argument on release, with `evse.effect.release_allocated_current` on the same connector. A release ends the renewal and requires the matching release t28 before publishing false. With the layout of `26.34.0` it sends the removal form of TEDAPI Specification §7.1.1: current 0, a timeout of 0, inhibit false. With the other layouts it sends the configured current with a timeout of 900 seconds and inhibit false. A numeric set at the configured maximum is still a set, not a release, and 0 A still pauses.",
+      "reason": "The operation follows the version rule; release per layout."
     },
     {
       "contract": "gen3_semreg_mapping",
@@ -1326,32 +1470,16 @@
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "On `24.44.3` the native setter uses a current t28 to bound a pause. The pause encodes 6 A with inhibit and therefore needs a usable same-generation t28 configured bound of at least 6 A before t25.",
-      "reason": "Require a sufficient t28 bound for the encoded pause on the qualified baseline."
+      "value": "On `24.44.3` the configured current of a release is the configured current of the latest t28 in the same lifecycle generation. On `26.42.0` it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply (TEDAPI Specification §§6.4.3 and 6.6.2), which the native setter reads before t25; the current of the t28 is not used. Where a `24.44.3` generation has no current t28, the t27 to t28 read runs first. Without a configured current on these layouts, because it is missing, zero or invalid, no release t25 is sent and no release is confirmed. The renewal ends, and the limit in force runs out by itself.",
+      "reason": "Source of the configured current per layout, and the release without one."
     },
     {
       "contract": "gen3_semreg_mapping",
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "A cached 5 A bound yields no request, and a bound of 5 A first learned by the prerequisite t27 sends no t25.",
-      "reason": "Refuse an insufficient baseline bound whether already retained or just read."
-    },
-    {
-      "contract": "gen3_semreg_mapping",
-      "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
-      "section": "## Operations",
-      "kind": "statement",
-      "value": "On `24.44.3` the configured current of a release is the configured current of the latest t28 in the same lifecycle generation. On `26.34.0` and `26.42.0` it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply (TEDAPI Specification §§6.4.3 and 6.6.2), which the native setter reads before t25; the current of the t28 is not used. Where a `24.44.3` generation has no current t28, the t27 to t28 read runs first. Without a usable value on any of these builds no t25 is sent and the renewal of a limit in force continues.",
-      "reason": "Name the reply that supplies the release current on each build."
-    },
-    {
-      "contract": "gen3_semreg_mapping",
-      "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
-      "section": "## Operations",
-      "kind": "statement",
-      "value": "For a positive set, the mapping's bound is the configured current of the latest t28 in the same lifecycle generation. A value refused before a read is needed sends nothing. Where the generation has no t28, the t27 to t28 limit read may run first, and a value above the limit then read sends no t25. The mapping also reads t28 again if the retained record is no longer current. On `26.34.0` and `26.42.0` the native setter also checks the maximum installation current from t5 to t6 before t25. That check applies to the encoded 6 A for a pause.",
-      "reason": "Keep the mapping bound and the same-tag path installation-current check before t25."
+      "value": "No bound is read before a set. The station decides about the current and the lifetime, and its status 9, 3 or 13 goes to the caller (see [current and lifetime](gen3-current-limit-operation-v1.md#current-and-lifetime)). The t25 mutation is never retried.",
+      "reason": "No bound before a set; the station status goes to the caller."
     },
     {
       "contract": "gen3_semreg_mapping",
@@ -1366,7 +1494,7 @@
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Field rules",
       "kind": "statement",
-      "value": "A known nonzero current with an unresolved zero timeout retains the native unresolved-expiry disposition without inventing a deadline. A returned zero current with inhibit false leaves `evse.limit.allocated_current` unknown and keeps the zero in native evidence. These zero dispositions apply when the exact profile has no qualified zero semantics; they do not reinterpret the specified 26.34.0 removal behavior or authorize a zero-timeout send. Configured current is read wherever the exact qualified profile gives that field the required meaning. The t28 configured-current field contributes by its receipt in the same epoch. A present nonzero configured-current field supplies amperes. A newer t28 with field 2 explicitly zero supersedes an earlier persistent t8 as unknown and retains the raw zero and evidence without publishing a numeric limit.",
+      "value": "A known nonzero current with an unresolved zero timeout retains the native unresolved-expiry disposition without inventing a deadline. A returned zero current with inhibit false leaves `evse.limit.allocated_current` unknown and keeps the zero in native evidence. These zero dispositions apply when the exact profile has no qualified zero semantics; they do not reinterpret the specified 26.34.0 removal behavior. The driver sends a zero only in the removal form of a release and as a stated lifetime of 0. Configured current is read wherever the exact qualified profile gives that field the required meaning. The t28 configured-current field contributes by its receipt in the same epoch. A present nonzero configured-current field supplies amperes. A newer t28 with field 2 explicitly zero supersedes an earlier persistent t8 as unknown and retains the raw zero and evidence without publishing a numeric limit.",
       "reason": "Keep unresolved expiry and raw zero and do not promote zero to a numeric limit."
     },
     {
@@ -1414,7 +1542,7 @@
       "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
       "section": "## Operations",
       "kind": "statement",
-      "value": "The charger serves `evse.operation.set_supply`, with capability `evse.capability.set_supply` on `evse.service.evse` and the argument `evse.status.supply`. It uses the native requests and the build admission of the allocated current. The two operations share one limit in force: that of the latest request. - `evse.status.supply.disabled` sends the pause. It takes no current, minimum or end time. - `evse.status.supply.charging_enabled` with `evse.limit.allocated_current` sends the set of this current in whole amperes, rounded down. - `evse.status.supply.charging_enabled` without a current sends the release.",
+      "value": "The charger serves `evse.operation.set_supply`, with capability `evse.capability.set_supply` on `evse.service.evse` and the argument `evse.status.supply`. It uses the native requests and the version admission of the allocated current. The two operations share one limit in force: that of the latest request. - `evse.status.supply.disabled` sends the pause. It takes no current, minimum or end time. - `evse.status.supply.charging_enabled` with `evse.limit.allocated_current` sends the set of this current in whole amperes, rounded down. - `evse.status.supply.charging_enabled` without a current sends the release.",
       "reason": "State the supply operation and the native request of each of its cases."
     },
     {
@@ -1440,6 +1568,38 @@
       "kind": "statement",
       "value": "`evse.relation.connector_phase` is a gate rule where the pages document per-phase values, `evse.relation.connector_session` is a gate rule where the pages document a session per connector, and `evse.relation.evse_meter` is configuration for the charger's own energy counter. Phase values are phase dimensions of the connector. A session episode requires a documented native session start. The TEDAPI message specification (§6.6.1) does not assign per-phase connector measurements or a session start to `WCVitals`. Without those native facts the phase and session relations are unknown, not absent. The meter relation requires configuration of the charger’s own energy counter, not identification of a separate meter from an energy value. A relation the pages do not support is unknown with a reason naming the missing statement.",
       "reason": "Keep conditional relations and unknown rather than unsupported phase or session mappings."
+    },
+    {
+      "contract": "gen3_semreg_mapping",
+      "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
+      "section": "## Operations",
+      "kind": "statement",
+      "value": "A caller can state the lifetime of a limit, `limitTimeoutS` of t25, as 0 to 86399 s (TEDAPI Specification §§3.5.2 and 6.4.10). A limit without a stated lifetime is sent with 900 seconds and renewed every 300 seconds, which is the choice of the driver. A limit with a stated lifetime is not renewed. This mapping names no SemReg argument for the lifetime.",
+      "reason": "The lifetime parameter, the driver default and renewal."
+    },
+    {
+      "contract": "gen3_semreg_mapping",
+      "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
+      "section": "## Operations",
+      "kind": "statement",
+      "value": "The [write of the stored maximum current](gen3-current-limit-operation-v1.md#stored-maximum-current-write) is a separate native operation: it reads the four settings members, replaces the current and sends all four, and the answer of the station is the result. This mapping names no SemReg operation for it. The specification does not state the effect of omitted members (TEDAPI Specification §7.8).",
+      "reason": "The persistent write is separate and sends four members."
+    },
+    {
+      "contract": "gen3_semreg_mapping",
+      "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
+      "section": "## Operations",
+      "kind": "statement",
+      "value": "A rounded current below 6 A, including 0 A, is refused before send. No bound is read for a current of at least 6 A; the station decides about it. An `evse.limit.minimum_charge_current` above the current that would be sent is refused. On `26.34.0` and `26.42.0` a release refuses a minimum above 6 A, because no station current is known before the send.",
+      "reason": "The supply operation reads no bound."
+    },
+    {
+      "contract": "gen3_semreg_mapping",
+      "page": "protocols/tesla/gen3-semreg-mapping-v1.md",
+      "section": "## Operations",
+      "kind": "statement",
+      "value": "The limit then runs out with the timeout of its last t25 (TEDAPI Specification §7.1.1 specifies the expiry on `26.34.0`).",
+      "reason": "A limit left by a stopped host runs out with its own timeout."
     },
     {
       "contract": "read_acquisition",
@@ -1470,7 +1630,7 @@
       "page": "protocols/tesla/gen3-read-acquisition-v1.md",
       "section": "## Falsifiers",
       "kind": "statement",
-      "value": "Read acquisition at an unidentified, below-floor, or capability-incompatible build constructs a request, or an operation outside the six selectable observations and the provisional set path with its prerequisite read is acquired.",
+      "value": "Read acquisition at an unidentified, below-floor, or capability-incompatible build constructs a request, or an operation outside the six selectable observations and the two mutation paths with their prerequisite read is acquired.",
       "reason": "Reject unsafe sends and unselected operations."
     },
     {
@@ -1638,7 +1798,7 @@
       "page": "protocols/tesla/gen3-hsc-rtu.md",
       "section": "## EVSE current-limit records",
       "kind": "statement",
-      "value": "On firmware 26.34.0 a zero current or zero timeout removes the provisional limit. This does not establish zero semantics for other builds, turn an omitted field into a typed zero, or add a driver command.",
+      "value": "On firmware 26.34.0 a zero current or zero timeout removes the provisional limit. This does not establish zero semantics for other documented layouts or turn an omitted field into a typed zero. The current-limit operation contract states where the driver sends this form.",
       "reason": "Keep zero semantics build-scoped and preserve absent fields."
     },
     {
@@ -1646,15 +1806,15 @@
       "page": "protocols/tesla/gen3-hsc-rtu.md",
       "section": "## EVSE current-limit records",
       "kind": "statement",
-      "value": "The driver admits the t25 request with a same-tag reply on `26.34.0` and `26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other build is refused. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. The [current-limit operation contract](gen3-current-limit-operation-v1.md) governs admission and confirmation;",
-      "reason": "Require build-specific admission and readback, with the operation contract linked."
+      "value": "The driver admits the current-limit operation on `24.44.3` and every later version, and refuses an earlier or unidentified version. A version uses the layout of the highest documented version, `24.44.3`, `26.34.0` or `26.42.0`, that is not above it. With the layouts of `26.34.0` and `26.42.0` the t25 request has a same-tag reply. With the layout of `24.44.3` the driver requires both `provisional_set_qualified` for t25 to t26 and `provisional_readback_qualified` for t27 to t28. Only a matching t27 to t28 readback in the same lifecycle generation confirms the applied state. The [current-limit operation contract](gen3-current-limit-operation-v1.md) governs admission and confirmation;",
+      "reason": "One version floor, the layout of a newer version, and readback as the only applied-state confirmation."
     },
     {
       "contract": "gen3_evse_current_limit",
       "page": "protocols/tesla/gen3-hsc-rtu.md",
       "section": "## EVSE current-limit records",
       "kind": "statement",
-      "value": "persistent settings are not a driver setter, and generic enable and disable are outside its scope.",
+      "value": "the stored maximum current write is not a setter of the provisional limit, and generic enable and disable are outside its scope.",
       "reason": "Do not expand the driver write surface."
     },
     {
@@ -1702,7 +1862,7 @@
       "page": "protocols/tesla/tedapi.md",
       "section": "## Driver support",
       "kind": "statement",
-      "value": "Persistent installation settings are a defined TEDAPI operation, not a driver setter. The specification does not enable additional driver operations or grant operation authority, including generic enable or disable.",
+      "value": "governs the separately admitted provisional current-limit mutation and the write of the stored maximum current, which sends the persistent installation settings. The specification does not enable additional driver operations or grant operation authority, including generic enable or disable.",
       "reason": "Wire scope does not expand driver support."
     },
     {

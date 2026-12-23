@@ -47,18 +47,22 @@ on-demand path without scheduling it. A missing or invalid window prevents
 only the dependent mutation from sending; it does not stop other reads
 with valid windows.
 
-The only driver mutation is the provisional current-limit operation.
+The driver has two mutations: the provisional current-limit operation and the
+write of the stored maximum current.
 
-The driver admits the t25 request with a same-tag reply on `26.34.0` and
-`26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for
-t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other
-build is refused. Only a matching t27 to t28 readback in the same lifecycle
-generation confirms the applied state.
+The driver admits the current-limit operation on `24.44.3` and every later
+version, and refuses an earlier or unidentified version. A version uses the
+layout of the highest documented version, `24.44.3`, `26.34.0` or `26.42.0`,
+that is not above it. With the layouts of `26.34.0` and `26.42.0` the t25
+request has a same-tag reply. With the layout of `24.44.3` the driver requires
+both `provisional_set_qualified` for t25 to t26 and
+`provisional_readback_qualified` for t27 to t28. Only a matching t27 to t28
+readback in the same lifecycle generation confirms the applied state.
 See the [current-limit operation contract V1](gen3-current-limit-operation-v1.md).
-It uses the same single-flight owner and current generation; that mutation is never retried.
-The persistent settings write (6/7 → 6/8) is a distinct TEDAPI operation
-(§§6.4.4, 7.8), not a driver setter or acquisition mapping. The configuration
-read (6/5 → 6/6, §6.4.3) is a setter prerequisite on the same-tag path.
+Both mutations use the same single-flight owner and current generation, and neither is retried.
+The stored maximum current write (6/7 → 6/8, §§6.4.4, 7.8) is not an
+acquisition mapping. The configuration read (6/5 → 6/6, §6.4.3) is its
+prerequisite, and that of a release with the layout of `26.42.0`.
 It is outside the polling set. Other unselected family/tag pairs are `NO_SEND`.
 
 ### Typed lifetime evidence
@@ -169,8 +173,8 @@ lock, for each exchange. A candidate is admitted only when all hold:
   is not closed.
 - The request is exactly the planned request payload for the selected
   operation: the planned exact FC100 payload for a selected read or the
-  admitted provisional current-limit mutation, byte for byte. The mutation
-  path also admits its planned prerequisite configuration read where required.
+  admitted current-limit mutation, byte for byte. A mutation path also admits
+  its planned prerequisite configuration read where required.
   No caller-supplied bytes reach the endpoint.
 - The candidate names the endpoint instance the lifecycle currently owns.
   A retired or replaced endpoint instance refuses every candidate.
@@ -221,8 +225,8 @@ full interval between two Restart attempts.
 
 ## Retry, deadline, and recovery budgets
 
-Each transport exchange has exactly one send attempt. The provisional
-current-limit mutation is never retried. An acquisition is bounded
+Each transport exchange has exactly one send attempt. A current-limit
+mutation is never retried. An acquisition is bounded
 by the following. Each value is configured explicitly, and a missing or
 out-of-range value is `NO_SEND`. The numeric limits are configuration maxima
 enforced by the implementation, not defaults and not minimums.
@@ -247,8 +251,8 @@ and pinned a successor generation in the same epoch, the activation is not
 repeated, the retry carries that successor generation, attempts remain, and the
 acquisition deadline has not expired. An exchange ending `ack`, `rejected`
 (Modbus exception or TEDAPI application error), or `no_send` is terminal and
-is not retried. That retry rule does not apply to the provisional
-current-limit mutation. A wrong-tag, unrelated, or otherwise uncorrelated response is
+is not retried. That retry rule does not apply to a current-limit
+mutation. A wrong-tag, unrelated, or otherwise uncorrelated response is
 not a terminal: it is a classifier fault that fences the transport generation
 and follows the recovery path, so it can never satisfy this or a later request
 and is never retried inside the same generation.
@@ -327,7 +331,7 @@ A record carries:
 
 `timeout` and `indeterminate` are indeterminate evidence about the device: the
 request may have been transmitted and its effect, for a read, is unknown. They
-never carry a value, even when response frames were received. The provisional
+never carry a value, even when response frames were received. A current-limit
 mutation uses the outcome classes of the
 [current-limit operation contract V1](gen3-current-limit-operation-v1.md).
 Frames received
@@ -402,8 +406,8 @@ probe is never used after any event was reported.
 It is a transmission and it is off unless configured.
 
 The only bytes the lifecycle causes to be transmitted are the planned read
-requests, the prerequisite configuration read for the same-tag path, the one
-provisional current-limit mutation, and the host echo of a greeting. The echo
+requests, the prerequisite configuration read of a mutation path, the two
+current-limit mutations, and the host echo of a greeting. The echo
 is sent only by a driver whose configuration selects the responder explicitly.
 A local Restart under an unchanged station epoch sends no echo and does not
 wait for a second exchange. A station reset invalidates that exception.
@@ -412,10 +416,11 @@ A configuration without a driver is `NO_SEND`.
 
 ## What this contract does not claim
 
-- The only mutation is the provisional current limit, and it is never retried.
-  The provisional readback is a planned read of this lifecycle. Both follow the
+- The only mutations are the provisional current limit and the stored maximum
+  current write, and neither is retried. The provisional readback is a planned
+  read of this lifecycle. All three follow the
   [current-limit operation contract V1](gen3-current-limit-operation-v1.md).
-  The persistent settings write, enable, and disable stay outside.
+  Enable and disable stay outside.
 - Driver admission does not establish firmware support, and read qualification
   grants no control authority.
 - No new register, field, unit, scale, or range semantics. Terminal bodies stay
@@ -455,7 +460,7 @@ is observed:
   instance or another generation, is admitted; or FC03 or FC04 is admitted.
 - Read acquisition at an unidentified, below-floor, or capability-incompatible
   build constructs a request, or an operation outside the six selectable
-  observations and the provisional set path with its prerequisite read is acquired.
+  observations and the two mutation paths with their prerequisite read is acquired.
 - More than three attempts, an attempt after the acquisition deadline expired,
   a retry without recovery, a retry that repeats the activation, a retry
   admitted on a fenced generation, or a retry after an exception or
@@ -472,5 +477,5 @@ is observed:
   expired.
 - Two lifecycle calls hold the in-flight slot, or a concurrent caller waits
   instead of failing fast.
-- A mutation other than the one provisional current-limit request is
-  constructed or sent, or that mutation is retried.
+- A mutation other than the provisional current-limit request and the stored
+  maximum current write is constructed or sent, or either is retried.

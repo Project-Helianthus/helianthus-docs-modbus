@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Wall Connector Gen 3 current limit is admitted on 24.44.3 and every later
+  version, each using the layout of the highest documented version that is not
+  above it. A caller can state a lifetime of 0 to 86399 s; a limit without one
+  is sent with 900 s and renewed every 300 s. The release uses the documented
+  removal form where there is one and the configured current elsewhere. No
+  bound is read before a set; the status of the station goes to the caller. The
+  stored maximum current is written with all four settings members.
 - The Huawei pages state the plant, site, meter, and battery groups that the
   driver reads, with their offsets, counts, and use, and no longer call them
   planned or without a profile. The battery groups are offsets 37000 through
