@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The managed Modbus factory page states what a Modbus TCP endpoint publishes
+  without a block, including Huawei and SunSpec battery and meter values and
+  EMMA PV values, the slots and default freshness policies it uses, and the
+  failure classes, causes and start retries, as ModbusReg #762, #769 and #775
+  define them.
 - The Growatt Protocol II pages state the configured profile that the driver
   uses for MAX, MID, and MAC: two FC04 reads of 125 words for input words 0
   through 249, the values it publishes, and the words it keeps raw. The matrix
