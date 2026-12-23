@@ -392,9 +392,11 @@ narrower: for `sunspec` it takes `units` only absent or `[1]`.
   a `storage` block are in the chain of the first unit of the list, and with a
   `storage` block only that unit publishes batteries.
 - The settings of each unit are written to that unit and confirmed from it. The
-  names of its setting methods and routes carry `<label>` for unit 1 and
-  `<label>.unit-<unit>` for another unit. The storage setting owners of a
-  `storage` block belong to the first unit.
+  names of the methods for settings made by hand, and the routes of the
+  photovoltaic setting owner, carry `<label>` for unit 1 and
+  `<label>.unit-<unit>` for another unit. The storage limits of a `storage`
+  block belong to the first unit of the list, and their routes carry `<label>`
+  whatever that unit's number is.
 
 The rules are in
 [modbus_factory_sunspec_units.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_sunspec_units.go).
