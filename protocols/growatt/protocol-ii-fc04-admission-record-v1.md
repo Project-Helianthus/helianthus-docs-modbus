@@ -3,11 +3,18 @@
 ## Scope and current evidence
 
 This page proposes a future exact-profile admission record and validation
-algorithm for the TL3-X MAX/MID/MAC families. It supplies no successful record,
-allowlisted tuple, decoder, constructor, acquisition, or runtime admission.
-The live FC04 record uses offset 0 and width_words=250 for words 0 through 249. The frozen 0 through 58 fixture remains historical evidence and supplies no current admissible record width. An explicit endpoint and family selection of a documented TL3-X MAX, MID, or MAC family activates that configured profile, and the same evidence without a selection gives no automatic match. `NO_ADMISSIBLE_PROFILE` remains the automatic-matching result: no exact tuple and no typed
-field. The historical V1 name does not declare stability; nothing is stable
-before Helianthus 1.0.
+algorithm for automatic matching of the TL3-X MAX/MID/MAC families. It supplies
+no successful record, allowlisted tuple, or automatic match.
+
+The configured profile does not use this record. For a caller-selected family
+MAX, MID, or MAC, the driver reads input words 0 through 249 in two FC04 reads
+of 125 words, at offsets 0 and 125, decodes them, and publishes the inverter.
+The [Protocol II read-only candidate](protocol-ii-readonly-v1.md) states that
+profile.
+
+The live FC04 record uses offset 0 and width_words=250 for words 0 through 249. The frozen 0 through 58 fixture remains historical evidence and supplies no current admissible record width. An explicit endpoint and family selection of a documented TL3-X MAX, MID, or MAC family activates that configured profile, and the same evidence without a selection gives no automatic match. `NO_ADMISSIBLE_PROFILE` remains the automatic-matching result, because the
+document has no map of device types. The historical V1 name does not declare
+stability; nothing is stable before Helianthus 1.0.
 
 The native evidence contracts precede this proposal:
 
@@ -17,8 +24,8 @@ The native evidence contracts precede this proposal:
 | Evidence status | Claim | Separate qualification/admission consequence |
 | --- | --- | --- |
 | Proven within the published native contract | FC03 identity positions are device type at 43, model-build words at 82 and 83, and reported protocol word at 88; the live FC04 record is offset 0 and width_words=250 for words 0 through 249 | Establishes positions and mechanics, not applicability to a device tuple |
-| Hypothesis / proposed contract | The exact joins below could support future admission after independent public evidence review | No admission or acquisition is enabled by this page |
-| Unknown | An exact device-type, both-model-build-word, reported-protocol tuple bound to the FC04 schema | No current public typed profile or real-build qualification |
+| Hypothesis / proposed contract | The exact joins below could support future automatic matching after independent public evidence review | No automatic match is enabled by this page |
+| Unknown | An exact device-type, both-model-build-word, reported-protocol tuple bound to the FC04 schema | No automatic match and no real-build qualification; the configured profile does not depend on this tuple |
 
 The source document revision `1.24` is not the device-reported register value
 at FC03 offset 88. Do not parse, encode, round, or substitute that document
@@ -99,19 +106,20 @@ made redistributable by this proposal.
    its own acceptance proof could consume a valid decision. That decision
    would establish exact schema applicability only. Bounded acquisition,
    frame validation, decoding, transport safety, and real-build qualification
-   remain separate requirements. Today every public attempt still ends at
-   `NO_ADMISSIBLE_PROFILE`, producing no typed FC04 record or observer.
+   remain separate requirements. Today the admission validation of a proposed
+   record always ends at `NO_ADMISSIBLE_PROFILE`. It creates no applicability
+   value and changes nothing in the configured profile.
 
-The public successful constructor remains absent. Zero values and externally
-constructible applicability values continue to fail closed. The existing
-unexported synthetic helper stays private and cannot establish real-build
-qualification. These review examples do not introduce another helper or a
-runtime success path.
+A record creates no applicability value. The public constructor of that value
+takes the configured family selection, and it refuses an empty family. The zero
+applicability value admits nothing. The unexported synthetic helper stays
+private and cannot establish real-build qualification. These review examples do
+not introduce another helper or a runtime success path.
 
 ## Dispositions and source transitions
 
 These are proposed validation reasons, not new runtime API status values.
-Every non-admitted outcome produces no newly typed record. Retention is never
+No outcome below admits an automatic match. Retention is never
 permission to treat historical data as current.
 
 | Condition or transition | Disposition | Evidence and publication consequence |
@@ -146,9 +154,9 @@ only S's amendment identity; the prior decision must become unusable even if
 the document's revision label is unchanged.
 
 These are reasoned falsifiers, not executed mutation tests. This contract adds
-no K21, M52, or S06 implementation/test evidence. Remaining acceptance includes
-reviewed publishable tuple-to-schema evidence, owning-runtime validation and
-negative tests, bounded FC04 acquisition/decoder proof, and any separately
-required real-build qualification. The broader native-readiness parent remains
+no K21, M52, or S06 implementation/test evidence. Remaining acceptance for
+automatic matching includes reviewed publishable tuple-to-schema evidence,
+owning-runtime validation and negative tests, and any separately required
+real-build qualification. The broader native-readiness parent remains
 open. Existing admission and trust remain
 unchanged; this page supplies no projection, control operation, or live write.

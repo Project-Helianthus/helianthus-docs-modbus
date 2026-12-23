@@ -742,8 +742,8 @@
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Native identity projection",
       "kind": "statement",
-      "value": "The currently enumerated operation is FC03 identity acquisition. This contract does not define an FC06 or FC16 control operation, so no control command is",
-      "reason": "FC03 identity acquisition is the only enumerated operation; no control command exists."
+      "value": "The enumerated operations are FC03 identity acquisition and the two FC04 input reads. This contract does not define an FC06 or FC16 control operation, so no control command is",
+      "reason": "The enumerated operations are the reads; no control command is constructed."
     },
     {
       "contract": "protocol_ii_identity",
@@ -774,32 +774,32 @@
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Identity tuple",
       "kind": "statement",
-      "value": "The bounded result of automatic matching is `NO_ADMISSIBLE_PROFILE`: there is no exact tuple and no typed field while the edition publishes no numeric device-type and version map.",
-      "reason": "Admitted profile result: none, with no exact tuple and no typed field."
+      "value": "Automatic matching has no result (`NO_ADMISSIBLE_PROFILE`), because the document has no map of device types.",
+      "reason": "Automatic matching has no result because no device-type map exists."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Identity tuple",
       "kind": "statement",
-      "value": "The exported opaque applicability value has no public successful constructor;",
-      "reason": "The applicability value cannot be constructed publicly."
+      "value": "The public constructor of the applicability value admits one configured selection of MAX, MID, or MAC with a unit from 1 through 254.",
+      "reason": "Applicability is constructed from a configured family selection."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Identity tuple",
       "kind": "statement",
-      "value": "externally constructible forms fail closed.",
-      "reason": "Externally constructed applicability fails closed."
+      "value": "The zero applicability value admits nothing.",
+      "reason": "The zero applicability value is closed."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Identity tuple",
       "kind": "statement",
-      "value": "Only an unexported synthetic in-package fixture helper may exercise the source-backed FC04 schema and mechanics. That helper cannot establish real-build qualification.",
-      "reason": "Only a synthetic in-package fixture exercises the schema and it qualifies no real build."
+      "value": "It refuses an empty or other family, unit 0 or 255, and contrary identity evidence.",
+      "reason": "The constructor refuses unsupported and contrary selections."
     },
     {
       "contract": "protocol_ii_fc04",
@@ -807,39 +807,39 @@
       "section": "## Identity tuple",
       "kind": "statement",
       "value": "its revision `1.24` is not treated as a",
-      "reason": "The manual revision is not a device-reported protocol value."
+      "reason": "The document revision is never read as a protocol register value."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Identity tuple",
       "kind": "statement",
-      "value": "protocol-register value.",
-      "reason": "The protocol value is a device-reported register value."
+      "value": "as a device-reported protocol-register value.",
+      "reason": "The document revision is never read as a protocol register value."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## Identity tuple",
       "kind": "statement",
-      "value": "Before enabling public typed admission, an owning source must establish one exact device-type, model-build, and protocol-value tuple tied to the FC04 schema.",
-      "reason": "Typed admission needs one exact device-type, model-build and protocol-value tuple."
+      "value": "Before an automatic match is possible, an owning source must establish one exact device-type, model-build, and protocol-value tuple tied to the FC04 schema.",
+      "reason": "Automatic matching requires one exact sourced tuple."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## FC04 monitoring foundation",
       "kind": "statement",
-      "value": "Because no automatic FC04 profile is admitted, the public FC04 decoder and observer fail closed and create no typed telemetry or observer.",
-      "reason": "Without an admitted profile the public decoder and observer fail closed."
+      "value": "With a configured family of MAX, MID, or MAC, the public FC04 decoder and observer produce typed telemetry.",
+      "reason": "A configured family is decoded."
     },
     {
       "contract": "protocol_ii_fc04",
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "## FC04 monitoring foundation",
       "kind": "statement",
-      "value": "fixture exercises exactly one input-register slice: zero-based offsets 0 through 58 inclusive (59 words).",
-      "reason": "The fixture exercises exactly one input-register slice."
+      "value": "The earlier frozen fixture covered zero-based offsets 0 through 58 inclusive (59 words).",
+      "reason": "The 59-word fixture is named only as history."
     },
     {
       "contract": "protocol_ii_fc04",
@@ -958,8 +958,8 @@
       "page": "protocols/growatt/protocol-ii-readonly-v1.md",
       "section": "### Monitoring feature inventory",
       "kind": "statement",
-      "value": "It does not currently admit a typed profile or close the broader `NATIVE-07-GROWATT-II` monitoring feature.",
-      "reason": "The foundation admits no typed profile and does not close the monitoring feature."
+      "value": "The configured profile is the typed profile for MAX, MID, and MAC. It does not close the broader `NATIVE-07-GROWATT-II` monitoring feature.",
+      "reason": "The profile is typed and the broader monitoring feature stays open."
     },
     {
       "contract": "protocol_ii_source_matrix",
@@ -990,224 +990,304 @@
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Bounded profile result",
       "kind": "statement",
-      "value": "`NO_ADMISSIBLE_PROFILE`: there is no exact device-type, model-build, and device-reported protocol-value tuple, and there is no typed field.",
-      "reason": "Admitted profile result: none, with no exact tuple and no typed field."
+      "value": "Configured profile: for a caller-selected family MAX, MID, or MAC, the driver reads input words 0 through 249 in two FC04 reads of 125 words, at offsets 0 and 125, decodes them, and publishes the inverter.",
+      "reason": "The matrix names the two reads and the three families."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Bounded profile result",
+      "kind": "statement",
+      "value": "Automatic matching: `NO_ADMISSIBLE_PROFILE` is the result, because the document has no map of device types.",
+      "reason": "Automatic matching is stated as without a result."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Bounded profile result",
+      "kind": "statement",
+      "value": "There is no exact device-type, model-build, and device-reported protocol-value tuple.",
+      "reason": "No exact tuple exists for automatic matching."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "statement",
-      "value": "`implemented` would require a publicly admitted exact tuple and is absent.",
-      "reason": "The implemented disposition needs a publicly admitted exact tuple."
+      "value": "`published` is decoded and published in the facts of the driver.",
+      "reason": "The dispositions state what the driver does."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| exact device type, model-build pair, and device-reported protocol value | evidence-needed | the source identifies the TL3-X MAX/MID/MAC map but does not map these three values together | publishable provider-owned evidence that binds one exact tuple to this FC04 schema |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| exact device type, model-build pair, and device-reported protocol value | unknown | `growatt-rtu-v1.24` pp. 11, 13, 14 | positions at holding words 43, 82, 83, and 88; 207 as an example of V2.07; no map of device types | no automatic match; the configured family selects the profile |",
+      "reason": "Disposition, document page and driver behaviour for exact device type, model-build pair, and device-reported protocol value."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| inverter run state | evidence-needed | schema-only synthetic fixture mechanics at offset 0 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| inverter run state | published | `growatt-rtu-v1.24` p. 47 | word 0, with 0 waiting, 1 normal, and 3 fault | operating state idle or generating, or fault present; any other value yields no telemetry record |",
+      "reason": "Disposition, document page and driver behaviour for inverter run state."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| aggregate PV input power | evidence-needed | schema-only synthetic fixture mechanics at offsets 1-2 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| aggregate PV input power | published | `growatt-rtu-v1.24` p. 47 | words 1-2, 0.1 W | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for aggregate PV input power."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| aggregate output power | evidence-needed | schema-only synthetic fixture mechanics at offsets 35-36 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| aggregate output power | published | `growatt-rtu-v1.24` p. 48 | words 35-36, 0.1 W | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for aggregate output power."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| grid frequency | evidence-needed | schema-only synthetic fixture mechanics at offset 37 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| grid frequency | published | `growatt-rtu-v1.24` p. 48 | word 37, 0.01 Hz | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for grid frequency."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| phase 1 grid voltage and output current | evidence-needed | schema-only synthetic fixture mechanics at offsets 38-39 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| phase 1 grid voltage and output current | published | `growatt-rtu-v1.24` p. 48 | words 38 and 39, 0.1 V and 0.1 A | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for phase 1 grid voltage and output current."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| phase 2 grid voltage and output current | evidence-needed | schema-only synthetic fixture mechanics at offsets 42-43 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| phase 2 grid voltage and output current | published | `growatt-rtu-v1.24` p. 48 | words 42 and 43, 0.1 V and 0.1 A | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for phase 2 grid voltage and output current."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| phase 3 grid voltage and output current | evidence-needed | schema-only synthetic fixture mechanics at offsets 46-47 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| phase 3 grid voltage and output current | published | `growatt-rtu-v1.24` p. 48 | words 46 and 47, 0.1 V and 0.1 A | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for phase 3 grid voltage and output current."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| generated energy today | evidence-needed | schema-only synthetic fixture mechanics at offsets 53-54 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| generated energy today | published | `growatt-rtu-v1.24` p. 48 | words 53-54, 0.1 kWh | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for generated energy today."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| generated energy total | evidence-needed | schema-only synthetic fixture mechanics at offsets 55-56 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| generated energy total | published | `growatt-rtu-v1.24` p. 48 | words 55-56, 0.1 kWh | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for generated energy total."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| total work time | evidence-needed | schema-only synthetic fixture mechanics at offsets 57-58 | the exact tuple plus an admitted bounded FC04 acquisition and decoder test |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| total work time | decoded | `growatt-rtu-v1.24` p. 48 | words 57-58, 0.5 s | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for total work time."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| per-PV voltage | unknown | no selected-tuple applicability or bounded acquisition is established | an exact field definition, selected-tuple applicability, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| per-PV voltage | published | `growatt-rtu-v1.24` pp. 47-48 | word 3 + 4(n-1) for PV inputs 1 through 8, 0.1 V | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for per-PV voltage."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| per-PV current | unknown | no selected-tuple applicability, signedness, or bounded acquisition is established | an exact field definition, selected-tuple applicability and signedness, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| per-PV current | published | `growatt-rtu-v1.24` pp. 47-48 | word 4 + 4(n-1) for PV inputs 1 through 8, 0.1 A | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for per-PV current."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| per-PV power | unknown | no selected-tuple applicability or bounded acquisition is established | an exact field definition, selected-tuple applicability, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| per-PV power | published | `growatt-rtu-v1.24` pp. 47-48 | words from 5 + 4(n-1) for PV inputs 1 through 8, 0.1 W | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for per-PV power."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| per-phase output power | unknown | no selected-tuple semantics, units, or composition are established | an exact field definition, selected-tuple applicability, units/composition, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| per-phase output power | decoded | `growatt-rtu-v1.24` p. 48 | words 40-41, 44-45, and 48-49, 0.1 VA | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for per-phase output power."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| line-to-line voltage | unknown | no selected-tuple semantics, units, or composition are established | an exact field definition, selected-tuple applicability, units/composition, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| line-to-line voltage | decoded | `growatt-rtu-v1.24` p. 48 | words 50 through 52, 0.1 V | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for line-to-line voltage."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| inverter temperature | evidence-needed | the source supplies 0.1 C at offset 93, but not signedness, invalid handling, or selected-tuple applicability | an exact field definition with signedness and invalid handling, selected-tuple applicability, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| per-PV and total PV energy | decoded | `growatt-rtu-v1.24` pp. 48-49 | words 59 through 92, 0.1 kWh | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for per-PV and total PV energy."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| internal IPM temperature | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| inverter temperature | published | `growatt-rtu-v1.24` p. 49 | word 93, 0.1 degrees Celsius; no signedness | unsigned word at 0.1 degrees Celsius |",
+      "reason": "Disposition, document page and driver behaviour for inverter temperature."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| boost temperature | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| internal IPM temperature | raw | `growatt-rtu-v1.24` p. 49 | word 94, 0.1 degrees Celsius; no signedness | keeps the named native word |",
+      "reason": "Disposition, document page and driver behaviour for internal IPM temperature."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| power factor | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| boost temperature | raw | `growatt-rtu-v1.24` p. 49 | word 95, 0.1 degrees Celsius; no signedness | keeps the named native word |",
+      "reason": "Disposition, document page and driver behaviour for boost temperature."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| derating | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, enum/sentinel handling, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| battery and bus voltage | decoded | `growatt-rtu-v1.24` p. 49 | words 97 through 99, 0.1 V | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for battery and bus voltage."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| fault facts | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, enum/bitfield/sentinel handling, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| power factor | raw | `growatt-rtu-v1.24` p. 49 | word 100, range 0 through 20000; no unit or conversion | keeps the named native word |",
+      "reason": "Disposition, document page and driver behaviour for power factor."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| warning facts | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, enum/bitfield/sentinel handling, and bounded acquisition/decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| real output power percent and output power limit | decoded | `growatt-rtu-v1.24` pp. 49-50 | word 101 at 1 percent and words 102-103 at 0.1 W | unsigned value at that scale |",
+      "reason": "Disposition, document page and driver behaviour for real output power percent and output power limit."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| storage or battery overlays | unknown | no selected-tuple overlay definition is established | an exact overlay contract with selected-tuple applicability, bounded acquisition, and decoder tests |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| derating | decoded | `growatt-rtu-v1.24` p. 50 | word 104 with its code list | the codes 0 through 9; another code stays raw |",
+      "reason": "Disposition, document page and driver behaviour for derating."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| every otherwise unlisted offset 59-124 | unknown | no field-specific selected-tuple definition is established | an exact field definition, selected-tuple applicability, and bounded acquisition/decoder tests for each offset |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| fault facts | raw | `growatt-rtu-v1.24` pp. 50, 52, 53, 55 | codes in words 105, 107, 115, and 181; bits in words 177 and 229 | keeps the codes native, word 115 named with MAX only; gives the documented bits of words 177 and 229 |",
+      "reason": "Disposition, document page and driver behaviour for fault facts."
     },
     {
       "contract": "protocol_ii_source_matrix",
       "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
       "section": "## Requested field disposition",
       "kind": "row",
-      "value": "| FC06, FC16, and every other control operation | unsupported | this read-only version enumerates no control operation | a separate exact operation contract; this matrix does not authorize a real-device write |",
-      "reason": "Disposition table row: requested fact, disposition, supported fact and closure criterion."
+      "value": "| warning facts | raw | `growatt-rtu-v1.24` pp. 50, 53 | words 110 through 112, 179, and 180 | keeps the native words; word 112 is named with MAX only |",
+      "reason": "Disposition, document page and driver behaviour for warning facts."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| storage or battery overlays | raw | `growatt-rtu-v1.24` pp. 50-51 | words 108, 109, and 112 through 120 with storage qualifiers | selects no storage qualifier |",
+      "reason": "Disposition, document page and driver behaviour for storage or battery overlays."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| PID status and earth voltage and current | raw | `growatt-rtu-v1.24` p. 51 | words 125 through 140 for PID or MAX HV, and word 141 | keeps words 125 through 140 raw and decodes the status in word 141 |",
+      "reason": "Disposition, document page and driver behaviour for PID status and earth voltage and current."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| string voltage and current | decoded | `growatt-rtu-v1.24` pp. 51-52 | words 142 through 173, 0.1 V and signed 0.1 A | unsigned voltage and signed current at that scale |",
+      "reason": "Disposition, document page and driver behaviour for string voltage and current."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| string condition bits | decoded | `growatt-rtu-v1.24` p. 52 | words 174 through 176 and 178 | one value per documented bit |",
+      "reason": "Disposition, document page and driver behaviour for string condition bits."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| isolation, compensation, apparent and reactive power, and arc-fault readings | decoded | `growatt-rtu-v1.24` pp. 54-55 | words 200 through 238 with their units and codes | the values and bit flags the input register source table lists; the others stay raw |",
+      "reason": "Disposition, document page and driver behaviour for isolation, compensation, apparent and reactive power, and arc-fault readings."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| aging-test flags | decoded | `growatt-rtu-v1.24` p. 53 | words 198 and 199, with 0 or 1 | the flag; another value stays raw |",
+      "reason": "Disposition, document page and driver behaviour for aging-test flags."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| every other word from 0 through 249 | raw | `growatt-rtu-v1.24` pp. 49-51, 53, 55-56 | reserved, debug, and undescribed words and the rows without a usable unit | keeps the native word |",
+      "reason": "Disposition, document page and driver behaviour for every other word from 0 through 249."
+    },
+    {
+      "contract": "protocol_ii_source_matrix",
+      "page": "protocols/growatt/protocol-ii-source-profile-matrix-v1.md",
+      "section": "## Requested field disposition",
+      "kind": "row",
+      "value": "| FC06, FC16, and every other control operation | unsupported | none | this read-only version enumerates no control operation | a separate exact operation contract; this matrix does not authorize a real-device write |",
+      "reason": "Disposition, document page and driver behaviour for FC06, FC16, and every other control operation."
     },
     {
       "contract": "protocol_ii_source_matrix",
@@ -1520,6 +1600,110 @@
       "kind": "statement",
       "value": "The frozen 0 through 58 fixture remains historical evidence and supplies no current admissible record width.",
       "reason": "The implementation companion keeps the frozen fixture historical."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Scope",
+      "kind": "statement",
+      "value": "The driver then reads input words 0 through 249 in two FC04 reads of 125 words, at offsets 0 and 125, decodes them, and publishes the inverter.",
+      "reason": "The page names the two reads of the configured profile."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Scope",
+      "kind": "statement",
+      "value": "A caller selects the family MAX, MID, or MAC for a configured endpoint and unit.",
+      "reason": "The page names the three families."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Scope",
+      "kind": "statement",
+      "value": "Automatic matching has no result, because the document has no map of device types.",
+      "reason": "Automatic matching is stated as without a result."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## FC04 monitoring foundation",
+      "kind": "statement",
+      "value": "With MAX it types word 113 as the real output power percent; with MID or MAC the word stays raw.",
+      "reason": "The family qualifier follows the decoder."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## FC04 monitoring foundation",
+      "kind": "statement",
+      "value": "None of the three families selects the Storage Power, SPA, PID, or MAX HV flyspan qualifier, so words 108, 109, 116 through 120, and 125 through 140 stay raw.",
+      "reason": "Unselected qualifiers leave their words raw."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## FC04 monitoring foundation",
+      "kind": "statement",
+      "value": "The managed driver publishes the aggregate PV input power, the aggregate AC output power, the grid frequency, the generated energy of today and in total, the inverter temperature, the run state, the voltage and current of the three phases, and the voltage, current, and power of PV inputs 1 through 8.",
+      "reason": "The page names the published inverter values."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Input register source table",
+      "kind": "row",
+      "value": "| 0 | inverter run state | one unsigned word | 0 waiting; 1 normal; 3 fault | live | typed; any other code yields no telemetry record |",
+      "reason": "An unlisted run state rejects the whole record."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Input register source table",
+      "kind": "row",
+      "value": "| 93 | inverter temperature | one word, 0.1 degrees Celsius; signedness not stated | reading | live | typed |",
+      "reason": "Word 93 is typed."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Input register source table",
+      "kind": "row",
+      "value": "| 94 | inverter IPM temperature | one word, 0.1 degrees Celsius; signedness not stated | reading | live | raw |",
+      "reason": "Word 94 stays a native word."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Input register source table",
+      "kind": "row",
+      "value": "| 113 | real output power percent, or daily AC-charge energy low word | percent 0 through 100 for MAX; 0.1 kWh low word paired with word 112 for storage | MAX or storage; raw when the qualifier is absent, inapplicable, or matches both | live | typed with MAX; raw with MID and MAC |",
+      "reason": "Word 113 is typed for MAX only."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-readonly-v1.md",
+      "section": "## Input register source table",
+      "kind": "row",
+      "value": "| 126 | PV1 positive-to-earth current | one signed word, 0.1 mA, range -10 through 10 mA | PID | live | raw |",
+      "reason": "No family selects the PID qualifier."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-fc04-admission-record-v1.md",
+      "section": "## Scope and current evidence",
+      "kind": "statement",
+      "value": "For a caller-selected family MAX, MID, or MAC, the driver reads input words 0 through 249 in two FC04 reads of 125 words, at offsets 0 and 125, decodes them, and publishes the inverter.",
+      "reason": "The record page names the two reads and the three families."
+    },
+    {
+      "contract": "protocol_ii_fc04",
+      "page": "protocols/growatt/protocol-ii-fc04-admission-record-v1.md",
+      "section": "## Scope and current evidence",
+      "kind": "statement",
+      "value": "`NO_ADMISSIBLE_PROFILE` remains the automatic-matching result, because the document has no map of device types.",
+      "reason": "The record page limits the no-profile result to automatic matching."
     }
   ]
 }
