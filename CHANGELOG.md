@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Growatt Protocol II pages state the configured profile that the driver
+  uses for MAX, MID, and MAC: two FC04 reads of 125 words for input words 0
+  through 249, the values it publishes, and the words it keeps raw. The matrix
+  cites the document, version, and page of each field. Automatic matching stays
+  without a result, because the document has no map of device types.
 - The Wall Connector Gen 3 current limit is admitted on 24.44.3 and every later
   version, each using the layout of the highest documented version that is not
   above it. A caller can state a lifetime of 0 to 86399 s; a limit without one

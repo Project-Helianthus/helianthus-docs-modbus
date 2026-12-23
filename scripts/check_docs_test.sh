@@ -971,12 +971,17 @@ for mutation in \
   's/aggregate PV input power/aggregate DC input power/' \
   's/0.01 Hz/0.1 Hz/' \
   's/0.5 s/1 s/' \
-  's/does not currently admit a typed profile/does publicly admit a typed profile/' \
-  's/no public successful constructor/a public successful constructor/' \
-  's/externally constructible forms fail closed/externally constructible forms admit telemetry/' \
-  's/cannot establish real-build qualification/establishes real-build qualification/' \
+  's/in two FC04 reads of 125/in one FC04 read of 125/' \
+  's/A caller selects the family MAX, MID, or MAC/A caller selects the family MAX or MID/' \
+  's/because the document has no map of device$/although the document has a map of device/' \
+  's/the public FC04 decoder and$/the public FC04 decoder and no/' \
+  's/^close the broader/complete the broader/' \
+  's/^applicability value admits nothing/applicability value admits telemetry/' \
+  's/unit 0 or 255, and contrary identity/unit 0 or 255, and any identity/' \
   's/an owning source must establish/manual revision evidence may establish/' \
-  's/fail closed and create no typed telemetry or observer/admit telemetry and create an observer/' \
+  's/With MAX it types word 113/With MID it types word 113/' \
+  's/| live | typed with MAX; raw with MID and MAC |$/| live | typed |/' \
+  's/| PID | live | raw |$/| PID | live | typed |/' \
   's/Modbus exception, missing/Modbus exception, optional/' \
   's/its revision `1.24` is not treated/its revision `1.24` is treated/'; do
   sed "$mutation" "$protocol_ii_document" > "$protocol_ii_fc04_fixture"
@@ -994,16 +999,15 @@ for mutation in \
   's/growatt-rtu-v1\.24/growatt-rtu-v1.25/' \
   's/`\([0-9a-f]\)\([0-9a-f]\{63\}\)`/`\2\1`/' \
   's/NO_ADMISSIBLE_PROFILE/ADMISSIBLE_PROFILE/' \
-  's/there is no exact device-type, model-build, and/there is one exact device-type, model-build, and/' \
-  's/every otherwise unlisted offset 59-124/every remaining offset 59-124/' \
-  's/| per-PV voltage | unknown/| per-PV voltage | implemented/' \
+  's/^model-build, and device-reported protocol-value tuple\./model-build tuple./' \
+  's/in two FC04 reads of 125 words, at offsets 0 and$/in one FC04 read of 125 words, at offsets 0 and/' \
+  's/for a caller-selected family MAX, MID, or MAC/for a caller-selected family MAX or MID/' \
+  's/| per-PV voltage | published/| per-PV voltage | unknown/' \
+  's/| internal IPM temperature | raw/| internal IPM temperature | published/' \
   's/| FC06, FC16, and every other control operation | unsupported/| FC06, FC16, and every other control operation | implemented/' \
-  's/selected-tuple applicability and signedness, and bounded acquisition\/decoder tests/selected-tuple applicability and bounded acquisition\/decoder tests/' \
-  's/signedness and invalid handling, selected-tuple applicability/selected-tuple applicability/' \
-  's/selected-tuple applicability, units\/composition, and bounded acquisition\/decoder tests/selected-tuple applicability and bounded acquisition\/decoder tests/' \
-  's/selected-tuple applicability, enum\/bitfield\/sentinel handling, and bounded acquisition\/decoder tests/selected-tuple applicability and bounded acquisition\/decoder tests/' \
-  's/an exact overlay contract with selected-tuple applicability/an exact overlay contract/' \
-  's/bounded acquisition\/decoder tests for each offset/bounded acquisition\/decoder tests/'; do
+  's/`growatt-rtu-v1.24` p. 49 | word 93/`growatt-rtu-v1.24` p. 50 | word 93/' \
+  's/unsigned voltage and signed current at that scale/unsigned values at that scale/' \
+  's/selects no storage qualifier/selects the storage qualifier/'; do
   sed "$mutation" "$protocol_ii_matrix" > "$protocol_ii_matrix_fixture"
   if "$repo_root/scripts/check_docs.sh" --check-growatt-protocol-ii-source-matrix "$protocol_ii_matrix_fixture"; then
     echo "Growatt Protocol II source matrix mutation was accepted: $mutation" >&2
