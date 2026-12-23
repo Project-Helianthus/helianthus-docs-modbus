@@ -41,18 +41,23 @@ For message bodies and application behaviour, use the TEDAPI specification's
 [behavioural rules](tedapi-specification.md#7-behavioural-rules-and-state-machines)
 and [message schema](tedapi-specification.md#9-message-schema-definitions).
 On firmware 26.34.0 a zero current or zero timeout removes the provisional
-limit. This does not establish zero semantics for other builds, turn an omitted
-field into a typed zero, or add a driver command.
+limit. This does not establish zero semantics for other documented layouts or
+turn an omitted field into a typed zero. The current-limit operation contract
+states where the driver sends this form.
 
 Persistent and provisional limits remain distinct.
 
-The driver admits the t25 request with a same-tag reply on `26.34.0` and
-`26.42.0`. On `24.44.3` it requires both `provisional_set_qualified` for
-t25 to t26 and `provisional_readback_qualified` for t27 to t28. Every other
-build is refused. Only a matching t27 to t28 readback in the same lifecycle
-generation confirms the applied state.
+The driver admits the current-limit operation on `24.44.3` and every later
+version, and refuses an earlier or unidentified version. A version uses the
+layout of the highest documented version, `24.44.3`, `26.34.0` or `26.42.0`,
+that is not above it. With the layouts of `26.34.0` and `26.42.0` the t25
+request has a same-tag reply. With the layout of `24.44.3` the driver requires
+both `provisional_set_qualified` for t25 to t26 and
+`provisional_readback_qualified` for t27 to t28. Only a matching t27 to t28
+readback in the same lifecycle generation confirms the applied state.
 The [current-limit operation contract](gen3-current-limit-operation-v1.md)
-governs admission and confirmation; persistent settings are not a driver setter, and
+governs admission and confirmation; the stored maximum current write is not a
+setter of the provisional limit, and
 generic enable and disable are outside its scope. The driver rejects malformed
 encodings and duplicate documented singular members while retaining unknown
 members as native bytes. A readback alone does not establish that an intervening

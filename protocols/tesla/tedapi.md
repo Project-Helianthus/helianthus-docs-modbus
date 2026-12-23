@@ -21,7 +21,7 @@ semantic projection. Driver records retain complete bounded native payloads
 with version, function, direction and outcome.
 
 The [current-limit operation contract](gen3-current-limit-operation-v1.md)
-governs the separately admitted provisional current-limit mutation. Persistent
-installation settings are a defined TEDAPI operation, not a driver setter.
+governs the separately admitted provisional current-limit mutation and the write
+of the stored maximum current, which sends the persistent installation settings.
 The specification does not enable additional driver operations or grant
 operation authority, including generic enable or disable.

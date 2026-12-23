@@ -414,14 +414,19 @@ class TeslaContractRules(unittest.TestCase):
             ('gen3-read-acquisition-v1.md', 'read_acquisition'),
         )
         mutations = (
-            ('same-tag reply on `26.34.0`', 'same-tag reply on `26.34.1`'),
-            ('and `26.42.0`. On', 'and `26.42.1`. On'),
-            ('On `24.44.3` it requires both', 'On `24.44.4` it requires both'),
+            ('operation on `24.44.3` and every later', 'operation on `24.44.4` and every later'),
+            ('and every later version', 'and every listed version'),
+            ('refuses an earlier or unidentified', 'admits an earlier or unidentified'),
+            ('layout of the highest documented version', 'layout of the lowest documented version'),
+            ('that is not above it', 'that is not below it'),
+            ('`24.44.3`, `26.34.0` or `26.42.0`, that', '`24.44.3`, `26.34.1` or `26.42.0`, that'),
+            ('`26.34.0` or `26.42.0`, that', '`26.34.0` or `26.42.1`, that'),
+            ('With the layouts of `26.34.0`', 'With the layouts of `26.34.1`'),
+            ('request has a same-tag reply', 'request has a t26 reply'),
+            ('With the layout of `24.44.3` the driver requires', 'With the layout of `24.44.4` the driver requires'),
             ('`provisional_set_qualified` for', '`provisional_set_optional` for'),
             ('`provisional_readback_qualified` for', '`provisional_readback_optional` for'),
-            ('with a same-tag reply on', 'with a t26 reply on'),
             ('for t25 to t26', 'for t25 to t25'),
-            ('Every other build is refused.', 'Every other build is admitted.'),
             ('Only a matching t27 to t28 readback', 'Any t27 to t28 readback'),
             ('matching t27 to t28 readback', 'matching t27 to t29 readback'),
             ('readback in the same lifecycle generation', 'readback in any generation'),
@@ -430,7 +435,7 @@ class TeslaContractRules(unittest.TestCase):
             page = TESLA + name
             document = self.copies[page]
             original = ' '.join(document.read_text(encoding='utf-8').split())
-            self.assertEqual(original.count('The driver admits the t25 request'), 1, page)
+            self.assertEqual(original.count('The driver admits the current-limit operation'), 1, page)
             for old, new in mutations:
                 with self.subTest(page=page, clause=old):
                     self.assertIn(old, original)
@@ -458,15 +463,14 @@ class TeslaContractRules(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.restore(page)
 
-    def test_both_pages_name_the_release_current_of_each_build(self):
+    def test_both_pages_name_the_release_current_of_each_layout(self):
         mutations = (
             ('On `24.44.3` the configured current of a release', 'On `24.44.4` the configured current of a release'),
-            ('of the latest t28 in the same lifecycle generation. On `26.34.0`',
-             'of the first t28 in the same lifecycle generation. On `26.34.0`'),
-            ('the latest t28 in the same lifecycle generation. On `26.34.0`',
-             'the latest t28 in any lifecycle generation. On `26.34.0`'),
-            ('On `26.34.0` and `26.42.0` it is', 'On `26.34.1` and `26.42.0` it is'),
-            ('and `26.42.0` it is', 'and `26.42.1` it is'),
+            ('of the latest t28 in the same lifecycle generation. On `26.42.0`',
+             'of the first t28 in the same lifecycle generation. On `26.42.0`'),
+            ('the latest t28 in the same lifecycle generation. On `26.42.0`',
+             'the latest t28 in any lifecycle generation. On `26.42.0`'),
+            ('On `26.42.0` it is', 'On `26.42.1` it is'),
             ('it is `maxOutputCurrentAmps` of', 'it is `configuredCurrentLimitAmps` of'),
             ('settings in the t5 to t6 reply', 'settings in the t27 to t28 reply'),
             ('reads before t25; the current of the t28', 'reads after t25; the current of the t28'),
@@ -475,6 +479,109 @@ class TeslaContractRules(unittest.TestCase):
         for name, contract in (('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping'),
                                ('gen3-current-limit-operation-v1.md', 'current_limit_operation')):
             self.assert_each_clause_is_pinned(name, contract, mutations)
+
+    def test_version_names_stand_for_their_layout(self):
+        self.assert_each_clause_is_pinned('gen3-current-limit-operation-v1.md', 'current_limit_operation', (
+            ('every version that uses that layout', 'only that version'),
+            ('keeps the versions the specification names', 'covers every later version'),
+            ('the specification states no behaviour', 'the specification states the same behaviour'),
+            ('MID `25.2.2` follows the same rule', 'MID `25.2.2` is refused'),
+        ))
+
+    def test_lifetime_is_a_caller_parameter(self):
+        self.assert_each_clause_is_pinned('gen3-current-limit-operation-v1.md', 'current_limit_operation', (
+            ('as 0 to 86399 s', 'as 1 to 86399 s'),
+            ('as 0 to 86399 s', 'as 0 to 900 s'),
+            ('lifetime is sent with it and is not renewed', 'lifetime is sent with 900 seconds'),
+            ('is sent with 900 seconds and renewed', 'is sent with 600 seconds and renewed'),
+            ('renewed every 300 seconds; both', 'renewed every 600 seconds; both'),
+            ('choice of the driver. The provisional timeout', 'rule of the station. The provisional timeout'),
+            ('A stated lifetime of 0 is sent as 0.', 'A stated lifetime of 0 is sent as 900.'),
+            ('removes the limit and sets no inhibit', 'keeps the limit and sets the inhibit'),
+            ('While a limit without a stated lifetime', 'While a limit with any lifetime'),
+            ('A limit with a stated lifetime is not renewed.', 'A limit with a stated lifetime is renewed.'),
+        ))
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('as 0 to 86399 s', 'as 0 to 900 s'),
+            ('is sent with 900 seconds and renewed every 300 seconds', 'is sent once'),
+            ('A limit with a stated lifetime is not renewed.', 'A limit with a stated lifetime is renewed.'),
+            ('names no SemReg argument', 'names a SemReg argument'),
+        ))
+
+    def test_the_station_checks_the_value(self):
+        self.assert_each_clause_is_pinned('gen3-current-limit-operation-v1.md', 'current_limit_operation', (
+            ('No bound is read before a set, and', 'A bound is read before a set, and'),
+            ('holds no maximum of its own', 'holds a maximum of 32 A'),
+            ('For 26.34.0 and 26.42.0 the specification states', 'For every version the specification states'),
+            ('9 `FAILED_PRECONDITION`', '5 `NOT_FOUND`'),
+            ('It holds no non-zero stored capacity.', 'It holds a stored capacity.'),
+            ('3 `INVALID_ARGUMENT`', '7 `PERMISSION_DENIED`'),
+            ('above the stored capacity, or', 'below the stored capacity, or'),
+            ('the timeout is above 86399', 'the timeout is above 900'),
+            ('13 `INTERNAL`', '14 `UNAVAILABLE`'),
+            ('It cannot queue the command.', 'It cannot read the command.'),
+            ('That status goes to the caller.', 'That status is dropped.'),
+            ('does not state these checks', 'states these checks'),
+            ('which installation setting holds the stored capacity', 'that the setting holds the stored capacity'),
+            ('refused before send. Non-integer', 'sent as 6 A. Non-integer'),
+            ('No bound is read before a set; the station decides', 'The bound is read before a set; the driver decides'),
+        ))
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('No bound is read before a set. The station', 'A bound is read before a set. The station'),
+            ('its status 9, 3 or 13 goes to the caller', 'its status stays in the driver'),
+            ('No bound is read for a current of at least 6 A', 'The bound is read for a current of at least 6 A'),
+        ))
+
+    def test_release_follows_the_layout(self):
+        self.assert_each_clause_is_pinned('gen3-current-limit-operation-v1.md', 'current_limit_operation', (
+            ('A release ends the renewal', 'A release keeps the renewal'),
+            ('With the layout of `26.34.0` the removal form', 'With the layout of `26.42.0` the removal form'),
+            ('sends t25 with current 0, a timeout', 'sends t25 with current 6, a timeout'),
+            ('a timeout of 0, and inhibit false', 'a timeout of 900, and inhibit false'),
+            ('a timeout of 0, and inhibit false', 'a timeout of 0, and inhibit true'),
+            ('with no timeout and no inhibit', 'with a timeout and no inhibit'),
+            ('With the layouts of `24.44.3` and `26.42.0` no removal', 'With the layouts of `24.44.3` no removal'),
+            ('configured current, a timeout of 900 seconds, and inhibit false',
+             'configured current, a timeout of 0 seconds, and inhibit false'),
+            ('no release t25 is sent and no release is confirmed', 'a release t25 is sent and the release is confirmed'),
+            ('The renewal ends, and the limit', 'The renewal continues, and the limit'),
+            ('runs out by itself', 'stays'),
+            ('and not for other versions', 'and for other versions'),
+            ('matching t28 in the same lifecycle generation. The release', 'same-tag reply. The release'),
+            ('it is the matching reply of the removal form of a release', 'it confirms nothing'),
+        ))
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('A release ends the renewal', 'A release keeps the renewal'),
+            ('current 0, a timeout of 0, inhibit false', 'the configured current'),
+            ('The renewal ends, and the limit', 'The renewal continues, and the limit'),
+            ('is still a set, not a release', 'is a release'),
+        ))
+
+    def test_stored_maximum_current_write_is_pinned(self):
+        self.assert_each_clause_is_pinned('gen3-current-limit-operation-v1.md', 'current_limit_operation', (
+            ('four settings members `maxOutputCurrentAmps`', 'one settings member `maxOutputCurrentAmps`'),
+            ('`gmiMode`, `country` and', '`country` and'),
+            ('`country` and `thirdPartyVehicleMode` (TEDAPI', '`thirdPartyVehicleMode` (TEDAPI'),
+            ('and `thirdPartyVehicleMode` (TEDAPI', '(TEDAPI'),
+            ('The t5 to t6 read returns', 'The t27 to t28 read returns'),
+            ('keeps the other three values', 'clears the other three values'),
+            ('The t7 request carries all four members', 'The t7 request carries the current alone'),
+            ('The answer of the station is the result', 'The sent value is the result'),
+            ('the station accepts and returns 20 and 32', 'the station accepts 6 to 32'),
+            ('holds none of its own', 'holds 32 A'),
+            ('does not state the effect of omitted members', 'states that omitted members are kept'),
+            ('while settings are already stored is not specified', 'while settings are already stored is specified'),
+            ('gives nothing to replace, and no t7 is sent', 'is replaced by defaults, and t7 is sent'),
+            ('neither for 24.44.3', 'also for 24.44.3'),
+            ('use one lifecycle generation', 'may use two lifecycle generations'),
+            ('It is never retried and never renewed.', 'It is retried until it succeeds.'),
+        ))
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('reads the four settings members', 'reads the current'),
+            ('sends all four, and', 'sends the current, and'),
+            ('the answer of the station is the result', 'the sent value is the result'),
+            ('does not state the effect of omitted members', 'states that omitted members are kept'),
+        ))
 
     def test_charging_power_mapping_is_pinned(self):
         self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
@@ -496,6 +603,10 @@ class TeslaContractRules(unittest.TestCase):
             ('`evse.capability.set_supply` on', '`evse.capability.set_enable` on'),
             ('on `evse.service.evse` and', 'on `evse.service.connector` and'),
             ('the argument `evse.status.supply`.', 'the argument `evse.status.connection`.'),
+            ('and the version admission of', 'and no admission of'),
+            ('including 0 A, is refused before send', 'including 0 A, is sent'),
+            ('no station current is known before the send', 'the station current is read first'),
+            ('runs out with the timeout of its last t25', 'stays until it is released'),
             ('`evse.status.supply.disabled` sends the pause', '`evse.status.supply.disabled` sends the release'),
             ('sends the set of this current in whole amperes, rounded down',
              'sends the set of this current in whole amperes, rounded up'),
@@ -505,11 +616,6 @@ class TeslaContractRules(unittest.TestCase):
             ('follows the readback, not the request', 'follows the request'),
             ('A t28 that reports an inhibit reads `disabled`', 'A t28 that reports an inhibit reads `charging_enabled`'),
             ('reports no pause, and later reads', 'reports a pause, and later reads'),
-        ))
-
-    def test_the_set_bound_is_not_stated_for_a_release(self):
-        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
-            ('For a positive set, the mapping', 'For a positive set or release, the mapping'),
         ))
 
 
