@@ -443,6 +443,75 @@ class TeslaContractRules(unittest.TestCase):
                     self.assertIn(' confirms the applied state.', result.stderr)
                     self.restore(page)
 
+    def assert_each_clause_is_pinned(self, name, contract, mutations):
+        """Each (clause, replacement) pair alone must fail the page's contract."""
+        page = TESLA + name
+        document = self.copies[page]
+        for old, new in mutations:
+            with self.subTest(page=page, clause=old):
+                text = document.read_text(encoding='utf-8')
+                pattern = re.compile(r'\s+'.join(map(re.escape, old.split())))
+                mutated, changed = pattern.subn(lambda _: new, text, count=1)
+                self.assertEqual(changed, 1)
+                document.write_text(mutated, encoding='utf-8')
+                result = self.run_contract(contract)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.restore(page)
+
+    def test_both_pages_name_the_release_current_of_each_build(self):
+        mutations = (
+            ('On `24.44.3` the configured current of a release', 'On `24.44.4` the configured current of a release'),
+            ('of the latest t28 in the same lifecycle generation. On `26.34.0`',
+             'of the first t28 in the same lifecycle generation. On `26.34.0`'),
+            ('the latest t28 in the same lifecycle generation. On `26.34.0`',
+             'the latest t28 in any lifecycle generation. On `26.34.0`'),
+            ('On `26.34.0` and `26.42.0` it is', 'On `26.34.1` and `26.42.0` it is'),
+            ('and `26.42.0` it is', 'and `26.42.1` it is'),
+            ('it is `maxOutputCurrentAmps` of', 'it is `configuredCurrentLimitAmps` of'),
+            ('settings in the t5 to t6 reply', 'settings in the t27 to t28 reply'),
+            ('reads before t25; the current of the t28', 'reads after t25; the current of the t28'),
+            ('the current of the t28 is not used', 'the current of the t28 is used'),
+        )
+        for name, contract in (('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping'),
+                               ('gen3-current-limit-operation-v1.md', 'current_limit_operation')):
+            self.assert_each_clause_is_pinned(name, contract, mutations)
+
+    def test_charging_power_mapping_is_pinned(self):
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('`WCVitals.instantaneousPowerWatts`', '`WCVitals.instantaneousLineCurrent`'),
+            ('(field 22,', '(field 24,'),
+            ('to `evse.ac.total_active_power`', 'to `evse.ac.active_power`'),
+            ('on the charger resource', 'on the connector resource'),
+            ('in watts, positive', 'in kilowatts, positive'),
+            ('flows into the vehicle', 'flows out of the vehicle'),
+            ('whose absence means no value', 'whose absence means zero'),
+            ('without the member takes the value away', 'without the member keeps the value'),
+            ('is never published as 0', 'is published as 0'),
+            ('stays native because the message names no phase', 'is mapped to the first phase'),
+        ))
+
+    def test_supply_operation_is_pinned(self):
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('`evse.operation.set_supply`, with', '`evse.operation.set_enable`, with'),
+            ('`evse.capability.set_supply` on', '`evse.capability.set_enable` on'),
+            ('on `evse.service.evse` and', 'on `evse.service.connector` and'),
+            ('the argument `evse.status.supply`.', 'the argument `evse.status.connection`.'),
+            ('`evse.status.supply.disabled` sends the pause', '`evse.status.supply.disabled` sends the release'),
+            ('sends the set of this current in whole amperes, rounded down',
+             'sends the set of this current in whole amperes, rounded up'),
+            ('without a current sends the release', 'without a current sends the pause'),
+            ('`evse.limit.charging_enabled_until` gives', '`evse.limit.discharging_enabled_until` gives'),
+            ('the driver sends the pause. A pause', 'the driver sends the release. A pause'),
+            ('follows the readback, not the request', 'follows the request'),
+            ('A t28 that reports an inhibit reads `disabled`', 'A t28 that reports an inhibit reads `charging_enabled`'),
+            ('reports no pause, and later reads', 'reports a pause, and later reads'),
+        ))
+
+    def test_the_set_bound_is_not_stated_for_a_release(self):
+        self.assert_each_clause_is_pinned('gen3-semreg-mapping-v1.md', 'gen3_semreg_mapping', (
+            ('For a positive set, the mapping', 'For a positive set or release, the mapping'),
+        ))
+
 
 if __name__ == '__main__':
     unittest.main()
