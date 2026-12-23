@@ -583,17 +583,22 @@ class VendorContractRules(unittest.TestCase):
         self.assert_contract_fails('huawei_grid_code', 'statement')
         self.restore(page)
 
-    def test_battery_groups_name_packs_and_keep_map0_native(self):
+    def test_battery_groups_name_packs_and_their_reads(self):
         text = (ROOT / 'protocols/huawei/monitoring-readonly-v1.md').read_text(encoding='utf-8')
         required = (
             '## Battery groups',
-            'offsets 37000 through 37068',
-            'offsets 37741 through 37786',
+            'offsets 37000 through 37069',
+            'offsets 37741 through 37787',
             'Packs 1 to 3',
             "A pack's identity anchor is its native position under the configured battery",
             'pack 1, pack 2, and pack 3 stay the same start after start',
-            'including MAP0, the words stay native and named',
-            'A zero word on an inverter without a battery is not a value.',
+            'the card of the MAP0 series, is read with the same offsets and counts',
+            '| Storage unit 1 | (37000, 5), (37006, 5), (37014, 5), (37021, 2), (37025, 1), (37066, 4) |',
+            '| Storage system | (37046, 4), (37758, 3), (37762, 5), (37780, 8) |',
+            '| Storage unit 2 | (37741, 1), (37743, 2), (37746, 11) |',
+            '| Packs, each `u` and `n` | (o+28, 2), (o+33, 4), (o+38, 4) |',
+            '(38452, 2), (38454, 2), (38456, 2), (38458, 2), (38460, 2), (38462, 2)',
+            '| Calibration status | (37920, 6) |',
             '| 37000 | 1 | U16, gain 1 |',
             '| 37741 | 1 | U16, gain 1 |',
             '| 37786 | 2 | U32, gain 100 |',
@@ -608,6 +613,30 @@ class VendorContractRules(unittest.TestCase):
         self.assertNotEqual(removed, text)
         for phrase in required:
             self.assertNotIn(phrase, removed)
+
+    def test_monitoring_page_states_each_driver_group_and_one_zero_rule(self):
+        """Path rows carry offset and count, and the zero rule appears once."""
+        text = (ROOT / 'protocols/huawei/monitoring-readonly-v1.md').read_text(encoding='utf-8')
+        flat = ' '.join(text.split())
+        required = (
+            '| Plant power | FC03 offset 40521, quantity 6 |',
+            '| Plant energy | FC03 offset 40560, quantity 4 |',
+            '| Plant power | FC03 offset 37498, quantity 8 |',
+            '| Plant AC power | FC03 offset 37516, quantity 2 |',
+            '| Site energy | FC03 offset 30306, quantity 46 |',
+            '| Site power | FC03 offset 30354, quantity 12 |',
+            '| State of charge | FC03 offset 30368, quantity 1 |',
+            'FC03 at 32260 (33 words), followed by 32335 (30 words)',
+            'FC03 offset 31639, quantity 20',
+            'FC03 offset 31661, quantity 10',
+            'FC03 offsets 31671, 31679, and 31687, quantity 4 each',
+            '37100 (1 word), 37101 (24 words), 37125 (1 word), and 37126 (13 words)',
+        )
+        for phrase in required:
+            self.assertIn(phrase, flat)
+        rule = 'A zero word at a battery offset is a value when the running state'
+        self.assertEqual(flat.count(rule), 1)
+        self.assertNotIn('(planned)', text)
 
 
 if __name__ == '__main__':

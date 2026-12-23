@@ -12,7 +12,9 @@ It is the observation record behind the S-Dongle entry of the
 [gateway contract](gateway-readonly-v1.md) and behind the supersession rule of
 the [qualification readiness contract](qualification-readiness-v1.md). It
 defines no monitoring register, decoder, acquisition schedule, or registry
-behavior, and it creates no admission. The registry companion is
+behavior, and it creates no admission. The groups that the driver reads on this
+path are on the [monitoring contract](monitoring-readonly-v1.md#s-dongle-path).
+The registry companion is
 helianthus-modbusreg issue 351 and its pull request 352. The historical V1 name
 implies no stability before Helianthus 1.0.
 
@@ -144,7 +146,7 @@ a routed unit, and the gateway candidate reads at unit 100.
 | Multiple-positive outcome | `AMBIGUOUS`: another Huawei class contract that is also positive at the same endpoint produces no selection, and no order or priority breaks the tie. The collision rule of the gateway contract gives `insufficient_evidence`. |
 | Negative-overlap obligations | Executable fixtures against SmartLogger (the counter read at the child is an exception and at unit 0 is silent; the basic reply at the child is its own SUN2000 identity), EMMA (the model gate fails on non-text data and unit 0 is silent), SunSpec (no marker), and the SUN2000 identity contract (a different model-block form). Growatt probes are Unknown, and S-Dongle probes at an EMMA endpoint are refused at unit 100 and at an inverter (Proven), with the status reads at the EMMA's unit 0 Unknown. The evidence is in the overlap table above. |
 | Failure outcome | A missing element, an exception other than the required refusal at the gateway unit, a request unanswered after its bounded attempts, or a contradictory element produces `INSUFFICIENT_EVIDENCE`, no selected class, and zero native monitoring facts. |
-| Outcome when every element is exact | Identity applicability holds for this tuple. The selected class is S-Dongle with no model variant, the child's entry, and any further entry, is native listing evidence and no child list is retained, the profile outcome stays `PRE_LIVE_INSUFFICIENT_EVIDENCE`, and zero monitoring facts are emitted. Applied to a run, every element must match on one connection generation. The two observation runs used separate connections, one for the gateway unit and one for the child unit, so the complete tuple was not matched on a single connection generation by them; a future approved run must match it whole. The recorded persistent non-response is superseded for this identity only by a run in which this whole tuple matched on one connection generation, as the [qualification readiness contract](qualification-readiness-v1.md) states; neither the gateway-unit result alone nor the child result alone supersedes it. |
+| Outcome when every element is exact | Identity applicability holds for this tuple. The selected class is S-Dongle with no model variant, the child's entry, and any further entry, is native listing evidence and no child list is retained, the qualification outcome stays `PRE_LIVE_INSUFFICIENT_EVIDENCE`, and the identity match emits no monitoring fact by itself. Applied to a run, every element must match on one connection generation. The two observation runs used separate connections, one for the gateway unit and one for the child unit, so the complete tuple was not matched on a single connection generation by them; a run that supersedes the recorded stop matches it whole. The recorded persistent non-response is superseded for this identity only by a run in which this whole tuple matched on one connection generation, as the [qualification readiness contract](qualification-readiness-v1.md) states; neither the gateway-unit result alone nor the child result alone supersedes it. |
 
 A provider addresses only unit 100 and unit 1 for this tuple. It never reads
 unit 0, units 2 and 3, or any other unit, never scans, and never infers a child
@@ -204,8 +206,8 @@ tolerance requirements of the SmartLogger observation and remove none of them.
 
 Timing is not a requirement. The first-request behavior of SD-33 and SD-34 is
 recorded and never required, and no predicate of the tuple depends on an
-elapsed time or an attempt count. How many attempts a future approved run uses
-is set by that approval and is bounded.
+elapsed time or an attempt count. How many attempts a run uses is bounded by its
+reader.
 
 ## Hard-stop status
 
@@ -214,18 +216,19 @@ requests of the kinds that expired were answered at unit 100 in this
 observation, so the non-response did not reproduce. The two observation runs
 used separate connections, one for the gateway unit and one for the child unit,
 and so did not match the complete tuple on one connection generation. They
-therefore leave the stop in force: a consumer clears it for the identity of this
-tuple only when a future approved run matches every element of the required
-tuple on one connection generation. The gateway-unit result alone, however
+therefore leave the stop of the qualification record in place: it is superseded
+for the identity of this tuple only by a run that matches every element of the
+required tuple on one connection generation. The gateway-unit result alone, however
 exact, is a result of the same class that did not match the complete tuple, and
 supersedes nothing. The sequence bracket around the child identification reads
 (SD-08) is not part of the tuple and stays Unknown. The
 [qualification readiness contract](qualification-readiness-v1.md) states the
 rule: a recorded persistent non-response is superseded only by an observation of
 the same class that matched its exact tuple. Once such a run exists, the record
-stays on record, the profile outcome and the default-denied fields are
-unchanged, monitoring is not admitted, and any further live request needs the
-operator's approval at action time and a confirmed connection context.
+stays on record, and the profile outcome and the default-denied fields of the
+card are unchanged. The stop is a state of the qualification record and limits
+none of the driver's reads on the [monitoring
+contract](monitoring-readonly-v1.md#s-dongle-path).
 
 ## Documents consulted
 

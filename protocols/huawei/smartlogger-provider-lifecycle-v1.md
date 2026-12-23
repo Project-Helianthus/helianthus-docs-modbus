@@ -4,10 +4,12 @@
 
 This is a proposed native provider ownership contract for one bounded
 SmartLogger inventory refresh. It specifies transaction mechanics; it does not
-enable a provider. The current registry disposition remains
-`NO_ADMISSIBLE_PROFILE`, with zero automatic admission, no catalog registration,
-no live qualification, no support claim, and no write authority. Injecting a
-transport or successfully exercising synthetic mechanics changes none of these.
+enable a provider. The registry's
+[SmartLogger provider](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_smartlogger_readonly_provider.go)
+reads the path, and the groups it reads are on the
+[monitoring contract](monitoring-readonly-v1.md). This page makes no support
+claim and grants no write authority. Injecting a transport or successfully
+exercising synthetic mechanics changes neither.
 
 | Evidence label | Claim and limit |
 | --- | --- |
@@ -69,7 +71,7 @@ no transport recovery mechanism.
 
 | Stage | Only permitted operation / validation |
 | --- | --- |
-| Plan | Freeze owner, refresh token, identity context, generation and limits; check cancellation, closure and existing admission. Current automatic production admission refuses without sending. |
+| Plan | Freeze owner, refresh token, identity context, generation and limits; check cancellation, closure and existing admission. A denied admission refuses without sending. |
 | Counter-before | FC03, zero-based PDU offset 65521, quantity 1; retain the U16 counter. Failure ends the attempt. |
 | Inventory | FC2B / MEI 0x0e / ReadDevId 0x03, starting ObjectID 0x87. Follow only validated `More`, `Next object ID`, and response object count from this attempt. |
 | Counter-after | Only after a complete valid inventory, repeat the identical FC03 counter read in the same owner, identity context and generation. Require equality with counter-before. |
@@ -120,7 +122,7 @@ are descriptive provider states, not a new public API or admission result.
 
 | Stage / event | Terminal or next outcome | Last-complete / successor rule |
 | --- | --- | --- |
-| Plan with current automatic admission denied | Refused, no send | No inventory or profile is created; injected mechanics do not bypass this decision. |
+| Plan with admission denied | Refused, no send | No inventory or profile is created; injected mechanics do not bypass this decision. |
 | Active refresh and concurrent caller | Busy refusal for caller; active refresh continues | Active ownership and retained snapshot are unchanged. |
 | Valid page with continuation and remaining budget | Continue same refresh | Stage privately; do not publish or renew age. |
 | All pages valid, equal counters, valid commit fence | Complete | Atomically replace with detached complete inventory; admission and qualification remain unchanged. |
@@ -177,7 +179,7 @@ These are reasoned transition examples, not fixtures executed against runtime:
 
 This is the transaction/ownership slice for issue #172. It neither replaces
 K19/M51 behavioral tests nor closes the K34 evidence checklist. Registry
-implementation, admission evidence, production acquisition, concurrency and
+implementation of these ownership rules, concurrency and
 transport isolation tests, connected read-only qualification, hardware acceptance,
 and end-to-end native/consumer replay remain separate acceptance work. Existing
 Consumer envelopes and parity obligations are unchanged; no new consumer surface or

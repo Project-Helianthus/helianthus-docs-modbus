@@ -7,6 +7,11 @@ EMMA, and S-Dongle. The cards consume already-read synthetic evidence and never
 open a connection, scan a unit range, create an automatic request, or fall back
 between Huawei classes. Identity is not telemetry support.
 
+The cards are offline records of evidence. A card status describes what the card
+holds and limits no read: the registry's read-only providers read the
+SmartLogger, EMMA, and S-Dongle paths, and the
+[monitoring contract](monitoring-readonly-v1.md) states the groups they read.
+
 | Class | Provider-local status | Residual evidence |
 | --- | --- | --- |
 | SmartLogger | `QUALIFICATION_TEST_READY` | documentary card: `connected_smartlogger_identity_inventory_capture` |
@@ -182,9 +187,9 @@ follows for the observed installation.
 | --- | --- | --- |
 | Connected FC03 identity tuple | closed for the observed installation; the other model value and the other branch are not observed | Proven and Unknown |
 | `negative_overlap_with_smartlogger` | closed in both directions for the probes issued: the counter read is exception 3 at the EMMA unit and at one inverter, and the EMMA reads are rejected at the SmartLogger endpoint | Proven |
-| `sanitized_readonly_capability_fixture` | open; no capability or monitoring block was read | Unknown |
+| `sanitized_readonly_capability_fixture` | open; the identity run read no capability or monitoring block | Unknown |
 | `model_specific_capability_fixture` | open; the capability of the observed model variant is not established | Unknown |
-| Battery addressing | open; no battery is listed or found | Unknown |
+| Battery addressing | no battery is listed; the batteries answer as registers of the inverter units (ME-05 of the [monitoring contract](monitoring-readonly-v1.md#emma-path)) | Proven for the observed installation |
 
 The refused runs recorded before the answered run are superseded for the
 identity of the observed tuple only, under the same-class rule of the shared
@@ -204,7 +209,8 @@ basic MEI attempts and the authorized minimal FC03 status attempts all timed
 out, and no later Modbus request was sent. A synthetic positive input to the
 offline S-Dongle decoder cannot replace this evidence outcome.
 
-Further I/O remains a hard stop. Resumption requires all of:
+The card stays blocked until its evidence is closed. Closing it requires all
+of:
 
 - confirmed gateway connection context containing endpoint, port, logical unit
   100, and whether the connection reaches a gateway or child;
@@ -218,12 +224,12 @@ Further I/O remains a hard stop. Resumption requires all of:
 
 The timeout does not prove device absence or incompatibility and never
 authorizes a unit scan, child-address inference, extended-MEI fallback, private
-function, or retry. A future run requires action-time operator approval.
+function, or retry.
 
 This section describes the retained card as recorded. A same-class run that
 matches the whole exact tuple of one observed path on one connection generation
-supersedes the stop for that identity only, as the next section and the
-shared-resolution rule state.
+supersedes the recorded stop for that identity only, as the next section and
+the shared-resolution rule state.
 
 ## S-Dongle observed-tuple status
 
@@ -255,8 +261,8 @@ Such a card must accommodate what the observation showed:
 
 The two observation runs read the gateway unit and the child unit on separate
 connections, so neither matched the complete tuple on one connection generation
-and neither alone supersedes the stop; a future approved run must match it
-whole. The residual evidence listed for S-Dongle in the table above stands as
+and neither alone supersedes the recorded stop; a run that supersedes it
+matches it whole. The residual evidence listed for S-Dongle in the table above stands as
 follows for the observed tuple.
 
 | Residual evidence | State | Grade |
@@ -266,7 +272,7 @@ follows for the observed tuple.
 | Separately qualified child inventory | closed for the observed tuple | Proven |
 | Exact identity | the child's family identity is observed; the gateway's product is not | Proven and Unknown |
 | Protocol encoding | the words are recorded as read; their encoding is open | Proven and Unknown |
-| Connection context | not recorded on this page; required again for every further run | Unknown |
+| Connection context | not recorded on this page; open | Unknown |
 
 The persistent non-response did not reproduce at unit 100 (Proven). Why the
 recorded requests went unanswered is Unknown. None of this changes the statuses
@@ -301,7 +307,8 @@ A mixed resolution set containing one positive class and any failed class stays
 non-response record of a class keeps that class `QUALIFICATION_EVIDENCE_BLOCKED`
 and its hard stop in force. The record is superseded only by an observation of
 the same class: a result of that class that matched its exact tuple. No other
-result can downgrade that hard stop or select another class around it. That
+result can downgrade that hard stop or select another class around it. The
+hard stop is a state of this resolution and stops no read of the driver. That
 holds for a match of another class, however many classes match; for a failed,
 partial, or absent result of the same class; and for the readability of any
 register, which is never identity.
@@ -312,10 +319,9 @@ selects the class, next to a positive result of another class the set is
 `AMBIGUOUS`, and next to a failed class the set stays `INSUFFICIENT_EVIDENCE`.
 The supersession is of the record's status for the identity that matched and of
 nothing more. The record stays on record with its attempts, the profile outcome
-is unchanged, monitoring is not admitted, the default-denied fields are
-unchanged, and any further live request needs the operator's approval at action
-time and a confirmed connection context. Supersession does not say that the
-recorded requests should have been answered, and their cause is Unknown.
+is unchanged, and the default-denied fields are unchanged. Supersession does not
+say that the recorded requests should have been answered, and their cause is
+Unknown.
 
 The rule compares classes and not installations. The sanitized record names no
 installation, so whether a superseding match came from the installation that
@@ -347,11 +353,11 @@ Each class row records a hardware level, and a hardware test conditions nothing.
 
 ## Integration and hardware boundary
 
-These cards close provider-local qualification preparation only. Actual gateway
-acquisition, native diagnostics, semantic publication, public surfaces, and
-end-to-end replay belong to later integration work. Physical qualification and
-hardware acceptance remain separate and are not established by synthetic
-fixtures or an offline identity match.
+These cards close provider-local qualification preparation only. Gateway
+acquisition and semantic publication belong to the registry's read-only
+providers and its driver, not to the cards. Physical qualification and hardware
+acceptance remain separate and are not established by synthetic fixtures or an
+offline identity match.
 
 ## Documents consulted
 

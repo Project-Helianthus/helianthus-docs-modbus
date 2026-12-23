@@ -6,7 +6,10 @@ SUN2000 (inverter) and LUNA2000 (battery, an optional group attached to an
 inverter) are two Huawei native Modbus device classes. They are not SunSpec
 profiles and do not fall back to SmartLogger, EMMA, S-Dongle, or each other.
 This revision records a fail-closed disposition for each class. It defines no
-register map, no decoder, and no acquisition.
+register map, no decoder, and no acquisition of its own: the driver reads both
+classes with the maps on the [monitoring contract](monitoring-readonly-v1.md)
+and the card that the [inverter catalogue](sun2000-inverter-catalogue-v1.md)
+selects.
 
 ## Evidence status
 
@@ -15,9 +18,10 @@ register map, no decoder, and no acquisition.
 | SUN2000 | declared from the consulted documents; hardware level recorded separately | catalogue rows covered | software floor from the consulted edition | declared |
 | LUNA2000 | declared from the consulted documents; hardware level recorded separately | catalogue rows covered | software floor from the consulted edition | declared |
 
-Registers are classified unknown for model identity, firmware identity, unit
-identity, monitoring values, scale and unit, access mode, and availability
-markers. They are never inferred from another Huawei class.
+This page states no register for model identity, firmware identity, unit
+identity, monitoring values, scale and unit, access mode, or availability
+markers; the monitoring pages and the catalogue state them.
+They are never inferred from another Huawei class.
 
 The evidence-status cells declare both classes from the consulted documents.
 They set no software limit. When a revision of this page rests on a consulted document,
@@ -53,7 +57,7 @@ revision is the software floor of each model row that the document covers.
 
 ## Detection contract
 
-A future profile selection requires all of: exact model identity, exact
+A profile selection requires all of: exact model identity, exact
 firmware identity, unit identity, and a pinned register map.
 
 Not identity: serial number, ESN, writable alias, register readability, a model
@@ -66,7 +70,8 @@ under the software applicability rule, and never with a list of observed builds.
 
 The default outcome is `INSUFFICIENT_EVIDENCE`. More than one positive
 candidate for one endpoint and unit is `AMBIGUOUS` with no selection and no
-ordering or priority rule. Every row selects no profile and emits zero native
+ordering or priority rule. Every row other than a declared one selects no
+profile and emits zero native
 facts. The table is a decision contract only; it is not executable detection.
 
 ### SUN2000 decision rows

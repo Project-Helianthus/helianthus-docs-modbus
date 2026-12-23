@@ -21,17 +21,18 @@ They are separate from parser acceptance, identity matching, profile admission,
 and physical qualification. A synthetic test can prove an offline behavior;
 it cannot prove that an installation has that identity or capability.
 
-| Family | Published contract | Synthetic parser coverage | Admissible identity tuple | Native profile | Production acquisition |
+| Family | Published contract | Synthetic parser coverage | Admissible identity tuple | Native profile | Driver reads |
 | --- | --- | --- | --- | --- | --- |
-| SmartLogger | Bounded gateway candidate and qualification card | Stable inventory and rejection cases; card is `QUALIFICATION_TEST_READY` | Defined by the gateway contract, including one exact observed tuple; connected evidence exists for that tuple only, and the documentary entry (model `SmartLogger`, firmware from the V300R001C00 floor) is unobserved | Registry disposition `NO_ADMISSIBLE_PROFILE`; unregistered, no decoder keys | Denied; no live qualification or support claim |
-| EMMA | Independent FC03 identity and qualification card, plus one observed gateway entry | Model admission by family with the two observed models, branch floors, inventory rejection cases; the observed entry has its own card in the registry companion | `OFFLINE_IDENTITY_ADMITTED` only; complete tuple required; one connected observation of the candidate's tuple at unit 0 (model value, branch, and suffix withheld) after four refused runs; children are two inverters at their own units and a listed backup box | Capability evidence blocked; unregistered, no telemetry decoder keys | Denied; identity matching supplies no native telemetry facts |
-| S-Dongle | Separate gateway and child contracts, plus one observed single-inverter tuple | Candidate tuple evaluation; a positive synthetic input for the candidate cannot replace the recorded stop; the observed tuple has its own card in the registry companion | The offline candidate (SDongleA-05, SDongleB-03, or SDongleB-06 from the V200R022C10 floor) is unobserved; one observed exact tuple (gateway unit 100, child unit 1) exists, and the gateway's product and software are Unknown | `PRE_LIVE_INSUFFICIENT_EVIDENCE`; unregistered, no decoder keys | Denied; the recorded `LIVE_STOPPED_PERSISTENT_NON_RESPONSE` stays in force until a same-class run matches the complete tuple on one connection generation (neither observation did), and further I/O needs the operator's approval at action time |
-| SUN2000 | Fail-closed disposition only | Decision rows are documentary, not executable detection | One observed exact identity tuple in the identity contract; admissible pinned map absent | `NO_ADMISSIBLE_PROFILE`; no decoder | None admitted; no live qualification |
-| LUNA2000 | Separate fail-closed battery disposition | Decision rows are documentary, not executable detection | Unknown; no observed tuple; battery identity cannot be inherited from parent or gateway | `NO_ADMISSIBLE_PROFILE`; no decoder | None admitted; no live qualification |
-| Power meter | Class, listing, and observed exposure facts, with the role as configuration | Not applicable; the meter groups answered once per path in observations, with value form Hypothesis | Unknown; make, model, and firmware are not established, and the exposure path is observed on three paths only | No meter class contract; every meter is `INSUFFICIENT_EVIDENCE` | None admitted; no live qualification |
+| SmartLogger | Bounded gateway candidate and qualification card | Stable inventory and rejection cases; card is `QUALIFICATION_TEST_READY` | Defined by the gateway contract, including one exact observed tuple; connected evidence exists for that tuple only, and the documentary entry (model `SmartLogger`, firmware from the V300R001C00 floor) is unobserved | Read-only provider with the M3 series profile and the MA-V200 card for children | Plant, meter, and inverter groups; no support claim |
+| EMMA | Independent FC03 identity and qualification card, plus one observed gateway entry | Model admission by family with the two observed models, branch floors, inventory rejection cases; the observed entry has its own card in the registry companion | `OFFLINE_IDENTITY_ADMITTED` only; complete tuple required; one connected observation of the candidate's tuple at unit 0 (model value, branch, and suffix withheld) after four refused runs; children are two inverters at their own units and a listed backup box | Read-only provider with catalogue card plans for children | Site, meter, inverter, and battery groups; identity matching alone supplies no native telemetry fact |
+| S-Dongle | Separate gateway and child contracts, plus one observed single-inverter tuple | Candidate tuple evaluation; a positive synthetic input for the candidate cannot replace the recorded stop; the observed tuple has its own card in the registry companion | The offline candidate (SDongleA-05, SDongleB-03, or SDongleB-06 from the V200R022C10 floor) is unobserved; one observed exact tuple (gateway unit 100, child unit 1) exists, and the gateway's product and software are Unknown | Read-only provider with the M1 series profile; the qualification record stays `PRE_LIVE_INSUFFICIENT_EVIDENCE` | Plant, meter, inverter, and battery groups; the recorded `LIVE_STOPPED_PERSISTENT_NON_RESPONSE` is the record of one run and limits none of these reads |
+| SUN2000 | Fail-closed disposition | Decision rows are documentary, not executable detection | One observed exact identity tuple in the identity contract; the catalogue cards carry the register maps | Declared; M3 and M1 series profiles and catalogue card plans | Inverter groups on the three gateway paths; no live qualification |
+| LUNA2000 | Separate fail-closed battery disposition | Decision rows are documentary, not executable detection | Unknown; no observed tuple; battery identity cannot be inherited from parent or gateway | Declared; battery groups of the catalogue cards | Battery groups at the inverter units; no live qualification |
+| Power meter | Class, listing, and observed exposure facts, with the role as configuration | Not applicable; the meter groups answered once per path in observations, with value form Hypothesis | Unknown; make, model, and firmware are not established, and the exposure path is observed on three paths only | Meter groups of the monitoring contract; no make or model identity | Meter groups on the three paths; no live qualification |
 
-All rows retain default denial, no automatic runtime admission, no support
-claim, and no write authority. No row is `HARDWARE_TEST_READY`.
+All rows retain no support claim and no write authority. No row is
+`HARDWARE_TEST_READY`. The reads are on the
+[monitoring contract](monitoring-readonly-v1.md).
 
 Registry evidence locators in `helianthus-modbusreg` are
 `profiles/vendor/huawei/smartlogger-disposition.json`,
@@ -63,8 +64,8 @@ native disposition contract.
   observed tuple.
 - [ ] The same evidence for the card's documentary entry (model `SmartLogger`),
   which was never observed.
-- [ ] Reconcile that evidence into the registry disposition before claiming an
-  admissible native profile; then establish production acquisition separately.
+- [ ] Reconcile that evidence into the registry disposition before claiming
+  qualification of the reads.
 
 `QUALIFICATION_TEST_READY` describes offline procedure preparation only. It
 does not supersede the registry's missing evidence or mean provider-ready.
@@ -90,21 +91,23 @@ and its grades are on the [EMMA observation](emma-observed-identity-v1.md).
   directions.
 - [ ] Close `sanitized_readonly_capability_fixture` and
   `model_specific_capability_fixture`. No capability, monitoring, or battery
-  block was read. Keep capability variants separate; an identity token
-  establishes no optional load, charger, control, or telemetry capability.
-- [ ] Battery addressing: no battery is listed or found, and where the
-  batteries are addressed is Unknown.
+  block was read in that run; the monitoring run's reads are on the
+  [monitoring contract](monitoring-readonly-v1.md#emma-path). Keep capability
+  variants separate; an identity token establishes no optional load, charger,
+  control, or telemetry capability.
+- [x] Battery addressing: the batteries answer as registers of the inverter
+  units (ME-05 of the monitoring contract), and the driver reads the battery
+  groups there. No listing entry names a battery.
 - [ ] A guard for an EMMA listing: the SmartLogger counter is refused at the
   EMMA, and no other guard is known.
 - [ ] The backup-box entry at unit 2, which has no class contract and was never
   read.
 - [ ] Reconcile the supersession of the refused runs for identity only into the
   registry disposition. The cause of the refusal is a Hypothesis (a client that
-  the gateway does not allow), and the allow mechanism is Unknown. Any further
-  live request needs the operator's approval at action time.
-- [ ] Establish an admissible native capability/acquisition map, revise the
-  blocked disposition, and qualify production reads independently of the
-  existing offline identity match.
+  the gateway does not allow), and the allow mechanism is Unknown.
+- [ ] Qualify the reads of the [monitoring
+  contract](monitoring-readonly-v1.md#emma-path) independently of the existing
+  offline identity match.
 
 ## S-Dongle closure
 
@@ -112,12 +115,11 @@ Observation status: two bounded read-only runs on one S-Dongle fronting one
 inverter exist, and the persistent non-response did not reproduce at unit 100.
 The items below are closed for the observed tuple only, or stay open.
 
-- [ ] The recorded hard stop is superseded for the identity of the observed
-  tuple only by a same-class run that matches the whole tuple on one connection
-  generation; the two observation runs used separate connections and did not,
-  so it stays in force until such a run exists. Any future run needs
-  new action-time operator approval and confirmed gateway/child connection
-  context; this checklist authorizes no request or retry.
+- [ ] The recorded stop of the qualification run is closed for the identity of
+  the observed tuple only by a same-class run that matches the whole tuple on
+  one connection generation; the two observation runs used separate connections
+  and did not. It is a qualification record and limits none of the driver's
+  reads.
 - [ ] `sanitized_basic_mei_product_model_fixture`: partly closed. The gateway
   refuses basic identification with exception 1 and the child returns vendor and
   family; the gateway's product string was not obtained.
@@ -140,8 +142,8 @@ The items below are closed for the observed tuple only, or stay open.
   word requires main revision 5 with a release revision from 0 onward.
 - [ ] Name the child unit without a scan, and establish the product string of
   the gateway. A gateway timeout permits no child scan, inferred address, or
-  extended-MEI fallback. Reconcile the disposition before native-profile
-  admission and separately establish production acquisition.
+  extended-MEI fallback. Reconcile the disposition before claiming
+  qualification.
 
 Non-response proves neither absence nor incompatibility. Private functions
 remain no-send under the native contract; the
@@ -160,13 +162,13 @@ provides application admission guidance under its separate AGPL license.
   companion page alone closes none of these requirements.
 - [x] An exact identity applicability contract for the observed SUN2000 tuple,
   covering model, firmware, and unit identity, exists in the identity contract.
-- [ ] An admissible pinned register map for SUN2000, and the equivalent exact
-  applicability contract for LUNA2000, before selection, decoding, or
-  production acquisition.
+- [x] Register maps for SUN2000 and the battery groups: the catalogue cards and
+  the monitoring contract state them, and the driver selects, decodes, and reads
+  with them.
+- [ ] An exact qualification applicability contract for LUNA2000.
 
-All missing registers remain explicitly unspecified: monitoring, scale, unit,
-access mode, and availability markers are Unknown, and so is battery identity.
-No model family or firmware is supported. That is a support state and sets no
+Battery identity stays Unknown. No model family or firmware carries a support
+claim. That is a support state and sets no
 software limit under the [software applicability
 rule](monitoring-readonly-v1.md#software-applicability). An inverter identity
 does not prove battery presence; a gateway child listing proves neither inverter
@@ -184,8 +186,9 @@ future profile permits, without invalidating an already identified unit.
 - [ ] The exposure path beyond the three observed (routed meter units behind the
   SmartLogger, the EMMA's unit 0, and the S-Dongle child): whether the
   SmartLogger path also serves meter values at unit 0.
-- [ ] A meter class contract with an exact identity read. Until then every meter
-  is withheld as having no class contract.
+- [ ] A meter class contract with an exact identity read. Until then no meter
+  make or model is stated, and the driver publishes a meter without a role for
+  each meter unit with a decoded value.
 
 ## Evidence retention and closure boundary
 

@@ -12,7 +12,9 @@ It is the observation record behind the observed EMMA entry of the
 [gateway contract](gateway-readonly-v1.md) and behind the EMMA observed-tuple
 status of the [qualification readiness contract](qualification-readiness-v1.md).
 It defines no monitoring register, capability map, decoder, acquisition
-schedule, or registry behavior, and it creates no admission. The registry
+schedule, or registry behavior, and it creates no admission. The groups that the
+driver reads on this path are on the
+[monitoring contract](monitoring-readonly-v1.md#emma-path). The registry
 companion is helianthus-modbusreg issue 353, and the admission of the EMMA
 family through the catalogue rows is its change in issue 366, recorded in the
 gateway contract. The historical V1 name implies no stability before
@@ -254,7 +256,7 @@ produces `INSUFFICIENT_EVIDENCE`, and never a class.
 | Multiple-positive outcome | `AMBIGUOUS`: another Huawei class contract that is also positive at the same endpoint produces no selection, and no order or priority breaks the tie. The collision rule of the gateway contract gives `insufficient_evidence`. |
 | Negative-overlap obligations | Executable fixtures against SmartLogger (the counter read is exception 3 at unit 0 and at an inverter, and the EMMA self entry is a SmartLogger negative control), S-Dongle (the status reads are exception 4 at unit 100 and exception 3 at an inverter, and the basic reply names the product `HEMS`), SunSpec (no marker at unit 0 or at an inverter), and the SUN2000 identity contract (the inverter's model token and firmware text differ from its tuple). Growatt probes are Unknown. The evidence is in the overlap table above. |
 | Failure outcome | A missing element; a block that is not ASCII or not NUL padded; an exception on any of the three reads; a request unanswered after its bounded attempts, including a connection reset or closed by the peer after the request was written; a model that the catalogue rows of the EMMA family do not hold; a software text without the structured form, or below the candidate's floor within its own branch; an offering other than `SmartHEMS`; or a conflicting corroboration produces `INSUFFICIENT_EVIDENCE`, no selected class, and zero native monitoring facts. |
-| Outcome when every element is exact | Identity applicability holds for this tuple. The selected class is EMMA with the capability variant that the model token names, the qualification card stays `QUALIFICATION_EVIDENCE_BLOCKED` for its capability evidence, the profile stays default denied, and zero monitoring facts are emitted. In the observation every element matched on one connection, which carried all 26 requests. |
+| Outcome when every element is exact | Identity applicability holds for this tuple. The selected class is EMMA with the capability variant that the model token names, the qualification card stays `QUALIFICATION_EVIDENCE_BLOCKED` for its capability evidence, and the identity match emits no monitoring fact by itself. In the observation every element matched on one connection, which carried all 26 requests. |
 
 ## Family contract: SUN2000-family inverter behind an EMMA
 
@@ -267,7 +269,7 @@ produces `INSUFFICIENT_EVIDENCE`, and never a class.
 | Multiple-positive outcome | `AMBIGUOUS`: another Huawei class contract that is also positive at the same endpoint and unit produces no selection, and no order or priority breaks the tie. |
 | Negative-overlap obligations | Executable fixtures against SmartLogger (the counter read is exception 3), S-Dongle (the search sequence and capacity reads are exception 3, and the protocol read answers and is no discriminator), EMMA (the model gate fails on non-text data), SunSpec (no marker), and the SUN2000 observed tuple of the [SUN2000 identity contract](sun2000-observed-identity-v1.md) (a different model token and firmware text). Growatt is Unknown. The probes ran at unit 3 only, so unit 4 is Unknown (EM-44). |
 | Failure outcome | A missing, non-ASCII, excepted, unanswered, or contradictory element, or a model text that differs from key 1 of the entry, produces `INSUFFICIENT_EVIDENCE`, no profile, and zero native monitoring facts. The child is withheld as `identity_insufficient` or `identity_mismatch`, and no sibling and not the gateway is affected. |
-| Outcome when every element is exact | Identity applicability holds for the inverter. Profile selection stays `NO_ADMISSIBLE_PROFILE` and zero monitoring facts are emitted. Units 3 and 4 both matched in the observation. |
+| Outcome when every element is exact | Identity applicability holds for the inverter. This identity selects no profile and emits no monitoring fact by itself; the driver selects the child's profile from the inverter catalogue, as the [monitoring contract](monitoring-readonly-v1.md#emma-path) states. Units 3 and 4 both matched in the observation. |
 
 A provider reads unit 0 for the gateway tuple and reads a child only at a unit
 that is in the validated listing and in the operator allowlist (routing rules 1
@@ -293,7 +295,7 @@ admits nothing by itself.
 | Self entry or basic reply decodable and in disagreement with the FC03 tuple | `INSUFFICIENT_EVIDENCE` |
 | Serial number or ESN only, basic identification only, or readability only | `INSUFFICIENT_EVIDENCE` |
 | Another Huawei class also positive at the endpoint | `AMBIGUOUS` |
-| Child unit listed with device type `SUN2000`, allowed, and its model text equal to key 1 | identity applicability holds for the child; profile `NO_ADMISSIBLE_PROFILE` |
+| Child unit listed with device type `SUN2000`, allowed, and its model text equal to key 1 | identity applicability holds for the child; the identity alone selects no profile |
 | Child read an exception, not exact, or not equal to key 1 | the child is withheld; siblings and the gateway are unaffected |
 | Listed unit with device type `BackupBox` | withheld as `no_class_contract`; no read |
 | Allowed unit that is not listed | withheld as `not_listed`; no read and no probe |
@@ -343,7 +345,7 @@ Timing is not a requirement. Answers came within tens of milliseconds, one
 exception reply took about 0.7 s, and the five inventory pages took about 3.1 s
 at the 750 ms gap. They are recorded and never required, and no predicate of
 the tuple depends on an elapsed time or an attempt count. How many attempts a
-future approved run uses is set by that approval and is bounded.
+run uses is bounded by its reader.
 
 ## Status of the refused runs
 
@@ -359,10 +361,11 @@ therefore supersedes the non-response for the identity of this tuple only.
 
 Nothing else is superseded. The refused runs stay on record with their
 attempts, the qualification card stays `QUALIFICATION_EVIDENCE_BLOCKED` for its
-capability evidence, the profile outcome and the default-denied fields are
-unchanged, monitoring is not admitted, and any further live request needs the
-operator's approval at action time and a confirmed connection context.
-Supersession does not say that the refused requests should have been answered,
+capability evidence, and the profile outcome and the default-denied fields of
+the card are unchanged. The supersession concerns the qualification record only:
+the driver's reads on the [monitoring
+contract](monitoring-readonly-v1.md#emma-path) wait for neither the record nor
+its supersession. Supersession does not say that the refused requests should have been answered,
 and their cause is the Hypothesis EM-56. A result of another class, a failed or
 absent EMMA result, and the readability of any register supersede nothing.
 

@@ -5,9 +5,14 @@
 This is a proposed, implementable offline interface, not an executable detector
 or a successful device tuple. The current native
 [SUN2000 disposition](inverter-battery-readonly-v1.md)
-comes first: `NO_ADMISSIBLE_PROFILE`, no covered model family or firmware range,
-no register map, no decoder, and no acquisition. Its decision rows remain
-current; the field names, validation and detailed reasons below are proposed.
+comes first: the class is declared from the consulted documents, and its
+decision rows remain current. The driver selects a model from the
+[inverter catalogue](sun2000-inverter-catalogue-v1.md)
+([catalogue selection](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/huawei/huawei_sun2000_catalog_selection.go)) and
+reads the groups on the [monitoring contract](monitoring-readonly-v1.md). The
+outcomes below belong to this offline evaluation alone, which admits no map
+itself: `NO_ADMISSIBLE_PROFILE` is its result code, and it limits none of those
+reads. The field names, validation and detailed reasons below are proposed.
 The historical V1 name conveys no stability before Helianthus 1.0.
 
 The [evidence checklist](qualification-evidence-checklist.md)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The Huawei pages state the plant, site, meter, and battery groups that the
+  driver reads, with their offsets, counts, and use, and no longer call them
+  planned or without a profile. The battery groups are offsets 37000 through
+  37069 and 37741 through 37787, and the zero rule for a battery word is stated
+  once. The Fronius applicability row and family page name the Fronius family:
+  any chain that identifies it is read.
 - The Wall Connector Gen 3 pages name the current that a release sends on each
   build. The mapping page states the charging power as
   `evse.ac.total_active_power` and the supply operation
