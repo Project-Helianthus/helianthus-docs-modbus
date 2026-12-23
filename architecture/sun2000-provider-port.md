@@ -22,6 +22,8 @@ It supplies the documentary schema and reference rules; this port adds no
 register address, read procedure, exact map, decoder or supported firmware.
 Nothing here is stable before Helianthus 1.0.
 
+The Go identifiers named on this page are declared in package `huawei` of `helianthus-modbusreg` (import path `github.com/Project-Helianthus/helianthus-modbusreg/huawei`).
+
 `I13Port` and `I13Provider` are local composition types, not the common
 production Provider interface or a gateway registry. `I13NewProvider` freezes
 positive byte/object budgets and an injected `I13Supplier`. The supplier must

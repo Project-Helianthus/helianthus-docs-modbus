@@ -84,7 +84,9 @@ for mutation in \
   's/Recovery never resends the mutation/Recovery resends the mutation/' \
   's/| `ACK` |/| `SUCCESS` |/' \
   's/A recorded result that contradicts this page is a defect report against this page\./A recorded result qualifies a live setter./' \
-  's/Enable and disable are outside this contract\./Enable and disable are required before a live setter./'; do
+  's/Enable and disable are outside this contract\./Enable and disable are required before a live setter./' \
+  's/it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply/it is the configured current of the latest t28/' \
+  's/the native setter reads its `maxOutputCurrentAmps` there for the bound of a set and the current of a release./the native setter ignores it./'; do
   sed "$mutation" "$tesla_current_limit_document" > "$tesla_current_limit_fixture"
   if "$repo_root/scripts/check_docs.sh" --check-tesla-current-limit-operation "$tesla_current_limit_fixture"; then
     echo "Tesla current-limit safety mutation was accepted: $mutation" >&2
@@ -1463,6 +1465,16 @@ for mutation in \
   's/A t28 received 70 s after a 60 s provisional set withholds the current allocation and retains the expiry fact./A t28 received 70 s after a 60 s provisional set keeps the current allocation./' \
   's/A newer t28 with field 2 explicitly zero supersedes an earlier persistent t8 as unknown and retains the raw zero and evidence without publishing a numeric limit./A newer t28 with field 2 explicitly zero publishes the earlier t8 numeric limit./' \
   's/A t28 omitting field 2 supplies no update and the earlier still-current t8 remains the candidate./A t28 omitting field 2 clears the earlier t8 candidate./' \
+  's/it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply/it is the configured current of the latest t28 in the t27 to t28 reply/' \
+  's/On `24.44.3` the configured current of a release is the configured current of the latest t28/On `24.44.3` the configured current of a release is the maximum of the t5 to t6 reply/' \
+  's/For a positive set, the mapping/For a positive set or release, the mapping/' \
+  's/`evse.status.supply.disabled` sends the pause./`evse.status.supply.disabled` sends the release./' \
+  's/without a current sends the release./without a current sends the pause./' \
+  's/At the end time the renewal of the current ends and the driver sends the pause./At the end time the renewal of the current continues./' \
+  's/`evse.status.supply` follows the readback, not the request./`evse.status.supply` follows the request./' \
+  's/to `evse.ac.total_active_power` on the charger resource, in watts, positive while energy flows into the vehicle./to `evse.ac.total_active_power` on the connector resource, in watts, positive while energy flows out of the vehicle./' \
+  's/and an absent value is never published as 0./and an absent value is published as 0./' \
+  's/`instantaneousLineCurrent` stays native because the message names no phase./`instantaneousLineCurrent` maps to the first phase./' \
   's/explicit operator confirmation at action time/cached permission at action time/'; do
   sed "$mutation" "$tesla_mapping_document" > "$tesla_mapping_fixture"
   if cmp -s "$tesla_mapping_document" "$tesla_mapping_fixture"; then

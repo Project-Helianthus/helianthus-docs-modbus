@@ -23,6 +23,8 @@ The parser implements a structural boundary, not the contract's detector evaluat
 
 ## Reviewed API and implementation boundary
 
+The Go identifiers named on this page are declared in package `huawei` of `helianthus-modbusreg` (import path `github.com/Project-Helianthus/helianthus-modbusreg/huawei`).
+
 `ParseSun2000EvidenceInput(data []byte, limits Sun2000EvidenceInputLimits) (Sun2000EvidenceInput, error)` is explicitly called offline with supplied JSON bytes.
 `Sun2000EvidenceInputLimits` exposes `MaxBytes` and `MaxRecords`; both must be positive and have no device-derived defaults.
 `MaxBytes` bounds supplied bytes; `MaxRecords` counts every JSON object, including envelope, evidence, candidates, wrappers, alternatives, unit and map values.

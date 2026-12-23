@@ -114,6 +114,7 @@ setting or provisional limit. On 26.34.0 and 26.42.0 its meaning is unspecified
 data. It supplies no configured current and does not establish the stored
 capacity or qualify as a driver bound. The settings reply (6/8) supplies
 configured current from `MaxOutputCurrentAmps` with the receipt of that reply.
+The t5 to t6 reply (6/6, TEDAPI Specification §§6.4.3 and 6.6.2) carries the same `WCSettings` member; the native setter reads its `maxOutputCurrentAmps` there for the bound of a set and the current of a release.
 
 Required request values must be explicit. Malformed encodings, wrong wire
 types and duplicate documented singular fields reject typed interpretation.
@@ -268,7 +269,10 @@ here. While a limit other than the release is in force, the owner re-sends
 the same triple every 300 seconds. A renewal is the same native request,
 never a new semantic operation, and it is not a mutation retry. Release is
 t25 with the configured current, a timeout of 900 seconds, and inhibit false,
-after which renewal stops. Missing, zero or invalid configured current
+after which renewal stops.
+On `24.44.3` the configured current of a release is the configured current of the latest t28 in the same lifecycle generation.
+On `26.34.0` and `26.42.0` it is `maxOutputCurrentAmps` of the installation settings in the t5 to t6 reply (TEDAPI Specification §§6.4.3 and 6.6.2), which the native setter reads before t25; the current of the t28 is not used.
+Missing, zero or invalid configured current
 prevents release dispatch. Confirm release only with the matching t28 in the
 same lifecycle generation. This is driver withdrawal policy, not a general
 wire command to remove a limit. A retry of an allowlisted read cannot replay

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The Wall Connector Gen 3 pages name the current that a release sends on each
+  build. The mapping page states the charging power as
+  `evse.ac.total_active_power` and the supply operation
+  `evse.operation.set_supply`.
+- The SUN2000 evidence input validator and provider port pages name package
+  `huawei` and its import path.
 - The managed Modbus factory page states the native read methods, the coupling
   of a battery to its inverter and the SunSpec power limit step, as ModbusReg
   #738, #741 and #737 define them.
