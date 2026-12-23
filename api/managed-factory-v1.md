@@ -32,22 +32,25 @@ Each TCP transport carries `endpoint` and `dial_timeout`. TCP options carry
 `label`, `family`, the applicable routed `units`, and the resolved `pacing`
 when supplied. The resolved `pacing.cycle` schedules subsequent TCP observations.
 Huawei also honors its native next refresh time. Durations in these Go configuration operands use integer
-nanoseconds. The SmartLogger label is also its configured link node slot.
+nanoseconds. The SmartLogger label is also its configured link node slot. The
+serial families take their [read cycle](#serial-read-cycle) from the family
+block.
 
 An endpoint can name only its connection: the `transport` record with `label`,
-`family`, `units` and `pacing`. For `sunspec`, omitted `units` selects unit 1.
-A Huawei endpoint names its routed children in `units`. Without `pacing`, a TCP
-endpoint acquires at startup only. The values such an endpoint publishes are
-listed under [Values without a block](#values-without-a-block).
+`family`, `units` and `pacing`. For `sunspec`, `units` names the
+[inverter units](#managed-sunspec-inverter-units) to read, and omitted `units`
+selects unit 1. A Huawei endpoint names its routed children in `units`. Without
+`pacing`, a TCP endpoint acquires at startup only. The values such an endpoint
+publishes are listed under [Values without a block](#values-without-a-block).
 
 | Family | Host inputs |
 | --- | --- |
-| `sunspec` | Select unit 1. Optionally set `sunspec_models`. Optionally set `pv` with a system slot and freshness policy, `storage` with system, battery and native segment positions mapped to pack slots, and `meter` with the site and segment positions, roles and any grid-connection slots. |
-| `sunspec_rtu` (planned) | Select one inverter station with `unit_id`. Supply the managed serial `transport`. Optionally set `pv` with a system slot and freshness policy. See [Managed SunSpec RTU](#managed-sunspec-rtu). |
+| `sunspec` | Optionally set `units`, one or more different inverter units from 1 to 247; the default is unit 1. Optionally set `sunspec_models`. Optionally set `pv` with a system slot and freshness policy, `storage` with system, battery and native segment positions mapped to pack slots, and `meter` with the site and segment positions, roles and any grid-connection slots. |
+| `sunspec_rtu` | Select one inverter station with `unit_id`. Supply the managed serial `transport`. Optionally set `pv` with a system slot and freshness policy, and `pacing.cycle`. See [Managed SunSpec RTU](#managed-sunspec-rtu). |
 | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | Supply the routed unit allowlist. An S-Dongle requires it. Optionally set `pv` with a system slot and freshness policy; an EMMA `pv` block must state the freshness policy. Optionally set `huawei_storage` with the storage system and configured routed battery slots or the EMMA site battery slot, and `huawei_meter` with the site, native unit or grid-point membership, roles and any grid-connection slots. |
-| `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id` and the serial transport. `freshness` is optional. At startup, this explicit choice reads the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
-| `legacy_wall_connector` | Set the serial path through `transport` and supply the `compatibility` family. An optional `binding` carries `evse_id`, `connector_id`, `primary_id` and `secondary_id`. Supply `freshness` for bound publication. |
-| `growatt_bms_rs485` | Set the serial path, baud, parity, stop bits, response timeout, maximum response delay and quiescence through `transport`. Set the native station `unit_id` through the family block. The storage `system` and `battery` slots and `freshness` are optional. |
+| `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id` and the serial transport. `freshness` and `pacing.cycle` are optional. At startup and on each [read cycle](#serial-read-cycle), this explicit choice reads the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
+| `legacy_wall_connector` | Set the serial path through `transport.serial_path` and supply `compatibility`: `build_confirmed`, `family_compatible` or `unknown`. An optional [`binding`](#older-wall-connector-binding) names `station`, `evse` and `connector` by label and gives `primary_id` and `secondary_id`. `freshness` is optional. |
+| `growatt_bms_rs485` | Set the serial path, baud, parity, stop bits, response timeout, maximum response delay and quiescence through `transport`. Set the native station `unit_id` through the family block. The storage `system` and `battery` slots, `freshness` and `pacing.cycle` are optional. |
 | `tesla_gen3_hsc` | Set the serial path through `transport`. Supply the owned `charger` profile, configured EVSE and connector slots, `graph` attachment, and the `activation` echo count, turnaround budget and capture bounds through the family block. |
 
 An S-Dongle endpoint can list more than one routed child in `units`.
@@ -77,6 +80,68 @@ The [failed start](#failed-start-and-retry) classes, causes and retries are the
 change in
 [ModbusReg #775](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/775).
 
+The [serial read cycle](#serial-read-cycle) is the change in
+[ModbusReg #779](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/779).
+A registry version without it takes no `pacing` for `growatt_bms_rs485` and
+`protocol_ii`, reads them at startup only, and reads `sunspec_rtu` again only
+with a positive cycle. The
+[binding by labels](#older-wall-connector-binding) is the change in
+[ModbusReg #781](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/781).
+A registry version without it takes `evse_id` and `connector_id` in place of the
+three labels, and requires `freshness` with a binding.
+[Several inverter units](#managed-sunspec-inverter-units) and the decoding of
+the 700 and 800 series on an endpoint with blocks are the change in
+[ModbusReg #780](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/780).
+A registry version without it takes only unit 1 as a `sunspec` inverter unit and,
+without `sunspec_models`, chooses those series only for an endpoint without a
+block.
+
+### Serial read cycle
+
+`growatt_bms_rs485`, `protocol_ii` and `sunspec_rtu` read the device at startup
+and then on a cycle while the instance runs. `pacing.cycle` in the family block
+is the time between the starts of two cycles, an integer in nanoseconds. It is
+the only member of this `pacing`. An omitted cycle and a cycle of zero both take
+30 s. Planning refuses a negative cycle.
+
+A failed cycle publishes nothing. The former values keep their receipt and age
+under their freshness policy until a cycle succeeds. After a transport fault the
+next cycle recovers the serial line, and opens the port again when the line
+cannot recover. The instance does not start again. The resources keep their
+identifiers, and the native members answer with the last reading.
+`observe-growatt-storage` reads the battery between cycles. A `protocol_ii`
+inverter publishes either its operating status or its fault; a later reading
+withdraws the one it no longer states. The default is in
+[modbus_factory_poll.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_poll.go).
+
+### Older Wall Connector binding
+
+The `legacy_wall_connector` listener receives at 9600 baud. It has no controller
+send or setting method. `compatibility` is required and names the tier of the
+[legacy contract](../protocols/tesla/legacy-wall-connector-rs485.md#qualification).
+With `unknown`, the listener publishes nothing from a `binding`.
+
+`binding` is optional. A `binding` holds these members, all of them required.
+
+| Member | Type and meaning |
+| --- | --- |
+| `station` | Nonempty label of the charging station |
+| `evse` | Nonempty label of its charger |
+| `connector` | Nonempty label of the charger's connector |
+| `primary_id` | Integer from 0 to 65535, the routing number of the heartbeat initiator |
+| `secondary_id` | Integer from 0 to 65535, the routing number of the responding Wall Connector. It differs from `primary_id` |
+
+The listener creates the station, the charger, the connector and their two
+relations, station to charger and charger to connector, with the first `FDE0`
+response that goes from `secondary_id` to `primary_id`. It publishes the
+allocated current, the actual current and the charging state on them. Their
+identifiers follow the instance and the three labels and stay the same across a
+restart. A heartbeat for other routing numbers publishes nothing. It, and any
+valid heartbeat without a binding, remains available as a native observation. A
+pre-charge heartbeat withdraws the previously published charging-state candidate
+for its bound connector. The rules are in
+[modbus_factory_legacy.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_legacy.go).
+
 ### Values without a block
 
 `sunspec`, `sunspec_rtu` and the three Huawei families publish PV values without
@@ -85,6 +150,8 @@ block, without a `system`, `battery` or `freshness` member. Over Modbus TCP,
 battery and meter values need no block either. Besides the transport address,
 `dial_timeout` and `label`, a SunSpec endpoint needs only its `family`, and a
 Huawei endpoint its `family` and `units`.
+
+With several `sunspec` `units`, the `sunspec` row applies to each unit.
 
 | Family | Inverter | Battery | Meter |
 | --- | --- | --- | --- |
@@ -104,12 +171,14 @@ The families form the blocks differently:
   block publishes the meters and grid points it lists.
 
 A SunSpec device shows storage through an admitted storage model other than the
-rating Model 120, or through a Model 714 port of type storage. Without a block
-and without `sunspec_models`, the endpoint also publishes the batteries of
-Models 713, 714 and 802 through 805 and, on a chain without a 100 series
-inverter model, the values of Model 701. These come from the same chain walk,
-with no further request. Only the inverter unit's chain supplies meters; a meter
-on another unit needs a [`meter` block](#managed-sunspec-meter-units).
+rating Model 120, or through a Model 714 port of type storage. Without
+`sunspec_models`, the driver [chooses the 700 and 800
+series](#managed-sunspec-model-declaration) for a chain that carries them. So
+without a block the endpoint also publishes the batteries of Models 713, 714 and
+802 through 805 and, on a chain without a 100 series inverter model, the values
+of Model 701. These come from the same chain walk, with no further request.
+Without a block, only the chains of the inverter units supply meters; a meter on
+another unit needs a [`meter` block](#managed-sunspec-meter-units).
 
 A meter found without a block has no role. It publishes the values of its single
 phases and line pairs and the energy counters whose direction is stated, and no
@@ -136,16 +205,17 @@ explicit `pv.freshness` applies to every PV value, of every kind. Where a
 default exists, a `freshness` that is present must still be complete: planning
 refuses a partial or empty object instead of replacing it. A `storage`, `meter`,
 `huawei_storage`, `huawei_meter` or `protocol_ii` member without `freshness`
-takes the default below. An EMMA `pv` block has no default: it states its
-`freshness`.
+takes the default below, as does a `legacy_wall_connector` member with a
+`binding`. A `legacy_wall_connector.freshness` is checked and used only with a
+`binding`. An EMMA `pv` block has no default: it states its `freshness`.
 
 On SunSpec TCP, SmartLogger and S-Dongle, a `pv` block, an empty one included,
 also enables the PV setting owners under their existing qualification rules.
 Without the block the endpoint publishes PV values, starts no PV setting owner
 and declares no PV setting route. SunSpec TCP native setting methods are
 registered either way. With no `pv`, `storage` or `meter` block, SunSpec TCP
-startup walks the chain once: the native setting owner replays the replies of
-the monitoring walk.
+startup walks the chain of each unit once: the native setting owner replays the
+replies of the monitoring walk.
 
 The battery follows the same rule. The storage setting owners start only with a
 `storage` or `huawei_storage` block, under their existing qualification rules;
@@ -168,19 +238,24 @@ A complete policy names `policy_id`, `version`, `fresh_for_ns`,
 | `huawei_meter` | Every Huawei meter and load value | `pv.telemetry.fast.v1` | 60 s | 300 s |
 | `protocol_ii` | Every value | `pv.telemetry.fast.v1` | 30 s | 300 s |
 | `growatt_bms_rs485`, `storage`, `huawei_storage` | Every battery value | `policy:gateway-storage-native-receipt` | 60 s | 300 s |
+| `legacy_wall_connector` | Every heartbeat value | `evse.telemetry.fast.v1` | 60 s | 300 s |
 
 The policies are in
 [modbus_factory_defaults.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_defaults.go);
 `protocol_ii` applies its default in
-[modbus_factory_protocol2.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_protocol2.go).
+[modbus_factory_protocol2.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_protocol2.go)
+and `legacy_wall_connector` in
+[modbus_factory_legacy.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_legacy.go).
 
 ### Resource slots
 
 When no `pv.system` is named, a SunSpec inverter and its PV system share one
-anchor slot, a digest of the Common manufacturer, model and serial. If any of
-the three is blank, the slot is `unit-<unit>.position-<position>`, from the
-unit and the Common model's position in the chain. A named `pv.system` replaces
-the PV system slot; the inverter keeps its own.
+anchor slot, a digest of the Common manufacturer, model and serial. On a
+`sunspec` unit other than 1 the slot also ends in `.unit-<unit>`, so units that
+state the same identity stay separate devices. If any of the three is blank,
+the slot is `unit-<unit>.position-<position>`, from the unit and the Common
+model's position in the chain. A named `pv.system` replaces the PV system slot
+of every unit; each inverter keeps its own.
 [Huawei anchors](#managed-huawei-pv-child-identity) follow the label and routed
 unit. The SunSpec rule is in
 [pv/sunspec.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/pv/sunspec.go).
@@ -208,12 +283,13 @@ and `<unit>` the routed or inverter unit.
 | Huawei | Meter, with its native values on `<label>/<unit>/meter` | `<label>/<unit>` | [meter/huawei.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/meter/huawei.go) |
 | `huawei.emma` | Site battery, grid point meter and load | `<label>/site` | [modbus_factory_defaults.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_defaults.go) |
 | `protocol_ii` | Inverter, PV system, DC inputs and AC phases | `inverter`, `system`, `input-<n>` and `phase-<n>` | [modbus_factory_protocol2.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_protocol2.go) |
+| `legacy_wall_connector` | Station, charger and connector | The `station`, `evse` and `connector` labels | [evse/reader/legacy_graph.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/evse/reader/legacy_graph.go) |
 
 The factory supplies anchors and the host allocates resource IDs. The host
 returns an existing resource ID only when its identity store holds the entry
 for that anchor. Otherwise it allocates a new one. For a complete SunSpec
-Common identity and for SmartLogger and S-Dongle children, the default PV slots
-are the ones `helianthus-gateway` anchors the same devices on. A host whose
+Common identity on unit 1 and for SmartLogger and S-Dongle children, the
+default PV slots are the ones `helianthus-gateway` anchors the same devices on. A host whose
 identity store holds those entries therefore keeps their IDs. The Growatt pack
 slot matches an earlier entry only when both used the same asset ID.
 
@@ -222,13 +298,6 @@ assets separate. The host can provision a startup deadline extension for a
 family that needs extra time at its documented acquisition cadence. It can also
 reserve retained observation capacity for the facts and history it needs. Both
 are SemReg host options.
-
-The legacy Wall Connector listener receives at 9600 baud. The configured
-primary and secondary IDs attribute matching heartbeat frames to the existing
-EVSE and connector relation on the scoped asset. Valid frames without that
-binding remain available as native observations. A pre-charge heartbeat
-withdraws the previously published charging-state candidate for its bound
-connector. The listener has no controller send or setting method.
 
 ## Failed start and retry
 
@@ -265,6 +334,8 @@ same instance runs once the device answers, with no new operator decision.
 | `OTHER` | `the answer is not that of the expected device` | The replies are not those of the configured device. |
 | `OTHER` | `the charger activation failed` | The Gen 3 activation fails for no other listed reason. |
 
+A `sunspec` start fails when no inverter unit was read; one failed unit of
+several does not fail it.
 A Huawei start fails when its first read cycle loses the connection or gets no
 reply at all. A Modbus exception or an invalid reply is an answer, so it does
 not fail the start by this rule. An S-Dongle start ends with `TIMEOUT` when its
@@ -285,11 +356,48 @@ reports `CONFIG_INVALID` and schedules no retry. This covers:
 
 - options that planning refuses, such as an unknown family or member, two family
   selections, an incomplete `freshness` or a unit outside the family's range;
+- a `sunspec` unit list that is empty, repeats a unit or holds one outside 1 to
+  247;
+- a negative serial `pacing.cycle`, a missing or unlisted `compatibility`, or a
+  `binding` that lacks a member, holds an empty label or gives equal routing
+  numbers;
 - a Huawei unit list with unit 0, a unit above 247 or a repeated unit, and an
   S-Dongle list that is empty or holds unit 100;
 - an endpoint name or serial settings that the transport refuses before it opens
   a connection or port;
 - slots or operands that a publisher refuses at start.
+
+## Managed SunSpec inverter units
+
+`units` in the TCP options of a `sunspec` endpoint is an array of one or more
+different integers from 1 through 247, each an inverter unit behind the
+endpoint. Omitted, it is `[1]`. Planning refuses an empty array, a repeated unit
+and a value outside that range. The gateway's
+[endpoints document](modbus-multi-endpoint-runtime.md#members-and-bounds) is
+narrower: for `sunspec` it takes `units` only absent or `[1]`.
+
+- The units are read one after the other, in list order, on the one connection.
+  Each publishes its inverter, battery and meter for each Common model of its
+  chain.
+- Unit 1 keeps its resource identifiers. Another unit has its own
+  [resource slots](#resource-slots).
+- A unit that does not answer leaves the others publishing, and keeps what it
+  has published. One such unit does not fail a start in which another unit was
+  read. Whether the later units are still read when six or more units in a row
+  do not answer is not established.
+- An endpoint with two or more units has the method
+  [`read-instance-status`](#retained-observations-and-status), which names each
+  unit and the failed step of its last poll.
+- A `pv` block applies to every unit. A meter without `unit` and the segments of
+  a `storage` block are in the chain of the first unit of the list, and with a
+  `storage` block only that unit publishes batteries.
+- The settings of each unit are written to that unit and confirmed from it. The
+  names of its setting methods and routes carry `<label>` for unit 1 and
+  `<label>.unit-<unit>` for another unit. The storage setting owners of a
+  `storage` block belong to the first unit.
+
+The rules are in
+[modbus_factory_sunspec_units.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_sunspec_units.go).
 
 ## Managed SunSpec model declaration
 
@@ -300,9 +408,13 @@ V1 decoder set. A nonempty list selects decoders for the listed IDs. Listing
 an ID from 700 through 899 selects the V2 plan for DER or battery monitoring.
 For example, `[1, 120, 701]` selects Common, a V1 nameplate companion and
 DER AC measurement. `[1, 802]` selects Common and battery base monitoring.
-With an omitted or empty list, an endpoint without a block also publishes the
-battery and DER models named under
-[Values without a block](#values-without-a-block).
+With an omitted or empty list the driver chooses the series from the chain. A
+chain that carries a model from 700 to 899 is decoded with the V1 and the V2
+definitions, with or without blocks, and no request is added. The bounds of the
+walk stay: up to 4096 words for an endpoint without a `pv`, `storage` or `meter`
+block, and up to 1024 words for one with a block. The
+[blocks](#values-without-a-block) still decide what is published. PV values come
+from Model 701 only on a chain without a 100 series inverter model.
 
 The V2 plan also admits listed, supported V1 companions at their exact
 declared lengths. Each companion retains its V1 decoder revision. The bounded
@@ -311,7 +423,7 @@ acquisition provenance. Unlisted or size-mismatched occurrences remain raw
 without an admitted decoder. Listing an ID alone establishes neither decoder
 support nor endpoint qualification.
 
-When V2 is selected, the endpoint source descriptor and typed monitoring
+When the list selects V2, the endpoint source descriptor and typed monitoring
 publication carry V2 registry evidence. Publication uses the configured or
 default groups and the applicable decoded facts. Model 701 active power keeps
 the DER injection sign. See [SunSpec V2 monitoring capabilities](../protocols/sunspec/read-only-core-v2.md#monitoring-capabilities).
@@ -323,13 +435,14 @@ generation fencing rules.
 
 ## Managed SunSpec RTU
 
-Managed `sunspec` currently uses TCP and inverter unit 1. The existing
+Managed `sunspec` uses TCP; `sunspec_rtu` reads one inverter station over a
+serial line. The
 [production RTU endpoint](https://github.com/Project-Helianthus/helianthus-modbus/blob/main/rtu_production.go)
 opens an explicitly configured Linux serial port and provides single-flight
-FC03/FC04 reads with exchange evidence. The following planned factory selection
-uses only FC03 on that transport. Implementation is tracked in
-[ModbusReg #714](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/714).
-Periodic refresh is tracked in
+FC03/FC04 reads with exchange evidence. This factory selection uses only FC03
+on that transport. The route comes from
+[ModbusReg #714](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/714)
+and its periodic refresh from
 [ModbusReg #720](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/720).
 For the inverter interface, device addressing and feature-specific software
 floors, see [Datamanager 2.0 inverter RTU](../protocols/fronius/sunspec-family-applicability.md#datamanager-20-inverter-rtu).
@@ -379,9 +492,10 @@ inverter's configured address. A valid station number alone establishes no
 device identity. Planning validates the serial operands. The `pv` block and its
 members are optional and follow the SunSpec defaults in
 [Endpoint options](#endpoint-options), so `unit_id` alone is enough. A
-`pv.freshness` that is present must be complete and valid. TCP `units`,
-`sunspec_models`, `pacing` and the separate meter and storage selections
-belong to their existing routes.
+`pv.freshness` that is present must be complete and valid. The TCP `units`,
+`sunspec_models`, `pacing` and the separate meter and storage selections belong
+to the TCP route. The `sunspec_rtu` block has its own `pacing`, with `cycle`
+only.
 
 Planning and construction perform no I/O. The plan claims the configured
 serial path exclusively for the instance, with one owner across all units
@@ -394,20 +508,22 @@ quiescence exceeds the response delay and fits within the response timeout
 plus the transport's inter-frame interval and its 60-second bound.
 
 Set the optional `options.sunspec_rtu.pacing.cycle` as a JSON integer in
-nanoseconds. Omission, as in the example, or zero runs acquisition only at
-startup. A positive duration enables periodic refresh after a successful
-startup. Planning rejects negative durations. The cycle schedules new chain
-walks. The serial transport's response timeout and quiescence bounds govern
-individual exchanges and recovery. The PV freshness policy, explicit or
-default, governs the age and retention of published observations.
+nanoseconds. Omission, as in the example, or zero takes the 30 s default of the
+[serial read cycle](#serial-read-cycle). Planning rejects negative durations.
+The cycle schedules new chain walks after a successful startup. The serial
+transport's response timeout and quiescence bounds govern individual exchanges
+and recovery. The PV freshness policy, explicit or default, governs the age and
+retention of published observations.
 
 Startup and refresh use sequential, bounded FC03 holding-register requests on
 the selected station. Admit only the signature and Common reads and the spans
 derived by the [SunSpec chain walk](../protocols/fronius/sunspec-family-applicability.md#discovery-and-attribution).
 Validate the signature, Common identity, model lengths and terminal before
 admitting the chain. Retain structurally valid unknown blocks as raw words.
-There is no port or station scan, automatic fallback to TCP or another unit,
-or settings registration on this path.
+The chain opens with its only Common model and carries admitted inverter
+monitoring data from Models 101 through 103 or 111 through 113; the 700 and 800
+series are not decoded on this route. There is no port or station scan,
+automatic fallback to TCP or another unit, or settings registration on this path.
 
 The host scopes PV resource identity to the instance. The inverter and PV
 system take the SunSpec anchors in [Endpoint options](#endpoint-options).
@@ -432,31 +548,31 @@ After bounded recovery or a new start, a fresh complete walk must establish
 observations in the current generation. Retained observations cannot qualify
 that generation.
 
-The [managed TCP meter selection](#managed-sunspec-meter-units) continues to
-address each configured meter on its own unit and receipt alongside the TCP
-inverter on unit 1. RTU inverter configuration carries no meter bridge or
-control route. Both the proposed serial behavior and its synthetic example
-describe a software contract. Physical comparison is a separate task.
+The [managed TCP meter selection](#managed-sunspec-meter-units) addresses each
+configured meter on its own unit and receipt alongside the TCP inverter units.
+RTU inverter configuration carries no meter bridge or control route. The serial
+behavior and its synthetic example describe a software contract. Physical
+comparison is a separate task.
 
 ## Managed SunSpec meter units
 
-Per-meter unit selection is planned in
-[ModbusReg #716](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/716).
-The following contract describes that change. Deployed versions retain
-meter selection by position on inverter unit 1 until they include it.
+Each TCP meter can name its own unit, as
+[ModbusReg #716](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/716)
+specifies.
 
 Each object in TCP `options.meter.meters` uses these JSON fields.
 
 | Field | Type and meaning |
 | --- | --- |
-| `unit` | Optional integer from 1 through 247. This is the Modbus unit on the shared TCP endpoint. Omission selects the inverter unit, 1. Explicit unit 1 also uses the inverter chain. |
+| `unit` | Optional integer from 1 through 247. This is the Modbus unit on the shared TCP endpoint. Omission selects the first unit of [`units`](#managed-sunspec-inverter-units), 1 by default. A unit that `units` lists uses that inverter chain. |
 | `position` | Required unsigned 32-bit integer of at least 2. This is the one-based model occurrence in that unit's SunSpec chain, with the initial Common model at position 1. |
 | `role` | String. An omitted or empty role leaves the meter unassigned. The configured roles are `feeder` and `grid_connection`. Only a `grid_connection` meter publishes grid power. |
 | `grid_connection` | String. The `grid_connection` role requires a nonempty slot listed in `options.meter.grid_connections` and a nonempty `options.meter.site`. Other roles require this field to be empty or omitted. |
 
 Planning rejects invalid units, positions and roles, duplicate effective
 `(unit, position)` pairs, and invalid or repeated grid-connection assignments.
-An omitted unit and explicit unit 1 at the same position form a duplicate.
+An omitted unit and the first unit of `units`, named explicitly, at the same
+position form a duplicate.
 A unit can serve different positions, and distinct units can use the same
 position. Role and grid membership come from configuration.
 
@@ -515,10 +631,11 @@ freshness and retention policy. The examples establish configuration shape.
 Live availability and qualification depend on the endpoint's actual replies.
 
 The factory keeps one transport claim for the shared TCP endpoint.
-`options.units` continues to select only inverter unit 1, which remains
-the default when that list is omitted. External meter acquisition uses
-FC03 only. Inverter writes and the PV and storage control routes continue
-to target inverter unit 1 under their existing qualification rules.
+`options.units` selects the inverter units. A meter unit outside that list is
+external: its acquisition uses FC03 only, and nothing is written to it. Inverter
+writes and the PV and storage control routes target the
+[inverter unit they belong to](#managed-sunspec-inverter-units) under their
+existing qualification rules.
 
 ## Managed Huawei PV child identity
 
@@ -569,7 +686,7 @@ resource anchors.
 
 | Family | Same place | Storage declaration |
 | --- | --- | --- |
-| `sunspec` | One Common model in the unit's chain | A `storage` segment whose `position` is that Common model's position, where the chain has an admitted storage model other than Model 120. Without a `pv`, `storage` or `meter` block, no declaration: each Common model that shows storage |
+| `sunspec` | One Common model in the unit's chain | A `storage` segment, in the first unit's chain, whose `position` is that Common model's position, where the chain has an admitted storage model other than Model 120. Without a `pv`, `storage` or `meter` block, no declaration: each Common model that shows storage |
 | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | One routed unit | A `huawei_storage.batteries` entry for that unit, where the unit shows a battery. Without the block, no declaration: each unit that shows a battery |
 
 A battery resource, from a configured battery slot or from a Huawei endpoint
@@ -645,7 +762,7 @@ apart from `observe-growatt-storage`, are the change in
 | --- | --- | --- | --- |
 | `read-registers` | `sunspec`, `huawei.smartlogger`, `huawei.sdongle` and `huawei.emma` over Modbus TCP | `unit_id`, `function`, `offset`, `quantity` | One register read |
 | `read-profile-observation` | `sunspec` over Modbus TCP | Optional `sample_id` | None |
-| `read-instance-status` | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | `{}` | None |
+| `read-instance-status` | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma`, and `sunspec` with two or more `units` | `{}` | None |
 | `read-current-limits` | `tesla_gen3_hsc` | `{}` | None |
 | `read-charger-status` | `tesla_gen3_hsc` | `{}` | None |
 | [`observe-growatt-storage`](#native-reads-and-qualified-settings) | `growatt_bms_rs485` | `{}` | A new battery observation |
@@ -693,7 +810,8 @@ of the instance. It returns the newest when `sample_id` is omitted. A published
 chain is retained only when the registry qualifies its layout. Other chains and
 failed refreshes leave the retained ones in place, so check
 `local_receipt_time`. The call fails when nothing is retained or the sample is
-no longer held. The result has these members:
+no longer held. The observations of all inverter units share these 32 places.
+The result has these members:
 
 - `profile_id`, `profile_version`, `codec_version`, `sample_id` and
   `poll_generation_id`;
@@ -704,8 +822,13 @@ no longer held. The result has these members:
 - `replay`, a list of `logical_view_id`, `wire_response_id`, `offset` and
   `words`.
 
-`read-instance-status` reports the last poll: `family`, `disposition`,
-`qualified`, `failure`, `cycle`, `completed_at`, `children`,
+For `sunspec`, `read-instance-status` returns `family` and `units`, in the
+configured order. Each entry has `unit` and, when the last poll of that unit
+failed, `failure`: `reconnect_failed`, `refresh_failed` or
+`publication_failed`.
+
+For a Huawei family, `read-instance-status` reports the last poll: `family`,
+`disposition`, `qualified`, `failure`, `cycle`, `completed_at`, `children`,
 `published_resources` and `loss`. `disposition` is `COMPLETE`, `INCOMPLETE` or
 `INSUFFICIENT_EVIDENCE`. `qualified` is true when the gateway identity is
 established. `failure` is absent, or it is `reconnect_failed`,
