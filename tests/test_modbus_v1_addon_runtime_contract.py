@@ -528,6 +528,13 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         self.assertIn("with one inverter for each Common model that has one, in the chain of each unit", keying)
         self.assertIn("which operator anchor each of those inverters has is Unknown", keying)
 
+    def test_sunspec_inverters_of_one_chain_have_their_own_resources(self) -> None:
+        # One resource per routed unit would give two inverters of a chain one identity.
+        rows = table_with(self.sections["Asset and publication keying"], "Level")
+        (rule,) = [row[1] for row in rows if row[0] == "Resource"]
+        self.assertIn("each inverter that a Common model of a unit's chain has counts as its own unit here", rule)
+        self.assertIn("two such inverters in one chain are two resources", rule)
+
     def test_rejection_table_categories_are_each_produced_by_their_case(self) -> None:
         rows = table_with(self.sections["Endpoints document"], "Case")
         documented = {row[1].strip("`") for row in rows}
