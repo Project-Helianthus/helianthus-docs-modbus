@@ -507,13 +507,26 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         (obligation,) = [row[0] for row in obligations if row[1] == "SunSpec unit list"]
         self.assertIn(
             "each listed unit that answers and that [Qualification](#qualification) does not "
-            "withhold publishes its inverter, a withheld instance publishes nothing",
+            "withhold publishes the inverter of each Common model of its chain that has one, "
+            "a withheld instance publishes nothing",
             obligation,
         )
         section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
         section = " ".join(section.split())
         self.assertIn("[Qualification](#qualification) does not withhold publishes", section)
         self.assertIn("A withheld instance publishes nothing.", section)
+
+    def test_sunspec_unit_publishes_an_inverter_for_each_common_model(self) -> None:
+        # One inverter per unit would drop the second Common model of a chain.
+        section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
+        section = " ".join(section.split())
+        self.assertNotIn("publishes its own inverter", section)
+        self.assertIn("the inverter of each Common model of its chain that has one", section)
+        self.assertIn("A chain with two such Common models gives two inverters.", section)
+        keying = " ".join(self.sections["Asset and publication keying"].split())
+        self.assertNotIn("one inverter for each unit", keying)
+        self.assertIn("with one inverter for each Common model that has one, in the chain of each unit", keying)
+        self.assertIn("which operator anchor each of those inverters has is Unknown", keying)
 
     def test_rejection_table_categories_are_each_produced_by_their_case(self) -> None:
         rows = table_with(self.sections["Endpoints document"], "Case")
