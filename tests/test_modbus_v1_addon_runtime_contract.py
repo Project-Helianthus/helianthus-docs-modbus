@@ -516,6 +516,19 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         self.assertIn("[Qualification](#qualification) does not withhold publishes", section)
         self.assertIn("A withheld instance publishes nothing.", section)
 
+    def test_sunspec_qualification_reads_the_listed_units_not_unit_1(self) -> None:
+        # A probe bound to unit 1 would withhold a responding unit 2 of the list [2].
+        section = self.sections["Driver instances"].split("### Qualification\n", 1)[1]
+        rows = table_with(section, "Rule")
+        (rule,) = [row[0] for row in rows if row[0].startswith("`sunspec` uses")]
+        self.assertNotIn("with unit 1", rule)
+        self.assertIn("which an instance reads when `units` is omitted or `[1]`", rule)
+        self.assertIn(
+            "the qualification reads of an instance go to the units its list names and to no other: "
+            "unit 1 is not probed unless it is listed, and its absence does not withhold another unit.",
+            rule,
+        )
+
     def test_v1_equivalence_is_promised_only_for_unit_1(self) -> None:
         # A document with units [2] reads another device than the v1 configuration.
         obligations = table_with(self.sections["Acceptance obligations"], "Obligation")
