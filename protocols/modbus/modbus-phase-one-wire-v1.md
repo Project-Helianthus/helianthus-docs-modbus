@@ -200,7 +200,9 @@ The transaction state belongs to one identifier on one connection generation:
 
 The state is the one that applied when the frame arrived, before the frame was
 processed. A later change does not alter it. If a reader ends a read because of
-a frame, the evidence for that frame still says `active`.
+a frame, the evidence for that frame keeps the state that its own identifier had
+on arrival. For example, a frame that cited the live transaction keeps `active`,
+and a frame that cited an unrecorded identifier keeps `unknown`.
 
 #### Correlation
 
@@ -271,9 +273,10 @@ or an error without these facts, cannot establish a unit conflict. With an
 one, a different unit does not concern a live read.
 
 A unit conflict does not establish which device produced the frame, why the
-unit differs, or whether the requested unit is reachable. The register data in
-the frame are not values of the requested unit, and the conflict does not make
-them values of the cited unit.
+unit differs, or whether the requested unit is reachable. The origin of the
+register data in the frame is therefore undetermined. They can come from the
+requested unit, the cited unit, or another source. A reader must not report them
+as values of any unit.
 
 An unmatched frame supplies no result to any read. Whether the reader ends the
 live read at once or continues to wait is a local choice that this reference
