@@ -485,6 +485,36 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         current = ReferenceValidator(self.text, sunspec_unit_list=False)
         self.assertEqual(current.validate(block.encode()), ("INVALID_UNITS", 1))
 
+    def test_sunspec_instance_label_does_not_anchor_every_unit_of_a_list(self) -> None:
+        # Two inverters on the one instance label would retire each other.
+        allocator = ReferenceAllocator()
+        first = allocator.resolve(unit(routed_unit=1))
+        allocator.resolve(unit(routed_unit=2, native_child_key="child-key-b"))
+        self.assertIn(first, allocator.retired)
+        keying = " ".join(self.sections["Asset and publication keying"].split())
+        self.assertNotIn("For `sunspec` that label is the instance label. ", keying)
+        for required in (
+            "For `sunspec` that label is the instance label where the instance reads one unit, "
+            "and for unit 1 of a list with several units.",
+            "The instance label is not the anchor of any other unit of such a list",
+            "the operator anchor of such a unit is Unknown",
+        ):
+            self.assertIn(required, keying)
+
+    def test_sunspec_unit_publication_yields_to_qualification(self) -> None:
+        # An answering unit of a withheld instance must not be required to publish.
+        obligations = table_with(self.sections["Acceptance obligations"], "Obligation")
+        (obligation,) = [row[0] for row in obligations if row[1] == "SunSpec unit list"]
+        self.assertIn(
+            "each listed unit that answers and that [Qualification](#qualification) does not "
+            "withhold publishes its inverter, a withheld instance publishes nothing",
+            obligation,
+        )
+        section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
+        section = " ".join(section.split())
+        self.assertIn("[Qualification](#qualification) does not withhold publishes", section)
+        self.assertIn("A withheld instance publishes nothing.", section)
+
     def test_rejection_table_categories_are_each_produced_by_their_case(self) -> None:
         rows = table_with(self.sections["Endpoints document"], "Case")
         documented = {row[1].strip("`") for row in rows}
