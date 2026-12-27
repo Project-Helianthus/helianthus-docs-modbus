@@ -4,7 +4,8 @@ Files in this directory are implementation-neutral Modbus protocol references.
 They are covered by [`protocols/LICENSE`](../LICENSE), CC0-1.0.
 
 - [`modbus-phase-one-wire-v1.md`](./modbus-phase-one-wire-v1.md) defines the
-  public Modbus wire contract.
+  public Modbus wire contract and the
+  [evidence for an unmatched TCP reply](./modbus-phase-one-wire-v1.md#evidence-for-an-unmatched-tcp-reply).
 - [`../sunspec/sunspec-model-chain-v1.md`](../sunspec/sunspec-model-chain-v1.md)
   records SunSpec model-chain wire structure.
 - [`growatt-candidate-evidence-v1.md`](./growatt-candidate-evidence-v1.md)
