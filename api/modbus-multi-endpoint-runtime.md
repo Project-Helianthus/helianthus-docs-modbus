@@ -595,7 +595,7 @@ tests. Every obligation is a Hypothesis.
 | Obligation | Section | Grade |
 | --- | --- | --- |
 | A v1 configuration is golden-equivalent to today's behavior, including driver ID, source and durable state | Migration table | Hypothesis |
-| A one-entry `default` document and the v1 configuration give the same driver ID, source, durable state and tool behavior, and their pacing is asserted to differ as the migration table states | Migration table | Hypothesis |
+| A one-entry `default` document for `sunspec` with `units` absent or `[1]` and the v1 configuration give the same driver ID, source, durable state and tool behavior, and their pacing is asserted to differ as the migration table states | Migration table | Hypothesis |
 | A `sunspec` entry and a vendor entry register two instances | Registration | Hypothesis |
 | A `sunspec` entry takes omitted `units`, one unit other than 1 and several different units as written, each listed unit that answers and that [Qualification](#qualification) does not withhold publishes the inverter of each Common model of its chain that has one, a withheld instance publishes nothing, and an empty, repeated, too long or out-of-range list is `INVALID_UNITS` | SunSpec unit list | Hypothesis |
 | Every category of the rejection table is produced by a test case, with zero factory calls and in the stated order; a lone surrogate in `label` or `endpoint` yields that member's category | Rejection table | Hypothesis |

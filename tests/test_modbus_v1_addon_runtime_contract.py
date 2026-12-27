@@ -516,6 +516,16 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         self.assertIn("[Qualification](#qualification) does not withhold publishes", section)
         self.assertIn("A withheld instance publishes nothing.", section)
 
+    def test_v1_equivalence_is_promised_only_for_unit_1(self) -> None:
+        # A document with units [2] reads another device than the v1 configuration.
+        obligations = table_with(self.sections["Acceptance obligations"], "Obligation")
+        (obligation,) = [row[0] for row in obligations if row[0].startswith("A one-entry")]
+        self.assertIn(
+            "A one-entry `default` document for `sunspec` with `units` absent or `[1]` "
+            "and the v1 configuration give the same",
+            obligation,
+        )
+
     def test_sunspec_unit_publishes_an_inverter_for_each_common_model(self) -> None:
         # One inverter per unit would drop the second Common model of a chain.
         section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
