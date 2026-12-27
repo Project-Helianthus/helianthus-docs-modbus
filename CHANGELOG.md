@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The multi-endpoint runtime page states the `sunspec` unit list of the
+  gateway's endpoints document with and without the proposed change for gateway
+  #1998 (gateway #2063). With the change an entry omits `units`, which reads unit
+  1, or names 1 to 32 different units from 1 to 247; without it only an absent
+  list or `[1]` is accepted.
 - The managed Modbus factory page names the minimum revision of each contract and
   separates proposed ones from those on main. Proposed are the declared Huawei
   status reply that a host looks up before a connection (ModbusReg #794), the

@@ -137,7 +137,9 @@ def first_int(cell: str) -> int:
 class ReferenceValidator:
     """Executable reading of the stated validation order and bounds."""
 
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, *, sunspec_unit_list: bool = True) -> None:
+        # False reads the gateway without the proposed SunSpec unit list change.
+        self.sunspec_unit_list = sunspec_unit_list
         by_title = sections(text)
         members = {
             row[0].strip("`"): row for row in table_with(by_title["Endpoints document"], "Member")
@@ -293,7 +295,7 @@ class ReferenceValidator:
                 or not 1 <= len(units) <= 32
                 or not all(self._int(unit) and 1 <= unit <= 247 for unit in units)
                 or len(set(units)) != len(units)
-                or (entry["family"] == "sunspec" and units != [1])
+                or (not self.sunspec_unit_list and entry["family"] == "sunspec" and units != [1])
             ):
                 return "INVALID_UNITS"
         if "pacing" in entry:
@@ -435,6 +437,54 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         ]
         self.assertEqual(ids, ["modbus.sunspec", "modbus.sunspec.roof"])
 
+    def test_sunspec_unit_list_table_matches_the_rule_with_and_without_the_change(self) -> None:
+        # Fields of the rule and the validator mutation each row catches:
+        #   family        - restoring the sunspec-only restriction, or applying it to every family.
+        #   presence      - a default list required or injected for an omitted member.
+        #   entry count   - the lower bound (empty) or the upper bound of 32 dropped.
+        #   entry address - the bound 1 or 247 moved, or the address bounded by the list size.
+        #   distinctness  - the repeat check dropped, or made to compare neighbours only.
+        rows = table_with(self.sections["Endpoints document"], "`units` in a `sunspec` entry")
+        generated = {"32 different units": list(range(1, 33)), "33 different units": list(range(1, 34))}
+        current = ReferenceValidator(self.text, sunspec_unit_list=False)
+        changed = ReferenceValidator(self.text)
+        entry = self.example["endpoints"][1]
+        seen = []
+        for cell, without_change, with_change, _grade in rows:
+            document = self.document(endpoints=[{k: v for k, v in entry.items() if k != "units"}])
+            units = None
+            if cell != "omitted":
+                units = generated[cell] if cell in generated else json.loads(cell.strip("`"))
+                document["endpoints"][0]["units"] = units
+            seen.append(units)
+            raw = json.dumps(document).encode()
+            for validator, stated in ((current, without_change), (changed, with_change)):
+                with self.subTest(units=cell, sunspec_unit_list=validator.sunspec_unit_list):
+                    expected = ("INVALID_UNITS", 0) if stated == "`INVALID_UNITS`" else None
+                    self.assertTrue(expected or stated.startswith("Accepted"), stated)
+                    self.assertEqual(validator.validate(raw), expected)
+            # Every routed family has the rule of the change, with or without it.
+            for family in set(changed.families) - {"sunspec"}:
+                document["endpoints"][0]["family"] = family
+                raw = json.dumps(document).encode()
+                for validator in (current, changed):
+                    with self.subTest(units=cell, family=family):
+                        self.assertEqual(validator.validate(raw), changed.validate(
+                            raw.replace(f'"{family}"'.encode(), b'"sunspec"')
+                        ))
+        for required in (None, [1], [2], [247], [1, 2, 247], [], [2, 2], [1, 2, 1], [0], [248],
+                         list(range(1, 33)), list(range(1, 34))):
+            self.assertIn(required, seen)
+
+    def test_sunspec_unit_list_example_needs_the_change(self) -> None:
+        section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
+        block = section.split("```json\n", 1)[1].split("\n```", 1)[0]
+        units = [item.get("units") for item in json.loads(block)["endpoints"]]
+        self.assertEqual(units, [None, [2], [1, 2, 247]])
+        self.assertIsNone(self.validator.validate(block.encode()))
+        current = ReferenceValidator(self.text, sunspec_unit_list=False)
+        self.assertEqual(current.validate(block.encode()), ("INVALID_UNITS", 1))
+
     def test_rejection_table_categories_are_each_produced_by_their_case(self) -> None:
         rows = table_with(self.sections["Endpoints document"], "Case")
         documented = {row[1].strip("`") for row in rows}
@@ -462,7 +512,7 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
             "INVALID_ENDPOINT": with_entry(endpoint="tcp://sunspec-b.example.invalid/path"),
             "INVALID_TIMEOUT": with_entry(dial_timeout="50ms"),
             "INVALID_TIMEOUT_HUGE": with_entry(dial_timeout="9" * 5000 + "s"),
-            "INVALID_UNITS": with_entry(units=[2]),
+            "INVALID_UNITS": with_entry(units=[2, 2]),
             "INVALID_PACING": with_entry(pacing={"backoff_floor_s": 400}),
         }
         cases["MISSING_FIELD"] = self.document(endpoints=[{k: v for k, v in entry.items() if k != "endpoint"}])
