@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The managed Modbus factory page names the minimum revision of each contract and
+  separates proposed ones from those on main. Proposed are the declared Huawei
+  status reply that a host looks up before a connection (ModbusReg #794), the
+  supplied identity evidence and the register points of Growatt Protocol II
+  (ModbusReg #795), the unit conflict of a SunSpec read (ModbusReg #791), and 1
+  to 32 `sunspec` units in the gateway's endpoints document (gateway #1998). The
+  Growatt Protocol II page names the identity option and the register points, and
+  states that a zero in word 141 is no valid status.
 - The Modbus wire reference states which facts a reader retains for a Modbus TCP
   reply that does not match its read: the received transaction identifier, unit,
   and function with their presence, the connection generation, and the state of
