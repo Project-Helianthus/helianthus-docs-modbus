@@ -48,7 +48,7 @@ publishes are listed under [Values without a block](#values-without-a-block).
 | `sunspec` | Optionally set `units`, one or more different inverter units from 1 to 247; the default is unit 1. Optionally set `sunspec_models`. Optionally set `pv` with a system slot and freshness policy, `storage` with system, battery and native segment positions mapped to pack slots, and `meter` with the site and segment positions, roles and any grid-connection slots. |
 | `sunspec_rtu` | Select one inverter station with `unit_id`. Supply the managed serial `transport`. Optionally set `pv` with a system slot and freshness policy, and `pacing.cycle`. See [Managed SunSpec RTU](#managed-sunspec-rtu). |
 | `huawei.smartlogger`, `huawei.sdongle`, `huawei.emma` | Supply the routed unit allowlist. An S-Dongle requires it. Optionally set `pv` with a system slot and freshness policy; an EMMA `pv` block must state the freshness policy. Optionally set `huawei_storage` with the storage system and configured routed battery slots or the EMMA site battery slot, and `huawei_meter` with the site, native unit or grid-point membership, roles and any grid-connection slots. |
-| `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id` and the serial transport. `freshness` and `pacing.cycle` are optional. At startup and on each [read cycle](#serial-read-cycle), this explicit choice reads the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
+| `protocol_ii` | Select `family` as MAX, MID or MAC and supply `unit_id` and the serial transport. `freshness`, `pacing.cycle` and the supplied [`identity`](#supplied-identity-evidence) are optional. At startup and on each [read cycle](#serial-read-cycle), this explicit choice reads the two documented FC04 input-register blocks, at 0 and 125 with 125 registers each. It does not create an automatically discovered profile. |
 | `legacy_wall_connector` | Set the serial path through `transport.serial_path` and supply `compatibility`: `build_confirmed`, `family_compatible` or `unknown`. An optional [`binding`](#older-wall-connector-binding) names `station`, `evse` and `connector` by label and gives `primary_id` and `secondary_id`. `freshness` is optional. |
 | `growatt_bms_rs485` | Set the serial path, baud, parity, stop bits, response timeout, maximum response delay and quiescence through `transport`. Set the native station `unit_id` through the family block. The storage `system` and `battery` slots, `freshness` and `pacing.cycle` are optional. |
 | `tesla_gen3_hsc` | Set the serial path through `transport`. Supply the owned `charger` profile, configured EVSE and connector slots, `graph` attachment, and the `activation` echo count, turnaround budget and capture bounds through the family block. |
@@ -95,6 +95,21 @@ the 700 and 800 series on an endpoint with blocks are the change in
 A registry version without it takes only unit 1 as a `sunspec` inverter unit and,
 without `sunspec_models`, chooses those series only for an endpoint without a
 block.
+
+### Proposed contracts and minimum revisions
+
+This page states some contracts before their implementation is merged. A proposed
+contract describes no released behavior: a build without the named change does
+not have it. "On main" means that the change is merged. It does not name a tagged
+version.
+
+| Contract | Minimum revision | State |
+| --- | --- | --- |
+| [Several inverter units](#managed-sunspec-inverter-units) in the factory | A registry with [ModbusReg #780](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/780) | On main |
+| [Several `sunspec` units](#unit-list-size-and-unit-addresses) in the gateway's endpoints document | A gateway with the change for [gateway #1998](https://github.com/Project-Helianthus/helianthus-gateway/issues/1998), which requires ModbusReg #780 | Proposed |
+| [Declared Huawei status reply](#declared-reply-of-the-huawei-status) | A registry with [ModbusReg #794](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/794) | Proposed |
+| [Protocol II identity evidence and register points](#protocol-ii-identity-evidence-and-register-points) | A registry with [ModbusReg #795](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/795) | Proposed |
+| [Unit conflict of a SunSpec read](#a-reply-that-names-another-unit) | A registry with the change for [ModbusReg #791](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/791), which requires a transport with [Modbus #166](https://github.com/Project-Helianthus/helianthus-modbus/pull/166) | Proposed; the transport change is on main |
 
 ### Serial read cycle
 
@@ -332,6 +347,7 @@ same instance runs once the device answers, with no new operator decision.
 | `OTHER` | `the device answered with Modbus exception <code>` | The device refuses the read. |
 | `OTHER` | `the answer of the device is not a valid Modbus reply` | The reply is malformed. |
 | `OTHER` | `the answer is not that of the expected device` | The replies are not those of the configured device. |
+| `OTHER` | `the device answered for unit <received> instead of unit <requested>` | Proposed. A `sunspec` read has a [unit conflict](#a-reply-that-names-another-unit). |
 | `OTHER` | `the charger activation failed` | The Gen 3 activation fails for no other listed reason. |
 
 A `sunspec` start fails when no inverter unit was read; one failed unit of
@@ -349,6 +365,68 @@ value, and the earlier ones age under their freshness policy. A Huawei instance
 also reports its last poll in
 [`read-instance-status`](#retained-observations-and-status).
 
+### A reply that names another unit
+
+This is the proposed change for
+[ModbusReg #791](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/791).
+It applies to reads over Modbus TCP. The transport drops a reply that does not
+match its request and keeps the facts of the frame as evidence. The driver
+reports a unit conflict only when all of these hold for one dropped frame:
+
+- its transaction identifier is present, zero included, and the transport states
+  that the transaction was `active` when the frame arrived;
+- it arrived on the connection of the read, and both its generation and the
+  active generation are that of the read;
+- the request of that transaction has the unit and function of the read;
+- its function is that function, with or without the exception bit;
+- its unit differs from the requested unit;
+- the wait then ends by a timeout or a lost connection, without a matching reply.
+
+The driver continues to wait after a dropped frame, so a conflicting read lasts
+until its own timeout. That is 2 s for each read of a SunSpec chain. The dropped
+frame stays uncorrelated and none of its register data is published.
+
+| What arrives | Result of the read |
+| --- | --- |
+| A matching reply, alone or after a dropped frame | The reply is used. There is no conflict. |
+| A reply or an exception from another unit on the active transaction, and no matching reply | A unit conflict |
+| An exception from the requested unit, alone or after a dropped frame | The exception. At a start its cause is `the device answered with Modbus exception <code>`. |
+| A frame of another transaction or function | Not a conflict. Without a matching reply the read times out. |
+| A late frame, for a request that was completed or abandoned or from an earlier generation | Not a conflict. Without a matching reply the read times out. |
+| No frame | The timeout, or the closed connection |
+| A cancellation, also after a frame from another unit | The cancellation |
+
+A conflict appears in these places:
+
+- **Start.** When no inverter unit was read and the first failure is a conflict,
+  the start fails with class `OTHER` and a cause such as `the device answered for
+  unit 2 instead of unit 1`. The [start retry](#failed-start-and-retry) applies.
+- **`read-instance-status`.** An endpoint with two or more `units` gives the unit
+  the `failure` `unit_conflict` after a poll that ended so. The other units keep
+  publishing. An endpoint with one unit does not have this method: after a good
+  start, its values age.
+- **`read-registers`.** The call returns an error and no words. The error starts
+  with `the register read was refused: the device answered for unit 2 instead of
+  unit 1` and gives the function, transaction, connection and generation. It does
+  not name the endpoint. The Huawei endpoints share this method and its refusal.
+  Their start causes and their `read-instance-status` have no unit conflict.
+
+A [meter on its own unit](#managed-sunspec-meter-units) that another unit answers
+is left out, without a reported reason. The serial families are unchanged.
+
+The driver always compares the unit. The [wire
+reference](../protocols/modbus/modbus-phase-one-wire-v1.md#correlation) makes it
+significant only for a device behind a gateway or bridge, and the driver does not
+know which form an endpoint has. A server connected directly to TCP that answers
+with another unit is therefore refused too, and for such a server the refusal
+does not establish a unit conflict. In no case does it establish which device
+answered. The transport states `abandoned` and `stale_generation` separately; the
+wire reference counts them under `retired` or `unknown`.
+
+A registry without this change ends the read at the first dropped frame. The
+start cause is then `the answer is not that of the expected device`, and the unit
+status is `refresh_failed`.
+
 ### Errors without a retry
 
 Refused options and transport settings are a rejected configuration. The host
@@ -365,16 +443,17 @@ reports `CONFIG_INVALID` and schedules no retry. This covers:
   S-Dongle list that is empty or holds unit 100;
 - an endpoint name or serial settings that the transport refuses before it opens
   a connection or port;
-- slots or operands that a publisher refuses at start.
+- slots or operands that a publisher refuses at start;
+- proposed: a `protocol_ii.identity` that is
+  [incomplete or contradicts the selected family](#supplied-identity-evidence).
 
 ## Managed SunSpec inverter units
 
 `units` in the TCP options of a `sunspec` endpoint is an array of one or more
 different integers from 1 through 247, each an inverter unit behind the
 endpoint. Omitted, it is `[1]`. Planning refuses an empty array, a repeated unit
-and a value outside that range. The gateway's
-[endpoints document](modbus-multi-endpoint-runtime.md#members-and-bounds) is
-narrower: for `sunspec` it takes `units` only absent or `[1]`.
+and a value outside that range. The gateway's endpoints document has its own
+[limits](#unit-list-size-and-unit-addresses).
 
 - The units are read one after the other, in list order, on the one connection.
   Each publishes its inverter, battery and meter for each Common model of its
@@ -387,7 +466,8 @@ narrower: for `sunspec` it takes `units` only absent or `[1]`.
   do not answer is not established.
 - An endpoint with two or more units has the method
   [`read-instance-status`](#retained-observations-and-status), which names each
-  unit and the failed step of its last poll.
+  unit and the failed step of its last poll. A read that another unit answers is
+  a [separate failure](#a-reply-that-names-another-unit).
 - A `pv` block applies to every unit. A meter without `unit` and the segments of
   a `storage` block are in the chain of the first unit of the list, and with a
   `storage` block only that unit publishes batteries.
@@ -400,6 +480,36 @@ narrower: for `sunspec` it takes `units` only absent or `[1]`.
 
 The rules are in
 [modbus_factory_sunspec_units.go](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_sunspec_units.go).
+
+### Unit list size and unit addresses
+
+The size of the list and the range of a unit address are separate limits. The
+number 32 counts the entries of a list and is not the highest address: `[247]`
+is a valid list of one unit.
+
+| Rule | Gateway endpoints document | Managed factory |
+| --- | --- | --- |
+| Entries in a `sunspec` list | 1 to 32, proposed for [gateway #1998](https://github.com/Project-Helianthus/helianthus-gateway/issues/1998) | One or more, without a separate limit |
+| Unit address | 1 to 247 | 1 to 247 |
+| Repeated unit | Refused | Refused |
+| Empty list | Refused | Refused |
+| Order | Passed on as written | The order of the reads |
+| Omitted `units` | No list is passed to the factory | `sunspec` reads unit 1 |
+
+The gateway refuses a list as `INVALID_UNITS`. A gateway without the change for
+#1998 takes `units` for `sunspec` only absent or `[1]`, as the
+[endpoints document](modbus-multi-endpoint-runtime.md#members-and-bounds) states.
+The proposed rule is the one that the document already has for the Huawei
+families. Only the default differs: without `units`, a SmartLogger or EMMA
+endpoint reads no routed child, and an S-Dongle endpoint is
+[refused](#errors-without-a-retry).
+
+For example, this synthetic excerpt of one endpoint entry selects three inverter
+units, read in this order:
+
+```json
+{"family": "sunspec", "units": [1, 2, 247]}
+```
 
 ## Managed SunSpec model declaration
 
@@ -639,6 +749,124 @@ writes and the PV and storage control routes target the
 [inverter unit they belong to](#managed-sunspec-inverter-units) under their
 existing qualification rules.
 
+## Protocol II identity evidence and register points
+
+This section is the proposed change in
+[ModbusReg #795](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/795).
+The [Protocol II page](../protocols/growatt/protocol-ii-readonly-v1.md) owns the
+register facts. A registry without the change refuses the `identity` member as
+unknown and returns `registers` without `points`.
+
+### Supplied identity evidence
+
+`protocol_ii.identity` is optional. It holds an FC03 identity observation that
+the host already has. The driver sends no request for it, and this contract asks
+no host to read it. The family always comes from `protocol_ii.family`.
+
+| Member | Value |
+| --- | --- |
+| `unit_id` | The observed unit, 1 to 254 |
+| `function` | 3 |
+| `profile` | `schema`, which is `Protocol II v1.24 TL3-X`; `family`, which is `MAX`, `MID` or `MAC`; `device_type`; `model_build`, an array of two words; and `protocol_version` |
+| `slices` | Five objects with `offset` and `words`, in this order: offset 9 with six words, 23 with five, 43 with one, 82 with two and 88 with one |
+
+Every member is required. The words of offsets 43, 82 and 88 must equal
+`device_type`, `model_build` and `protocol_version`. The words of offsets 9 and
+23 must each hold nonempty printable ASCII text, with NUL or space padding only at
+the end.
+
+| Evidence | Result |
+| --- | --- |
+| Absent or `null` | The start continues. `identity_observed` is false. |
+| Complete, from the configured unit, with the selected family | The start continues. `identity_observed` is true. |
+| Complete, from the configured unit, with another family | The start is refused with `NO_ADMISSIBLE_PROFILE`. |
+| Complete, from another unit | It is ignored. `identity_observed` is false. |
+| Incomplete, inconsistent, with an unknown member, or with a member stated twice | The start is refused, whichever unit it names. |
+
+A refusal is a [rejected configuration](#errors-without-a-retry) of this instance
+at its start, before the serial port opens. Planning accepts the options, so the
+other instances of the host run. Nothing is published for the refused instance.
+
+The native member `qualification` returns `configured_family`,
+`configured_unit`, `automatic_qualification` and `identity_observed`.
+`automatic_qualification` stays `unknown` in every case, because the document has
+no map of device types. The evidence never selects a family.
+
+This synthetic example is evidence for a configured `MID` at unit 17. Its device
+type, build, version and texts are invented:
+
+```json
+{
+  "protocol_ii": {
+    "family": "MID",
+    "unit_id": 17,
+    "identity": {
+      "unit_id": 17,
+      "function": 3,
+      "profile": {
+        "schema": "Protocol II v1.24 TL3-X",
+        "family": "MID",
+        "device_type": 4660,
+        "model_build": [19777, 22577],
+        "protocol_version": 292
+      },
+      "slices": [
+        {"offset": 9, "words": [18007, 11569, 0, 0, 0, 0]},
+        {"offset": 23, "words": [21326, 11568, 12336, 12544, 0]},
+        {"offset": 43, "words": [4660]},
+        {"offset": 82, "words": [19777, 22577]},
+        {"offset": 88, "words": [292]}
+      ]
+    }
+  }
+}
+```
+
+### Register points
+
+The native member `registers`, with schema `modbus.growatt.protocol_ii.fc04/v1`,
+keeps the raw FC04 image: `Offset`, which is 0, and `Words`, the 250 words as
+received. `points` is added beside them and changes neither. The points are in
+the order of their offsets and cover every word.
+
+| Point | Members besides `offset`, `width` and `validity` | `validity` |
+| --- | --- | --- |
+| Reading | `name`, `unit`, `scale`, `value` | `valid` |
+| Code in its documented list | `name`, `code`, `raw` | `valid` |
+| Documented bit | `bit`, `name`, `set` | `valid` |
+| Documented code with a word outside its list | `name`, `raw` | `invalid` |
+| Named word without a typed value | `name`, `raw` | `unknown` |
+| Undefined bit that is set | `bit`, `set`, `raw` | `unknown` |
+| Word that no row of the selected family types | `raw` | `absent` |
+
+`width` is 1 or 2 words. `value` is the native integer times `scale`, in `unit`.
+The units are `W`, `VA`, `var`, `V`, `A`, `Hz`, `kWh`, `s`, `C` for degrees
+Celsius, `percent` and `kilohm`. `raw` is the whole word, except that
+`compensation_ratio` at word 206 gives the high byte. A word can have more than
+one point.
+
+The register map states no sentinel, so a zero reading is `valid`. A code is
+different: zero is valid only when its list has zero. Word 141, the PID working
+status, lists 1, 2 and 3 in its low byte. A zero there is `invalid`, has no
+`code` and keeps `raw` 0. At word 104, zero is the documented code `none` and is
+`valid`. `valid` does not state that a value is inside a documented range,
+because the decoder does not check ranges.
+
+An unlisted run state at word 0 gives no record at all. The cycle then publishes
+nothing, and `registers` keeps its last image and points.
+
+These are four points of a synthetic `MID` image with zero in words 3, 104 and
+141 and 500 in word 125:
+
+```json
+[
+  {"offset": 3, "width": 1, "name": "pv_input_voltage", "unit": "V", "scale": 0.1, "value": 0, "validity": "valid"},
+  {"offset": 104, "width": 1, "name": "derating_code", "code": "none", "raw": 0, "validity": "valid"},
+  {"offset": 125, "width": 1, "raw": 500, "validity": "absent"},
+  {"offset": 141, "width": 1, "name": "pid_working_status", "raw": 0, "validity": "invalid"}
+]
+```
+
 ## Managed Huawei PV child identity
 
 SmartLogger and S-Dongle anchors depend on whether `pv.system` is named. EMMA
@@ -802,6 +1030,8 @@ word list.
   second sends nothing. An invalid call does not count toward the quota.
 - A stopped instance refuses the call. Stopping cancels a running call.
 - A device exception or a reply with another word count is an error.
+- Proposed: a [reply that names another unit](#a-reply-that-names-another-unit),
+  without a matching reply, is an error that names both units.
 - A network failure or an expired call is an error that does not name the
   endpoint address.
 
@@ -827,7 +1057,8 @@ The result has these members:
 For `sunspec`, `read-instance-status` returns `family` and `units`, in the
 configured order. Each entry has `unit` and, when the last poll of that unit
 failed, `failure`: `reconnect_failed`, `refresh_failed` or
-`publication_failed`.
+`publication_failed`. The proposed value `unit_conflict` states that
+[another unit answered](#a-reply-that-names-another-unit).
 
 For a Huawei family, `read-instance-status` reports the last poll: `family`,
 `disposition`, `qualified`, `failure`, `cycle`, `completed_at`, `children`,
@@ -840,6 +1071,8 @@ established. `failure` is absent, or it is `reconnect_failed`,
 `family`, `profile`, `evidence` and `reason`, and where known `resource`,
 `identity_link_state` and `binding_incarnations`. A child with current evidence
 that is not published has `refusal` `not_published` or `identity_withdrawn`.
+A host can look up these members [before a
+connection](#declared-reply-of-the-huawei-status).
 
 `read-current-limits` returns `operation_version`, `outbound_allowed`,
 `persistent` and `provisional`. A limit with `present` true carries its values:
@@ -856,6 +1089,55 @@ reports `never_received` there.
 record carries the payload with its slot, operation, direction, outcome,
 provenance digest and receipt. If a retained payload forms no record, the call
 returns an error and no status.
+
+### Declared reply of the Huawei status
+
+This is the proposed change in
+[ModbusReg #794](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/794).
+`Factory.NativeReply` returns the declaration of a native reply. It works on an
+unused factory: it needs no planned, started or connected instance, runs no
+native method and sends nothing.
+
+```go
+reply, declared := factory.NativeReply("modbusreg", "modbus.huawei.instance_status/v1", "1.0.0")
+```
+
+The arguments are the owner, the schema and the version, and all three must
+match exactly. Otherwise `declared` is false and the reply is empty. The Huawei
+reply of `read-instance-status` is the only declared one: the `sunspec` status
+and `read-registers` have no declaration. The result has `Owner`, `Method`, which
+is `read-instance-status`, `Schema`, `Version` and `Members`. `reply.Member(path)`
+returns one member, or false for an unknown path. Paths are case-sensitive.
+
+Each member has `Path`, `Type`, `Items` for the element type of an array, and
+`Optional`. An optional member can be absent from the object that holds it.
+
+| `Path` | `Type` | `Items` | `Optional` |
+| --- | --- | --- | --- |
+| `family` | string | | No |
+| `disposition` | string | | No |
+| `qualified` | boolean | | No |
+| `failure` | string | | Yes |
+| `cycle` | integer | | No |
+| `completed_at` | string | | No |
+| `children` | array | object | No |
+| `children.unit` | integer | | No |
+| `children.family` | string | | No |
+| `children.profile` | string | | No |
+| `children.evidence` | string | | No |
+| `children.reason` | string | | No |
+| `children.resource` | string | | Yes |
+| `children.identity_link_state` | string | | Yes |
+| `children.binding_incarnations` | integer | | Yes |
+| `children.refusal` | string | | Yes |
+| `published_resources` | array | string | No |
+| `loss` | array | string | No |
+
+`children.unit` names the member `unit` of each element of `children`. The array
+is always present and can be empty. The members of a child are declared also when
+a reply holds no child, so a missing child does not change the schema. A
+declaration states which members a reply can hold. It is not evidence that a
+device answered or that a child exists.
 
 ## Native reads and qualified settings
 

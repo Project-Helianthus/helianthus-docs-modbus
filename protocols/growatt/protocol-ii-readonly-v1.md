@@ -51,7 +51,8 @@ does not read it at start. A decode without it carries no identity and reports
 automatic qualification as `unknown`. Where FC03 evidence from the configured
 unit is supplied and names another family, or other source-backed evidence
 places the endpoint outside the selected family, admission is refused. Evidence
-from another unit is ignored.
+from another unit is ignored. The managed factory's proposed
+`protocol_ii.identity` option takes such an observation from the host.
 
 Automatic matching has no result (`NO_ADMISSIBLE_PROFILE`), because the
 document has no map of device types. No device-type word and no
@@ -145,6 +146,12 @@ output power, the grid frequency, the generated energy of today and in total,
 the inverter temperature, the run state, the voltage and current of the three
 phases, and the voltage, current, and power of PV inputs 1 through 8. The other
 decoded values and the raw words stay in the native observation.
+
+The managed factory's proposed `registers.points` member states the validity of
+each word, and the unit and scale of each reading, beside the unchanged raw
+words. A zero reading is valid, because the manual states no sentinel. A zero in
+word 141 is invalid as a PID working status, because the documented statuses are
+1, 2 and 3.
 
 ### Monitoring feature inventory
 
