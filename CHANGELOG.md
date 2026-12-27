@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Modbus wire reference states which facts a reader retains for a Modbus TCP
+  reply that does not match its read: the received transaction identifier, unit,
+  and function with their presence, the connection generation, and the state of
+  the transaction at receive time. The unit is compared only for a device behind
+  a gateway or bridge, not for a server connected directly to TCP. Only a
+  matching response satisfies the read, and a generic failed read does not
+  establish a unit conflict.
 - The managed Modbus factory page states the 30 s default read cycle of the
   Growatt battery, Growatt Protocol II and SunSpec RTU families, the binding of
   the older Wall Connector by labels, several SunSpec inverter units with the

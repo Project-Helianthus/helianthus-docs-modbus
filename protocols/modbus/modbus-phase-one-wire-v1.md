@@ -7,6 +7,10 @@ This implementation-neutral reference is covered by
 needed for FC03, FC04, FC2B/MEI0E, Modbus TCP, and Modbus RTU. It contains no
 Helianthus scheduler, profile, qualification, gateway, or semantic policy.
 
+[Evidence for an unmatched TCP reply](#evidence-for-an-unmatched-tcp-reply) also
+defines terms that are local to a reader. It marks each of them as local. They
+are not wire fields, and the upstream sources do not define them.
+
 The normative upstream sources are:
 
 1. [MODBUS Application Protocol Specification V1.1b3](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf)
@@ -159,6 +163,129 @@ pdu             length - 1 bytes
 stream: the MBAP length delimits an ADU, independently of socket-read
 boundaries. The server copies the request transaction identifier into the
 response. The identifier pairs concurrent transactions on one connection.
+
+### Evidence for an unmatched TCP reply
+
+A reader can receive a complete, well-formed ADU that does not answer its read.
+This section states what such a frame establishes and which facts a reader must
+retain to show it. The retained facts are diagnostic evidence. They are not a
+result of the read.
+
+#### Retained facts
+
+Byte positions count from zero at the start of the ADU.
+
+| Fact | Origin | Meaning |
+| --- | --- | --- |
+| Received transaction identifier | Wire, ADU bytes 0 and 1 | The value in the received frame, `0x0000..0xFFFF`. |
+| Received unit | Wire, ADU byte 6 | The `unit_id` in the received frame. |
+| Received function | Wire, ADU byte 7 | The first PDU byte, with bit 7 as received. |
+| Presence of each received field | Local | Whether the field was received at all. |
+| Requested unit and function | Local copy of the sent request | The values that the received unit and function are compared with. They are known only when the reader has a record of the transaction. |
+| Unit significance | Local knowledge of how the server is addressed | Whether the unit selects a device behind a gateway or bridge, as defined under [Correlation](#correlation). |
+| Connection generation | Local | Which TCP connection of the reader delivered the frame. Each new connection is a new generation. |
+| Transaction state at receive time | Local | `active`, `retired`, or `unknown`, as defined below. |
+
+Zero is a valid transaction identifier and a possible unit value. A received
+`0x0000` is therefore present with the value zero. It differs from an absent
+identifier, and a reader must not use zero to mean that no frame was received.
+
+The transaction state belongs to one identifier on one connection generation:
+
+| State | Meaning |
+| --- | --- |
+| `active` | The reader sent a request with this identifier on this connection and still waits for its response. |
+| `retired` | The reader sent such a request and no longer waits: the request was completed, timed out, or was abandoned, or its connection was replaced. The reader still has the record. |
+| `unknown` | The reader has no record of such a request on this connection. It either never sent one or no longer has the record, and the state does not say which. |
+
+The state is the one that applied when the frame arrived, before the frame was
+processed. A later change does not alter it. If a reader ends a read because of
+a frame, the evidence for that frame keeps the state that its own identifier had
+on arrival. For example, a frame that cited the live transaction keeps `active`,
+and a frame that cited an unrecorded identifier keeps `unknown`.
+
+#### Correlation
+
+A received frame is correlated with a read only when all of these hold:
+
+1. The frame arrived on the connection generation that carried the request.
+2. Its transaction identifier is present and names the `active` transaction of
+   that read.
+3. Its unit equals the requested unit, when the unit is significant.
+4. Its function equals the requested function, or that function with bit 7 set.
+
+The TCP/IP implementation guide makes the unit significant only for some
+servers:
+
+- For a device behind a gateway or bridge, the unit identifies the device, and
+  condition 3 applies.
+- For a server connected directly to TCP, the connection identifies the server.
+  The received unit is not significant and is not compared. For example, a
+  request with unit `0xFF` and a reply with unit `0x00` are correlated when the
+  other conditions hold.
+
+A reader that does not know which form applies cannot treat a different unit as
+a match or as an established unit conflict. It retains both values as evidence.
+
+The transaction identifier, unit, and function are protocol fields. The unit
+significance, the generation, the state, and the decision to accept or refuse a
+frame are local.
+
+Only a correlated normal response with a valid layout for the requested
+quantity satisfies the read. A correlated exception response ends the read with
+its exception code and supplies no register data.
+
+#### Cases
+
+The examples use one FC03 read of one register at address `0x0000` from unit
+`0x01` behind a gateway, sent with transaction identifier `0x0000`. The unit is
+therefore significant:
+
+```text
+request            00 00  00 00  00 06  01  03 00 00 00 01
+matching response  00 00  00 00  00 05  01  03 02 00 2A
+wrong unit         00 00  00 00  00 05  02  03 02 00 2A
+unknown            00 07  00 00  00 05  01  03 02 00 2A
+wrong function     00 00  00 00  00 05  01  04 02 00 2A
+```
+
+The old-generation and abandoned-request frames have the same bytes as the
+matching response. Only the local facts separate them from it.
+
+| Case | Received transaction identifier | State at receive time | Generation | Received unit | Received function | What is established | Satisfies the read |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Matching response | present, `0x0000` | `active` | current | `0x01` | `0x03` | A correlated response. | Yes |
+| Live transaction, wrong unit | present, `0x0000` | `active` | current | `0x02` | `0x03` | A unit conflict: the frame cites the live transaction and another unit. | No |
+| Unknown transaction | present, `0x0007` | `unknown` | current | `0x01` | `0x03` | A frame arrived that cites no recorded transaction. | No |
+| Old generation | present, `0x0000` | `retired` or `unknown` | earlier | `0x01` | `0x03` | A frame arrived on an earlier connection. An equal identifier on the current connection is another transaction. | No |
+| Abandoned request | present, `0x0000` | `retired` | current | `0x01` | `0x03` | A frame arrived for a request that the reader no longer waits for. | No |
+| Live transaction, wrong function | present, `0x0000` | `active` | current | `0x01` | `0x04` | The frame cites the live transaction and another function. | No |
+| Missing reply | absent | none, no frame arrived | none, no frame arrived | absent | absent | No response arrived before the reader stopped waiting. | No |
+
+#### Limits of the evidence
+
+A unit conflict needs a received frame on the current generation, an `active`
+transaction, a significant unit, and a received unit that differs from the
+requested unit. For a server connected directly to TCP, a different unit is not
+a unit conflict. A generic failed read, such as a timeout, a closed connection,
+or an error without these facts, cannot establish a unit conflict. With an
+`unknown` transaction there is no requested unit to compare. With a `retired`
+one, a different unit does not concern a live read.
+
+A unit conflict does not establish which device produced the frame, why the
+unit differs, or whether the requested unit is reachable. The origin of the
+register data in the frame is therefore undetermined. They can come from the
+requested unit, the cited unit, or another source. A reader must not report them
+as values of any unit.
+
+An unmatched frame supplies no result to any read. Whether the reader ends the
+live read at once or continues to wait is a local choice that this reference
+does not set. If the transaction stays `active`, a later matching response can
+still satisfy the read.
+
+The identifier has 16 bits, so a reader can use a value again on one connection.
+If a late response to the earlier request then arrives with the same unit and
+function, these facts cannot separate it from a response to the new request.
 
 ## Modbus RTU ADU
 
