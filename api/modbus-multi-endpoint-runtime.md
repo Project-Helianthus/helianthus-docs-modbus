@@ -215,12 +215,13 @@ one connection, and each unit that is read and that
 the instance, the inverter of each Common model of its chain that has one. A
 chain with two such Common models gives two inverters. A withheld instance
 publishes nothing. Unit 1 keeps its resource identifiers. The behavior of a unit
-that does
-not answer, the meters, batteries and settings of several units and the status
+that does not answer, the meters and batteries of several units and the status
 method are those of the
-[managed factory](managed-factory-v1.md#managed-sunspec-inverter-units).
-Accepting a unit admits no qualification and grants no support claim. These
-statements are a Hypothesis.
+[managed factory](managed-factory-v1.md#managed-sunspec-inverter-units). Its
+setting writes for a unit are not part of this contract, which stays read-only:
+a list of several units adds no write function, no control capability and no
+setting. Accepting a unit admits no qualification and grants no support claim.
+These statements are a Hypothesis.
 
 This synthetic document needs the change. Its entries omit `units`, name one
 unit other than 1 and name several units. A gateway without the change refuses

@@ -545,6 +545,18 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         self.assertIn("each inverter that a Common model of a unit's chain has counts as its own unit here", rule)
         self.assertIn("two such inverters in one chain are two resources", rule)
 
+    def test_sunspec_unit_list_takes_no_setting_writes_from_the_factory(self) -> None:
+        # The factory writes settings per unit; this contract is read-only.
+        section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
+        section = " ".join(section.split())
+        (inherited,) = [item for item in section.split(". ") if "are those of the" in item]
+        self.assertNotIn("setting", inherited)
+        self.assertIn(
+            "Its setting writes for a unit are not part of this contract, which stays read-only: "
+            "a list of several units adds no write function, no control capability and no setting.",
+            section,
+        )
+
     def test_rejection_table_categories_are_each_produced_by_their_case(self) -> None:
         rows = table_with(self.sections["Endpoints document"], "Case")
         documented = {row[1].strip("`") for row in rows}
