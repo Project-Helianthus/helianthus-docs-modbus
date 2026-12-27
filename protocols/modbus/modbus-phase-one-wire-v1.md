@@ -182,6 +182,7 @@ Byte positions count from zero at the start of the ADU.
 | Received function | Wire, ADU byte 7 | The first PDU byte, with bit 7 as received. |
 | Presence of each received field | Local | Whether the field was received at all. |
 | Requested unit and function | Local copy of the sent request | The values that the received unit and function are compared with. They are known only when the reader has a record of the transaction. |
+| Unit significance | Local knowledge of how the server is addressed | Whether the unit selects a device behind a gateway or bridge, as defined under [Correlation](#correlation). |
 | Connection generation | Local | Which TCP connection of the reader delivered the frame. Each new connection is a new generation. |
 | Transaction state at receive time | Local | `active`, `retired`, or `unknown`, as defined below. |
 
@@ -208,11 +209,25 @@ A received frame is correlated with a read only when all of these hold:
 1. The frame arrived on the connection generation that carried the request.
 2. Its transaction identifier is present and names the `active` transaction of
    that read.
-3. Its unit equals the requested unit.
+3. Its unit equals the requested unit, when the unit is significant.
 4. Its function equals the requested function, or that function with bit 7 set.
 
-The transaction identifier, unit, and function are protocol fields. The
-generation, the state, and the decision to accept or refuse a frame are local.
+The TCP/IP implementation guide makes the unit significant only for some
+servers:
+
+- For a device behind a gateway or bridge, the unit identifies the device, and
+  condition 3 applies.
+- For a server connected directly to TCP, the connection identifies the server.
+  The received unit is not significant and is not compared. For example, a
+  request with unit `0xFF` and a reply with unit `0x00` are correlated when the
+  other conditions hold.
+
+A reader that does not know which form applies cannot treat a different unit as
+a match or as an established unit conflict. It retains both values as evidence.
+
+The transaction identifier, unit, and function are protocol fields. The unit
+significance, the generation, the state, and the decision to accept or refuse a
+frame are local.
 
 Only a correlated normal response with a valid layout for the requested
 quantity satisfies the read. A correlated exception response ends the read with
@@ -221,7 +236,8 @@ its exception code and supplies no register data.
 #### Cases
 
 The examples use one FC03 read of one register at address `0x0000` from unit
-`0x01`, sent with transaction identifier `0x0000`:
+`0x01` behind a gateway, sent with transaction identifier `0x0000`. The unit is
+therefore significant:
 
 ```text
 request            00 00  00 00  00 06  01  03 00 00 00 01
@@ -247,11 +263,12 @@ matching response. Only the local facts separate them from it.
 #### Limits of the evidence
 
 A unit conflict needs a received frame on the current generation, an `active`
-transaction, and a received unit that differs from the requested unit. A
-generic failed read, such as a timeout, a closed connection, or an error
-without these facts, cannot establish a unit conflict. With an `unknown`
-transaction there is no requested unit to compare. With a `retired` one, a
-different unit does not concern a live read.
+transaction, a significant unit, and a received unit that differs from the
+requested unit. For a server connected directly to TCP, a different unit is not
+a unit conflict. A generic failed read, such as a timeout, a closed connection,
+or an error without these facts, cannot establish a unit conflict. With an
+`unknown` transaction there is no requested unit to compare. With a `retired`
+one, a different unit does not concern a live read.
 
 A unit conflict does not establish which device produced the frame, why the
 unit differs, or whether the requested unit is reachable. The register data in
