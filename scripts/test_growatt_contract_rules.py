@@ -316,6 +316,37 @@ class GrowattContractRules(unittest.TestCase):
             self.assertNotIn(phrase, mutated)
         self.restore(P2)
 
+    def test_protocol_ii_run_state_symbols_and_relations_are_exact(self):
+        lines = self.page_text(MATRIX).split('\n')
+
+        def section(heading):
+            start, end = ENGINE.section_bounds(lines, heading)
+            return lines[start:end]
+
+        symbols = section('## Run state symbols')
+        states = ((0, 'waiting', 'operating', 'idle'), (1, 'normal', 'operating', 'generating'),
+                  (3, 'fault', 'fault', 'present'))
+        expected = ['| %d | %s | `pv.status.%s` | `pv.status.%s` | `%s` |'
+                    % (word, meaning, fact, fact, token) for word, meaning, fact, token in states]
+        self.assertEqual(ENGINE.body_rows(symbols),
+                         expected + ['| any other | not established | none | none | none |'])
+        example = symbols[symbols.index('```json') + 1:symbols.index('```')]
+        self.assertEqual(json.loads('\n'.join(example)), [
+            {'word_0': word, 'fact_id': 'pv.status.' + fact,
+             'symbol': {'namespace': 'pv.status.' + fact, 'token': token, 'known': True}}
+            for word, _, fact, token in states])
+
+        relations = [row for row in ENGINE.body_rows(section('## PV resource associations'))
+                     if row.startswith(('| `pv.relation.', '| `relation.'))]
+        self.assertEqual([row.split(' | ')[:4] for row in relations[:3]], [
+            ['| `pv.relation.system_inverter`', '`groups`', 'PV system', 'inverter'],
+            ['| `pv.relation.inverter_input`', '`contains`', 'inverter', 'DC input n'],
+            ['| `pv.relation.inverter_phase`', '`contains`', 'inverter', 'phase p']])
+        self.assertEqual([row.split(' | ')[0] for row in relations[3:]], [
+            '| `pv.relation.inverter_array`, `pv.relation.array_string`',
+            '| `pv.relation.inverter_string`',
+            '| `relation.relays`, `relation.storage_coupling`'])
+
     def test_matrix_rows_are_exact_ordered_and_bounded_to_their_section(self):
         original = self.page_text(WIT)
         lines = original.split('\n')

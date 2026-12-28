@@ -147,6 +147,14 @@ the inverter temperature, the run state, the voltage and current of the three
 phases, and the voltage, current, and power of PV inputs 1 through 8. The other
 decoded values and the raw words stay in the native observation.
 
+The symbol of each run state and the relations between the PV system, the
+inverter, its DC inputs and its phases are in the evidence matrix, under
+[run state symbols](protocol-ii-source-profile-matrix-v1.md#run-state-symbols)
+and
+[PV resource associations](protocol-ii-source-profile-matrix-v1.md#pv-resource-associations).
+The short symbol token and these relations are proposed publication
+requirements, not delivered behavior.
+
 The managed factory's proposed `registers.points` member states the validity of
 each word, and the unit and scale of each reading, beside the unchanged raw
 words. A zero reading is valid, because the manual states no sentinel. A zero in
