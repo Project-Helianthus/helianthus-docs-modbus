@@ -169,8 +169,76 @@ this is a Hypothesis.
 | `family` | string | Required; a value of the closed family table below. | Hypothesis |
 | `endpoint` | string | Required; at most 288 bytes. Scheme `tcp`; host an IP literal or a DNS name; port 1 to 65535; no userinfo, path, query, fragment, control characters or surrounding whitespace. Unique after normalization: lowercase host, one trailing dot removed, canonical IP spelling, decimal port without leading zeros. | Proven for the v1 endpoint grammar, Hypothesis for the length bound and the uniqueness rule |
 | `dial_timeout` | string | Optional, default `5s`; integer `ms` or `s` duration from 100 ms through 30 s. | Proven for the v1 bound, Hypothesis for the per-entry placement |
-| `units` | array of integers | Optional; 1 to 32 distinct integers from 1 to 247. It is an allowlist for routed child units. It narrows what a family contract discovers and never widens it. A unit that a family reports but the allowlist excludes is withheld, and an allowlisted unit that the family does not report is withheld with its reason. For `sunspec` the member is absent or exactly `[1]`: the [gateway's document check](https://github.com/Project-Helianthus/helianthus-gateway/blob/main/cmd/gateway/modbus_endpoints_document.go) rejects any other list as `INVALID_UNITS`. This is narrower than the [managed factory](managed-factory-v1.md#managed-sunspec-inverter-units), which reads several SunSpec inverter units, as [ModbusReg #780](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/780) defines. | Hypothesis |
+| `units` | array of integers | Optional; 1 to 32 different integers from 1 to 247. For a family that routes child units it is an allowlist: it narrows what the family contract discovers and never widens it, a unit that a family reports but the allowlist excludes is withheld, and an allowlisted unit that the family does not report is withheld with its reason. For `sunspec` it names the inverter units to read, and omitted it reads unit 1. A gateway without the proposed [SunSpec unit list](#sunspec-unit-list) change accepts for `sunspec` only an absent member or `[1]`. | Hypothesis |
 | `pacing` | object | Optional; closed members `gap_ms`, `settle_ms`, `cycle_s`, `backoff_floor_s`, `backoff_ceiling_s`, all optional integers; see the pacing profile below. | Hypothesis |
+
+### SunSpec unit list
+
+That a `sunspec` entry takes any list within the bounds above is the change for
+[gateway issue #1998](https://github.com/Project-Helianthus/helianthus-gateway/issues/1998)
+in [gateway #2063](https://github.com/Project-Helianthus/helianthus-gateway/pull/2063).
+It is proposed. A gateway without it takes `units` for `sunspec` only absent or
+`[1]`. The rule of a gateway is in its
+[document check](https://github.com/Project-Helianthus/helianthus-gateway/blob/main/cmd/gateway/modbus_endpoints_document.go).
+The change also needs a registry that reads several inverter units, as
+[ModbusReg #780](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/780)
+defines in the [managed factory](managed-factory-v1.md#managed-sunspec-inverter-units).
+ModbusReg #780 is merged, and a gateway without the change does not link it.
+Neither column below names a tagged version.
+
+| `units` in a `sunspec` entry | Gateway without the change | Gateway with the change | Grade |
+| --- | --- | --- | --- |
+| omitted | Accepted; unit 1 is read | Accepted; unit 1 is read | Proven for the current result, Hypothesis for the change |
+| `[1]` | Accepted; unit 1 is read | Accepted; unit 1 is read | Proven for the current result, Hypothesis for the change |
+| `[2]` | `INVALID_UNITS` | Accepted; unit 2 is read | Proven for the current result, Hypothesis for the change |
+| `[247]` | `INVALID_UNITS` | Accepted; unit 247 is read | Proven for the current result, Hypothesis for the change |
+| `[1, 2, 247]` | `INVALID_UNITS` | Accepted; the three units are read in this order | Proven for the current result, Hypothesis for the change |
+| 32 different units | `INVALID_UNITS` | Accepted | Proven for the current result, Hypothesis for the change |
+| `[]` | `INVALID_UNITS` | `INVALID_UNITS` | Proven for the current result, Hypothesis for the change |
+| `[2, 2]` | `INVALID_UNITS` | `INVALID_UNITS` | Proven for the current result, Hypothesis for the change |
+| `[1, 2, 1]` | `INVALID_UNITS` | `INVALID_UNITS` | Proven for the current result, Hypothesis for the change |
+| 33 different units | `INVALID_UNITS` | `INVALID_UNITS` | Proven for the current result, Hypothesis for the change |
+| `[0]` | `INVALID_UNITS` | `INVALID_UNITS` | Proven for the current result, Hypothesis for the change |
+| `[248]` | `INVALID_UNITS` | `INVALID_UNITS` | Proven for the current result, Hypothesis for the change |
+
+The number of entries and the unit address are separate limits. A list holds 1
+to 32 entries, and each entry is an address from 1 to 247: `[247]` is a list of
+one unit, and 33 valid addresses are too many. The default is unit 1, not an
+empty list and not every unit: for an omitted `units` the gateway passes no list
+to the managed factory, and the factory selects unit 1. The limit of 32 belongs
+to the endpoints document; the factory has no separate limit on the number of
+entries. These statements are a Hypothesis for the change.
+
+With the change, one instance reads the listed units one after the other on its
+one connection, and each unit that is read and that
+[Qualification](#qualification) does not withhold publishes, in the PV asset of
+the instance, the inverter of each Common model of its chain that has one,
+provided that inverter has a distinct [resource](#asset-and-publication-keying).
+A chain with two eligible inverters publishes both if each has its own resource.
+A withheld instance publishes nothing. Unit 1 keeps its resource identifiers.
+The behavior of a unit that does not answer, the meters and batteries of several
+units and the status method are those of the
+[managed factory](managed-factory-v1.md#managed-sunspec-inverter-units). Its
+setting writes for a unit are not part of this contract, which stays read-only:
+a list of several units adds no write function, no control capability and no
+setting. Accepting a unit admits no qualification and grants no support claim.
+These statements are a Hypothesis.
+
+This synthetic document needs the change. Its entries omit `units`, name one
+unit other than 1 and name several units. A gateway without the change refuses
+the whole document as `INVALID_UNITS` at entry position 1. This is a Hypothesis
+for the change.
+
+```json
+{
+  "contract": "helianthus.modbus-tcp-endpoints.v2",
+  "endpoints": [
+    {"label": "default", "family": "sunspec", "endpoint": "tcp://sunspec-a.example.invalid:502"},
+    {"label": "roof", "family": "sunspec", "endpoint": "tcp://sunspec-b.example.invalid:502", "units": [2]},
+    {"label": "barn", "family": "sunspec", "endpoint": "tcp://sunspec-c.example.invalid:502", "units": [1, 2, 247]}
+  ]
+}
+```
 
 ### Closed family table
 
@@ -229,7 +297,7 @@ Rejection table:
 | Unreadable or unsafe document | `INVALID_DOCUMENT` | Wrong mode, a link, a size outside the bound, invalid syntax, a duplicate key, a null value, a fractional or exponent number, trailing data, or a `contract` value other than the stated one | Hypothesis |
 | Invalid endpoint | `INVALID_ENDPOINT` | A path, userinfo, a missing port, or an escaped lone surrogate | Hypothesis |
 | Invalid dial timeout | `INVALID_TIMEOUT` | `50ms` or `45s` | Hypothesis |
-| Invalid allowlist | `INVALID_UNITS` | `[0]`, a repeated unit, or `[2]` for `sunspec` | Hypothesis |
+| Invalid allowlist | `INVALID_UNITS` | `[]`, `[0]`, `[248]`, a repeated unit or 33 units; in a gateway without the [SunSpec unit list](#sunspec-unit-list) change also `[2]` for `sunspec` | Hypothesis |
 | Invalid pacing | `INVALID_PACING` | A value outside its bound, or a floor above the ceiling | Hypothesis |
 
 The table has no separate category for a duplicate driver ID. Labels are unique
@@ -249,7 +317,7 @@ label is the rejection. This is a Hypothesis.
 | Single-line endpoint file and its flag | Unchanged: same checks, same flag, same driver | Not applicable: v2 uses the endpoints document | A single-line file behaves exactly as today | Hypothesis |
 | `modbus_v1_raw_read` and `modbus_v1_profile_observation_get` | Address the instance of the v1 slot | Address the instance with family `sunspec` and label `default` while it is configured; otherwise `UNAVAILABLE` as for any unconfigured provider | No difference while that entry exists | Hypothesis |
 | Portal driver selection and runtime-control durable state, keyed by driver ID | Keyed by `modbus.sunspec` | Same key for the `default` entry; every other label is a new driver with no record | Existing state is kept for the migrated entry | Hypothesis |
-| Reverse move | Not automated | A document with exactly one `default` entry for `sunspec` and the default allowlist | Equivalent to v1 in identity (driver ID `modbus.sunspec`, same source), in state (same durable desired state and revision, same PV asset rule) and in tool behavior (same tools, same arguments). Not equivalent in pacing: v1 allows up to four requests in flight, v2 allows one request in flight plus a gap, so endpoint load and timing change on the move. Moving back to v1 restores the four-request transport limit and the 1 s to 30 s reconnect backoff, and it drops the gap, the settle wait and every `pacing` value; no pacing value is translated, because v1 has no option for it. A migration test asserts identity, state and tool behavior and never pacing. Other instances are removed under the lifecycle contract's removal rule. | Hypothesis |
+| Reverse move | Not automated | A document with exactly one `default` entry for `sunspec` with `units` absent or `[1]` | Equivalent to v1 in identity (driver ID `modbus.sunspec`, same source), in state (same durable desired state and revision, same PV asset rule) and in tool behavior (same tools, same arguments). Not equivalent in pacing: v1 allows up to four requests in flight, v2 allows one request in flight plus a gap, so endpoint load and timing change on the move. Moving back to v1 restores the four-request transport limit and the 1 s to 30 s reconnect backoff, and it drops the gap, the settle wait and every `pacing` value; no pacing value is translated, because v1 has no option for it. A migration test asserts identity, state and tool behavior and never pacing. Other instances are removed under the lifecycle contract's removal rule. | Hypothesis |
 
 ## Driver instances
 
@@ -317,7 +385,7 @@ bind every instance.
 | The declared family is the only candidate. The gateway does not try other families in turn, sends no read that belongs to another family, and never switches an instance to another family on its own. There is no auto-detection across families. | Hypothesis |
 | A family's qualification may recognize another family's identity only from the responses to its own bounded read set. The recognition withholds the instance; it never changes the family. | Hypothesis |
 | Anything not positively admitted is withheld. An unknown family value is rejected at validation. | Hypothesis |
-| `sunspec` uses the registry-selected qualification of record V3 on the single-endpoint page, with unit 1, FC03 only, the two-second read bound and the attempt bounds recorded there. Each instance has its own worker and its own attempt counters. | Proven for a single instance, Hypothesis for several |
+| `sunspec` uses the registry-selected qualification of record V3 on the single-endpoint page, with FC03 only, the two-second read bound and the attempt bounds recorded there. Each instance has its own worker and its own attempt counters. The record states unit 1. When `units` is omitted, the factory selects `[1]` and qualification probes unit 1. An explicit `[1]` also probes unit 1. With the [SunSpec unit list](#sunspec-unit-list) change, an explicit list limits qualification probes to its listed units. An explicit `[2]` probes only unit 2. Unit 1's absence from an explicit list does not withhold another unit. Whether the record's decisions apply to another unit is not established. | Proven for unit 1 of a single instance, Hypothesis for several instances and for the reads of listed units, Unknown for the decisions on another unit |
 | A vendor family is withheld as `FAMILY_NOT_ADMITTED` until its own native contract admits a qualification in the gateway composition. A withheld instance of this kind sends no request. | Hypothesis |
 | Qualification evidence is per instance. The admission of one instance never admits another, and a decision is qualification evidence only. `GO` grants no support claim, no write authority and no automatic activation. | Proven for the decision semantics, Hypothesis for the per-instance scope |
 | Before the first completed attempt after a start, an instance is withheld as `INSUFFICIENT_EVIDENCE`. An admission never survives a driver generation change. | Hypothesis |
@@ -416,14 +484,23 @@ identifier. This section is a Hypothesis.
 | Level | Rule | Grade |
 | --- | --- | --- |
 | Source | Exactly one per instance, as above | Hypothesis |
-| Asset of a single-asset family | `sunspec` publishes one PV asset per instance. Its ID follows the existing PV publication rule, which the migrated `default` entry keeps unchanged. A further `sunspec` instance follows the same rule for its own device. | Proven for one instance, Hypothesis for several |
+| Asset of a single-asset family | `sunspec` publishes one PV asset per instance. Its ID follows the existing PV publication rule, which the migrated `default` entry keeps unchanged. A further `sunspec` instance follows the same rule for its own device. An instance with [several units](#sunspec-unit-list) keeps one PV asset, with one inverter for each Common model that has one, in the chain of each unit that was read and is not withheld. Each published inverter must have a distinct resource. | Proven for one instance, Hypothesis for several instances and several units |
 | Assets of a multi-asset instance | One home asset per admitted routed child unit, with the instance's source. It holds the facts of every capability pack of that unit, so a unit that serves two packs, such as a hybrid inverter, is one asset and one resource, never one asset per class. The gateway allocates the asset identifier as an opaque publication-scope identifier. | Hypothesis |
-| Resource | One resource per unit, allocated by the gateway under the common identity rule | Hypothesis |
+| Resource | One resource per unit, allocated by the gateway under the common identity rule. For `sunspec`, each inverter that a Common model of a unit's chain has counts as its own unit here: two such inverters in one chain are two resources, and each fact, service and capability of an inverter names its own resource. | Hypothesis |
 | Publication scope | Every asset carries its instance's source, epoch and driver generation. Fencing or retiring an instance acts on every asset of its source and on no other source's assets. | Proven for the hub seam, Hypothesis for the instances |
 
 Until the common element inventory lists an identification scheme for a
 family's units, a unit is anchored on an operator label (`operator_slot` in the
-common contract). For `sunspec` that label is the instance label. The endpoints
+common contract). For `sunspec` that label is the instance label where the
+instance reads one unit, and for unit 1 of a list with several units. The
+instance label is not the anchor of any other unit of such a list, because two
+inverters on one anchor would replace each other; the operator anchor of such a
+unit is Unknown. Where the chain of one unit has an inverter under more than one
+Common model, the instance label does not anchor each of them, and which operator
+anchor each of those inverters has is Unknown. If its anchor is missing or
+ambiguous, the runtime withholds that inverter from publication even after
+successful qualification. Inverters with distinct resources can still publish
+if qualification admits them. The endpoints
 document carries no label for a routed child, so a routed child of a
 multi-asset instance publishes no resource and is withheld until an operator
 label for it is configured or a scheme is listed. The native child key that the
@@ -467,6 +544,13 @@ children on the label and routed unit; this section withholds a child without an
 operator label and keeps its resource across a unit change. The factory behavior is Proven only for the code
 of [ModbusReg #733](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/733).
 Which identity rule the gateway composition keeps is Unknown.
+
+One instance label cannot tell the units of one `sunspec` instance apart. The
+managed factory adds the unit to the anchor of every unit other than 1, as its
+[resource slots](managed-factory-v1.md#resource-slots) state. If the Common
+identity is incomplete, the factory uses the unit and the Common model's
+position to allocate a resource. Which operator anchor this section gives
+each unit other than 1 of a list with several units is Unknown.
 
 ## Observability
 
@@ -516,8 +600,9 @@ tests. Every obligation is a Hypothesis.
 | Obligation | Section | Grade |
 | --- | --- | --- |
 | A v1 configuration is golden-equivalent to today's behavior, including driver ID, source and durable state | Migration table | Hypothesis |
-| A one-entry `default` document and the v1 configuration give the same driver ID, source, durable state and tool behavior, and their pacing is asserted to differ as the migration table states | Migration table | Hypothesis |
+| A one-entry `default` document for `sunspec` with `units` absent or `[1]` and the v1 configuration give the same driver ID, source, durable state and tool behavior, and their pacing is asserted to differ as the migration table states | Migration table | Hypothesis |
 | A `sunspec` entry and a vendor entry register two instances | Registration | Hypothesis |
+| A `sunspec` entry takes omitted `units`, one unit other than 1 and several different units as written. After validation, each listed unit that answers and that [Qualification](#qualification) does not withhold publishes the inverter of each Common model of its chain that has one, provided the inverter can be assigned a distinct resource. If units 1 and 2 both pass qualification and only unit 1 has a usable anchor, only unit 1's inverter is published. An instance withheld by qualification publishes nothing. An empty, repeated, too long or out-of-range list is `INVALID_UNITS`. | SunSpec unit list | Hypothesis |
 | Every category of the rejection table is produced by a test case, with zero factory calls and in the stated order; a lone surrogate in `label` or `endpoint` yields that member's category | Rejection table | Hypothesis |
 | A dial failure on one instance leaves the other running, with eBUS, eeBUS, HTTP and MCP unaffected | Failure isolation | Hypothesis |
 | Restarting one instance leaves the other's generation unchanged | Lifecycle | Hypothesis |
@@ -538,6 +623,8 @@ tests. Every obligation is a Hypothesis.
 | Whether the maximum of eight entries fits every deployment | Unknown |
 | Whether two names for one device, such as a host name and an address, can be detected | Unknown |
 | Where an operator label for a routed child unit is configured | Unknown |
+| How the qualification posture applies to each unit of a `sunspec` instance with several units | Unknown |
+| What the single-asset PV projections return for a `sunspec` instance with several inverters | Unknown |
 | Which identification scheme a family's native child key maps to | Unknown here; owned by the family's native contract and the common element inventory |
 | Vendor-specific pacing minimums, defaults and child routing | Unknown here; owned by each family's native contract |
 | Portal-managed endpoint setup | Unknown; outside this contract and a separate decision |
