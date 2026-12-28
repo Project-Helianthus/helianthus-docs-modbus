@@ -501,31 +501,43 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         ):
             self.assertIn(required, keying)
 
-    def test_sunspec_unit_publication_yields_to_qualification(self) -> None:
-        # An answering unit of a withheld instance must not be required to publish.
+    def test_sunspec_unit_publication_requires_qualification_and_distinct_resource(self) -> None:
         obligations = table_with(self.sections["Acceptance obligations"], "Obligation")
         (obligation,) = [row[0] for row in obligations if row[1] == "SunSpec unit list"]
         self.assertIn(
             "each listed unit that answers and that [Qualification](#qualification) does not "
             "withhold publishes the inverter of each Common model of its chain that has one, "
-            "a withheld instance publishes nothing",
+            "provided the inverter can be assigned a distinct resource",
+            obligation,
+        )
+        self.assertIn("An instance withheld by qualification publishes nothing.", obligation)
+        self.assertIn(
+            "If units 1 and 2 both pass qualification and only unit 1 has a usable anchor, "
+            "only unit 1's inverter is published.",
             obligation,
         )
         section = self.sections["Endpoints document"].split("### SunSpec unit list\n", 1)[1]
         section = " ".join(section.split())
         self.assertIn("[Qualification](#qualification) does not withhold publishes", section)
+        self.assertIn("provided that inverter has a distinct [resource](#asset-and-publication-keying)", section)
         self.assertIn("A withheld instance publishes nothing.", section)
+        keying = " ".join(self.sections["Asset and publication keying"].split())
+        self.assertIn("Each published inverter must have a distinct resource.", keying)
+        self.assertIn("If its anchor is missing or ambiguous, the runtime withholds that inverter", keying)
+        self.assertIn("the factory uses the unit and the Common model's position", keying)
 
-    def test_sunspec_qualification_reads_the_listed_units_not_unit_1(self) -> None:
+    def test_sunspec_qualification_probes_the_effective_unit_list(self) -> None:
         # A probe bound to unit 1 would withhold a responding unit 2 of the list [2].
         section = self.sections["Driver instances"].split("### Qualification\n", 1)[1]
         rows = table_with(section, "Rule")
         (rule,) = [row[0] for row in rows if row[0].startswith("`sunspec` uses")]
         self.assertNotIn("with unit 1", rule)
-        self.assertIn("which an instance reads when `units` is omitted or `[1]`", rule)
+        self.assertNotIn("unit 1 is not probed unless it is listed", rule)
+        self.assertIn("When `units` is omitted, the factory selects `[1]` and qualification probes unit 1.", rule)
+        self.assertIn("An explicit `[1]` also probes unit 1.", rule)
         self.assertIn(
-            "the qualification reads of an instance go to the units its list names and to no other: "
-            "unit 1 is not probed unless it is listed, and its absence does not withhold another unit.",
+            "an explicit list limits qualification probes to its listed units. An explicit `[2]` "
+            "probes only unit 2. Unit 1's absence from an explicit list does not withhold another unit.",
             rule,
         )
 
@@ -545,7 +557,7 @@ class ModbusMultiEndpointRuntimeContractTest(unittest.TestCase):
         section = " ".join(section.split())
         self.assertNotIn("publishes its own inverter", section)
         self.assertIn("the inverter of each Common model of its chain that has one", section)
-        self.assertIn("A chain with two such Common models gives two inverters.", section)
+        self.assertIn("A chain with two eligible inverters publishes both if each has its own resource.", section)
         keying = " ".join(self.sections["Asset and publication keying"].split())
         self.assertNotIn("one inverter for each unit", keying)
         self.assertIn("with one inverter for each Common model that has one, in the chain of each unit", keying)

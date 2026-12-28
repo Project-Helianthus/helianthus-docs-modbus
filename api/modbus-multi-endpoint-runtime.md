@@ -212,11 +212,12 @@ entries. These statements are a Hypothesis for the change.
 With the change, one instance reads the listed units one after the other on its
 one connection, and each unit that is read and that
 [Qualification](#qualification) does not withhold publishes, in the PV asset of
-the instance, the inverter of each Common model of its chain that has one. A
-chain with two such Common models gives two inverters. A withheld instance
-publishes nothing. Unit 1 keeps its resource identifiers. The behavior of a unit
-that does not answer, the meters and batteries of several units and the status
-method are those of the
+the instance, the inverter of each Common model of its chain that has one,
+provided that inverter has a distinct [resource](#asset-and-publication-keying).
+A chain with two eligible inverters publishes both if each has its own resource.
+A withheld instance publishes nothing. Unit 1 keeps its resource identifiers.
+The behavior of a unit that does not answer, the meters and batteries of several
+units and the status method are those of the
 [managed factory](managed-factory-v1.md#managed-sunspec-inverter-units). Its
 setting writes for a unit are not part of this contract, which stays read-only:
 a list of several units adds no write function, no control capability and no
@@ -384,7 +385,7 @@ bind every instance.
 | The declared family is the only candidate. The gateway does not try other families in turn, sends no read that belongs to another family, and never switches an instance to another family on its own. There is no auto-detection across families. | Hypothesis |
 | A family's qualification may recognize another family's identity only from the responses to its own bounded read set. The recognition withholds the instance; it never changes the family. | Hypothesis |
 | Anything not positively admitted is withheld. An unknown family value is rejected at validation. | Hypothesis |
-| `sunspec` uses the registry-selected qualification of record V3 on the single-endpoint page, with FC03 only, the two-second read bound and the attempt bounds recorded there. Each instance has its own worker and its own attempt counters. The record states unit 1, which an instance reads when `units` is omitted or `[1]`. With the [SunSpec unit list](#sunspec-unit-list) change the qualification reads of an instance go to the units its list names and to no other: unit 1 is not probed unless it is listed, and its absence does not withhold another unit. Whether the record's decisions apply to another unit is not established. | Proven for a single instance, Hypothesis for several and for the reads of listed units, Unknown for the decisions on another unit |
+| `sunspec` uses the registry-selected qualification of record V3 on the single-endpoint page, with FC03 only, the two-second read bound and the attempt bounds recorded there. Each instance has its own worker and its own attempt counters. The record states unit 1. When `units` is omitted, the factory selects `[1]` and qualification probes unit 1. An explicit `[1]` also probes unit 1. With the [SunSpec unit list](#sunspec-unit-list) change, an explicit list limits qualification probes to its listed units. An explicit `[2]` probes only unit 2. Unit 1's absence from an explicit list does not withhold another unit. Whether the record's decisions apply to another unit is not established. | Proven for unit 1 of a single instance, Hypothesis for several instances and for the reads of listed units, Unknown for the decisions on another unit |
 | A vendor family is withheld as `FAMILY_NOT_ADMITTED` until its own native contract admits a qualification in the gateway composition. A withheld instance of this kind sends no request. | Hypothesis |
 | Qualification evidence is per instance. The admission of one instance never admits another, and a decision is qualification evidence only. `GO` grants no support claim, no write authority and no automatic activation. | Proven for the decision semantics, Hypothesis for the per-instance scope |
 | Before the first completed attempt after a start, an instance is withheld as `INSUFFICIENT_EVIDENCE`. An admission never survives a driver generation change. | Hypothesis |
@@ -483,7 +484,7 @@ identifier. This section is a Hypothesis.
 | Level | Rule | Grade |
 | --- | --- | --- |
 | Source | Exactly one per instance, as above | Hypothesis |
-| Asset of a single-asset family | `sunspec` publishes one PV asset per instance. Its ID follows the existing PV publication rule, which the migrated `default` entry keeps unchanged. A further `sunspec` instance follows the same rule for its own device. An instance with [several units](#sunspec-unit-list) keeps one PV asset, with one inverter for each Common model that has one, in the chain of each unit that was read and is not withheld. | Proven for one instance, Hypothesis for several instances and several units |
+| Asset of a single-asset family | `sunspec` publishes one PV asset per instance. Its ID follows the existing PV publication rule, which the migrated `default` entry keeps unchanged. A further `sunspec` instance follows the same rule for its own device. An instance with [several units](#sunspec-unit-list) keeps one PV asset, with one inverter for each Common model that has one, in the chain of each unit that was read and is not withheld. Each published inverter must have a distinct resource. | Proven for one instance, Hypothesis for several instances and several units |
 | Assets of a multi-asset instance | One home asset per admitted routed child unit, with the instance's source. It holds the facts of every capability pack of that unit, so a unit that serves two packs, such as a hybrid inverter, is one asset and one resource, never one asset per class. The gateway allocates the asset identifier as an opaque publication-scope identifier. | Hypothesis |
 | Resource | One resource per unit, allocated by the gateway under the common identity rule. For `sunspec`, each inverter that a Common model of a unit's chain has counts as its own unit here: two such inverters in one chain are two resources, and each fact, service and capability of an inverter names its own resource. | Hypothesis |
 | Publication scope | Every asset carries its instance's source, epoch and driver generation. Fencing or retiring an instance acts on every asset of its source and on no other source's assets. | Proven for the hub seam, Hypothesis for the instances |
@@ -496,7 +497,10 @@ instance label is not the anchor of any other unit of such a list, because two
 inverters on one anchor would replace each other; the operator anchor of such a
 unit is Unknown. Where the chain of one unit has an inverter under more than one
 Common model, the instance label does not anchor each of them, and which operator
-anchor each of those inverters has is Unknown. The endpoints
+anchor each of those inverters has is Unknown. If its anchor is missing or
+ambiguous, the runtime withholds that inverter from publication even after
+successful qualification. Inverters with distinct resources can still publish
+if qualification admits them. The endpoints
 document carries no label for a routed child, so a routed child of a
 multi-asset instance publishes no resource and is withheld until an operator
 label for it is configured or a scheme is listed. The native child key that the
@@ -543,10 +547,10 @@ Which identity rule the gateway composition keeps is Unknown.
 
 One instance label cannot tell the units of one `sunspec` instance apart. The
 managed factory adds the unit to the anchor of every unit other than 1, as its
-[resource slots](managed-factory-v1.md#resource-slots) state, so for the
-factory the unit is part of that anchor and not only an address. Which operator
-anchor this section gives each unit other than 1 of a list with several units is
-Unknown.
+[resource slots](managed-factory-v1.md#resource-slots) state. If the Common
+identity is incomplete, the factory uses the unit and the Common model's
+position to allocate a resource. Which operator anchor this section gives
+each unit other than 1 of a list with several units is Unknown.
 
 ## Observability
 
@@ -598,7 +602,7 @@ tests. Every obligation is a Hypothesis.
 | A v1 configuration is golden-equivalent to today's behavior, including driver ID, source and durable state | Migration table | Hypothesis |
 | A one-entry `default` document for `sunspec` with `units` absent or `[1]` and the v1 configuration give the same driver ID, source, durable state and tool behavior, and their pacing is asserted to differ as the migration table states | Migration table | Hypothesis |
 | A `sunspec` entry and a vendor entry register two instances | Registration | Hypothesis |
-| A `sunspec` entry takes omitted `units`, one unit other than 1 and several different units as written, each listed unit that answers and that [Qualification](#qualification) does not withhold publishes the inverter of each Common model of its chain that has one, a withheld instance publishes nothing, and an empty, repeated, too long or out-of-range list is `INVALID_UNITS` | SunSpec unit list | Hypothesis |
+| A `sunspec` entry takes omitted `units`, one unit other than 1 and several different units as written. After validation, each listed unit that answers and that [Qualification](#qualification) does not withhold publishes the inverter of each Common model of its chain that has one, provided the inverter can be assigned a distinct resource. If units 1 and 2 both pass qualification and only unit 1 has a usable anchor, only unit 1's inverter is published. An instance withheld by qualification publishes nothing. An empty, repeated, too long or out-of-range list is `INVALID_UNITS`. | SunSpec unit list | Hypothesis |
 | Every category of the rejection table is produced by a test case, with zero factory calls and in the stated order; a lone surrogate in `label` or `endpoint` yields that member's category | Rejection table | Hypothesis |
 | A dial failure on one instance leaves the other running, with eBUS, eeBUS, HTTP and MCP unaffected | Failure isolation | Hypothesis |
 | Restarting one instance leaves the other's generation unchanged | Lifecycle | Hypothesis |
