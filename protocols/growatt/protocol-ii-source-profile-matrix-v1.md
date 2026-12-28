@@ -4,7 +4,10 @@
 
 This matrix records, for each field of the
 [Protocol II read-only candidate](protocol-ii-readonly-v1.md), what the public
-document supplies and what the driver does with it. It defines no write.
+document supplies and what the driver does with it. It defines no write. The
+sections on [run state symbols](#run-state-symbols) and
+[PV resource associations](#pv-resource-associations) also separate what a
+publication has to state from what the registry on main states.
 
 ## Retained primary source
 
@@ -74,3 +77,96 @@ means this version enumerates no such operation.
 | aging-test flags | decoded | `growatt-rtu-v1.24` p. 53 | words 198 and 199, with 0 or 1 | the flag; another value stays raw |
 | every other word from 0 through 249 | raw | `growatt-rtu-v1.24` pp. 49-51, 53, 55-56 | reserved, debug, and undescribed words and the rows without a usable unit | keeps the native word |
 | FC06, FC16, and every other control operation | unsupported | none | this read-only version enumerates no control operation | a separate exact operation contract; this matrix does not authorize a real-device write |
+
+## Run state symbols
+
+Input word 0 is the only source of the run state. `growatt-rtu-v1.24` p. 47
+gives it three values: 0 waiting, 1 normal and 3 fault. The PV pack of the
+semantic catalog declares the operating symbols `pv.status.operating.idle`,
+`pv.status.operating.generating` and `pv.status.operating.standby`, and the fault
+symbols `pv.status.fault.clear` and `pv.status.fault.present`. A symbol value
+carries the fact name in `namespace` and only the last part of the declared
+symbol in `token`.
+
+| Word 0 | Native meaning | Fact | `namespace` | `token` |
+| --- | --- | --- | --- | --- |
+| 0 | waiting | `pv.status.operating` | `pv.status.operating` | `idle` |
+| 1 | normal | `pv.status.operating` | `pv.status.operating` | `generating` |
+| 3 | fault | `pv.status.fault` | `pv.status.fault` | `present` |
+| any other | not established | none | none | none |
+
+The native meanings come from the document. Their assignment to the symbols is
+the choice of this profile, not a statement of the document. The profile emits no
+`standby` and no `clear`. A waiting or normal record states no fault fact, and a
+fault record states no operating fact; a later record withdraws the one it no
+longer states.
+
+Any other value gives no record at all, so no symbol and no other value is
+published from that read. The values of an earlier record keep their receipt and
+age under their freshness policy. At start, such a read fails the start, which is
+retried.
+
+These are the symbols of three synthetic records. Each record has the value of
+`word_0` in word 0 and zero in words 1 through 249:
+
+```json
+[
+  {"word_0": 0, "fact_id": "pv.status.operating", "symbol": {"namespace": "pv.status.operating", "token": "idle", "known": true}},
+  {"word_0": 1, "fact_id": "pv.status.operating", "symbol": {"namespace": "pv.status.operating", "token": "generating", "known": true}},
+  {"word_0": 3, "fact_id": "pv.status.fault", "symbol": {"namespace": "pv.status.fault", "token": "present", "known": true}}
+]
+```
+
+This is the required publication, and it is proposed. The registry on main
+writes the whole declared symbol into `token`, for example
+`pv.status.operating.idle` in the namespace `pv.status.operating`. A consumer
+that matches the short token does not recognize that value. Validation by the PV
+pack accepts both spellings, so it does not show the difference. The companion
+change for the short token is ModbusReg #798.
+
+## PV resource associations
+
+One configured endpoint publishes one PV system and one inverter, with DC inputs
+and AC phases under the inverter. The anchor of a resource is made of the host's
+configured instance, the resource kind, the slot and, for an input or a phase,
+the inverter's resource ID. No register enters it: not a serial number, not the
+FC03 identity evidence, not the unit address and not the family.
+
+| Resource | Kind | Slot | Parent in the anchor | Source of the number |
+| --- | --- | --- | --- | --- |
+| PV system | `resource.pv_system` | `system` | none | one for the endpoint |
+| Inverter | `resource.inverter` | `inverter` | none | one for the endpoint |
+| DC input n | `resource.dc_input` | `input-<n>` | inverter | PV input n of the input table, 1 through 8 |
+| Phase p | `resource.phase` | `phase-<p>` | inverter | grid words 38-39, 42-43 and 46-47 for p 1, 2 and 3 |
+
+A publication can assert these directed relations, each with basis `gate_rule`:
+
+| Relation | Core type | From | To | Supported by |
+| --- | --- | --- | --- | --- |
+| `pv.relation.system_inverter` | `groups` | PV system | inverter | the configured endpoint, with a complete record |
+| `pv.relation.inverter_input` | `contains` | inverter | DC input n | a published voltage, current or power of PV input n |
+| `pv.relation.inverter_phase` | `contains` | inverter | phase p | a published voltage or current of phase p |
+
+The parent in an anchor gives an input or a phase its identity. It is not a
+relation instance. A relation exists only when a publication states it. A failed
+read cycle publishes nothing, so it adds no relation and does not state that one
+has ended.
+
+The record holds all eight inputs of the input table. This profile establishes no
+count of the inputs that a device has, and nothing about what is wired to an
+input or a phase. A zero is a reading; it does not state that an input or a phase
+is absent or unused. A relation to input n therefore names position n of the
+input table, not a connected PV module or string.
+
+These relations are not asserted. A relation that is not stated is unknown, and
+does not state that the other device or part is absent.
+
+| Relation | Why it is not asserted |
+| --- | --- |
+| `pv.relation.inverter_array`, `pv.relation.array_string` | the catalog takes them from configuration, and `protocol_ii` takes no array |
+| `pv.relation.inverter_string` | words 142 through 173 stay native readings; no string resource is published, and no assignment of a string to a PV input is established |
+| `relation.relays`, `relation.storage_coupling` | the endpoint has no logger and publishes no battery |
+
+The registry on main publishes the four kinds of resource and their values, and
+states none of these relations. The relation table is a publication requirement,
+not delivered behavior.

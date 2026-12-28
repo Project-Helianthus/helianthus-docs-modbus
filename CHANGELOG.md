@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The Growatt Protocol II pages give the run state symbols of word 0 with
+  `namespace` and `token` apart (`idle`, `generating`, fault `present`), the
+  identity sources of the PV system, inverter, DC inputs and phases, and the PV
+  relations they support. The short token (ModbusReg #798) and the relations
+  (gateway #2030) are proposed; the registry on main writes the whole symbol
+  name as the token and states no relation.
 - The multi-endpoint runtime page states the `sunspec` unit list of the
   gateway's endpoints document with and without the proposed change for gateway
   #1998 (gateway #2063). With the change an entry omits `units`, which reads unit

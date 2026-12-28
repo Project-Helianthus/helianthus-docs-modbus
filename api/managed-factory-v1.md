@@ -109,6 +109,8 @@ version.
 | [Several `sunspec` units](#unit-list-size-and-unit-addresses) in the gateway's endpoints document | A gateway with the change for [gateway #1998](https://github.com/Project-Helianthus/helianthus-gateway/issues/1998), which requires ModbusReg #780 | Proposed |
 | [Declared Huawei status reply](#declared-reply-of-the-huawei-status) | A registry with [ModbusReg #794](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/794) | Proposed |
 | [Protocol II identity evidence and register points](#protocol-ii-identity-evidence-and-register-points) | A registry with [ModbusReg #795](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/795) | Proposed |
+| [Protocol II run state symbols](#protocol-ii-run-state-and-pv-relations) | A registry with [ModbusReg #798](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/798) | Proposed |
+| [Protocol II PV relations](#protocol-ii-run-state-and-pv-relations) | A registry with a change for [gateway #2030](https://github.com/Project-Helianthus/helianthus-gateway/issues/2030); no revision is named | Proposed |
 | [Unit conflict of a SunSpec read](#a-reply-that-names-another-unit) | A registry with the change for [ModbusReg #791](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/791), which requires a transport with [Modbus #166](https://github.com/Project-Helianthus/helianthus-modbus/pull/166) | Proposed; the transport change is on main |
 
 ### Serial read cycle
@@ -866,6 +868,33 @@ These are four points of a synthetic `MID` image with zero in words 3, 104 and
   {"offset": 141, "width": 1, "name": "pid_working_status", "raw": 0, "validity": "invalid"}
 ]
 ```
+
+## Protocol II run state and PV relations
+
+This section states two proposed publication requirements. The
+[Protocol II evidence matrix](../protocols/growatt/protocol-ii-source-profile-matrix-v1.md#run-state-symbols)
+owns their tables.
+
+For the run state at word 0, `namespace` is the fact name and `token` is the
+short symbol: `idle` for 0 and `generating` for 1 in `pv.status.operating`, and
+`present` for 3 in `pv.status.fault`. Another value gives no record and no
+symbol. The companion change is
+[ModbusReg #798](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/798).
+On main, the
+[Protocol II rows](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/rows/pv/growatt_protocol_ii.go)
+write the whole declared symbol into `token`, such as
+`pv.status.operating.idle`. The
+[PV pack](https://github.com/Project-Helianthus/helianthus-semreg/blob/main/semreg/v1/packs/pv/definitions.go)
+declares the symbols, and the
+[graph vectors](https://github.com/Project-Helianthus/helianthus-semreg/blob/main/fixtures/v1/graph-acceptance-vectors.json)
+show the short token.
+
+The relations are
+[`pv.relation.system_inverter`, `pv.relation.inverter_input` and `pv.relation.inverter_phase`](../protocols/growatt/protocol-ii-source-profile-matrix-v1.md#pv-resource-associations),
+with basis `gate_rule`. On main, the
+[Protocol II publication](https://github.com/Project-Helianthus/helianthus-modbusreg/blob/main/driver/modbus_factory_protocol2.go)
+publishes the PV system, inverter, DC input and phase resources and states no
+relation. Their slots and anchor parents are not relation instances.
 
 ## Managed Huawei PV child identity
 
