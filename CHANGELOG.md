@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The managed Modbus factory page states the proposed retained points of Growatt
+  Protocol II and the Gen 3 charger (ModbusReg #804): the points and their native
+  units, their identity and freshness, when a point has a number, no value or no
+  observation, the firmware coverage of the charger and what has no point.
+  Reading a point sends nothing. The evidence is offline and synthetic.
 - The Growatt Protocol II pages give the run state symbols of word 0 with
   `namespace` and `token` apart (`idle`, `generating`, fault `present`), the
   identity sources of the PV system, inverter, DC inputs and phases, and the PV
