@@ -112,6 +112,7 @@ version.
 | [Protocol II run state symbols](#protocol-ii-run-state-and-pv-relations) | A registry with [ModbusReg #798](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/798) | Proposed |
 | [Protocol II PV relations](#protocol-ii-run-state-and-pv-relations) | A registry with a change for [gateway #2030](https://github.com/Project-Helianthus/helianthus-gateway/issues/2030); no revision is named | Proposed |
 | [Unit conflict of a SunSpec read](#a-reply-that-names-another-unit) | A registry with the change for [ModbusReg #791](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/791), which requires a transport with [Modbus #166](https://github.com/Project-Helianthus/helianthus-modbus/pull/166) | Proposed; the transport change is on main |
+| [Retained points of Protocol II and the Gen 3 charger](#retained-points-of-protocol-ii-and-the-gen-3-charger) | A registry with [ModbusReg #804](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/804) | Proposed |
 
 ### Serial read cycle
 
@@ -1260,6 +1261,223 @@ another setting can reach the wire.
 The [early observation entry point](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/540)
 and the [explicit factory routes](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/541)
 use synthetic transport replays in the registry tests.
+
+## Retained points of Protocol II and the Gen 3 charger
+
+This section is the proposed change in
+[ModbusReg #804](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/804)
+for [ModbusReg #803](https://github.com/Project-Helianthus/helianthus-modbusreg/issues/803).
+A registry without it offers no retained point for `protocol_ii` or
+`tesla_gen3_hsc`. This section does not describe the points of other families.
+
+A retained point is one numeric native reading that a host draws on its own. It
+is not a SemReg fact. The semantic publication, the other native members,
+[`registers.points`](#register-points) included, and the native methods of both
+families do not change.
+
+The evidence is offline. The
+[synthetic tests in the change](https://github.com/Project-Helianthus/helianthus-modbusreg/pull/804/files),
+`driver/retained_points_inverter_test.go` and
+`driver/retained_points_charger_test.go`, replay invented register images and
+charger messages. They verify no physical inverter or charger, and they are not
+evidence that the change is merged.
+
+Reading a point does not poll, send or write. The driver answers from the last
+decoded inverter image or from the retained charger reply, and works out the age
+at the time of the read. The [serial read cycle](#serial-read-cycle) of the
+inverter and the
+[configured reads](../protocols/tesla/gen3-read-acquisition-v1.md#scheduling-and-single-flight)
+of the charger run as they do without points. A point has no setting route. A
+host gets these points only if its session accepts observed native members.
+
+### Shape and identity
+
+| Part | Value |
+| --- | --- |
+| Node kind | `native.device.inverter` or `native.device.charger` |
+| Node contract | `modbusreg.retained_point` |
+| Member | Named by the point, mode `retained`, scope `diagnostic`; the channel is the index of an indexed point |
+| Member schema | `modbusreg.retained_point.number`, or `modbusreg.retained_point.temperature` for a value in `unit.kelvin` |
+
+One node holds one member. A point is identified by its instance, device class,
+point name and index. It keeps that identity across a stop and start of the
+instance, and two instances never share a point. The name holds no unit number,
+address, serial number, family or firmware version. The points of an instance
+end with it, and a new start takes no value over from the former one.
+
+### What a member holds
+
+| State | What the host gets | When |
+| --- | --- | --- |
+| Numeric observation | A value, its time of receipt and its age; it is fresh | A usable number that is younger than `freshness.fresh_for_ns` |
+| Observation without a value | A time of receipt and an age; it is stale | The number is older than that. For the charger also, at once, an [unusable number](#absent-zero-and-unusable-numbers) |
+| No observation | The point exists, with no value, time of receipt or age | Charger only: no reply yet, a member that the last reply leaves out, or a firmware version without a layout |
+
+An aged number and an unusable one have the same state. The freshness is the
+`freshness` of the family block for every point, energy counters included.
+`protocol_ii` takes the [default](#blocks-setting-owners-and-freshness) of 30 s
+when it has none, and `tesla_gen3_hsc` requires its `freshness`.
+`retain_for_ns` removes no point and no observation: a stale point stays until
+the instance stops. A charger message is read again when the window of its read
+says so, so a window that is longer than `fresh_for_ns` leaves its points stale
+between reads.
+
+A value is a JSON number in the unit of the point, possibly in exponent
+notation. A native value in degrees Celsius is given in kelvin (add 273.15) and
+one in watt-hours in joules (multiply by 3600). Other native units are kept:
+kilowatt hours stay kilowatt hours.
+
+### Growatt Protocol II inverter
+
+A `protocol_ii` instance has 104 points of class `native.device.inverter`, the
+same set for MAX, MID and MAC. They come from the last complete
+[FC04 image](../protocols/growatt/protocol-ii-readonly-v1.md#fc04-monitoring-foundation),
+and their time of receipt is that of its second window, at offset 125. The
+words, types and scales are those of the
+[input register source table](../protocols/growatt/protocol-ii-readonly-v1.md#input-register-source-table).
+
+The coverage is that of the configured profile: the v1.24 input register map for
+the family that the options select. The driver checks no device type, protocol
+version or firmware version for these points.
+
+| Points | Index | Words | Native unit | Point unit |
+| --- | --- | --- | --- | --- |
+| `aggregate_pv_input_power` | | 1-2 | 0.1 W | `unit.watt` |
+| `aggregate_output_power` | | 35-36 | 0.1 W | `unit.watt` |
+| `output_power_limit`, a limit that the device reports | | 102-103 | 0.1 W | `unit.watt` |
+| `real_output_power_percent` | | 101 | 1 percent | `unit.percent` |
+| `grid_frequency` | | 37 | 0.01 Hz | `unit.hertz` |
+| `phase_1_voltage`, `phase_2_voltage`, `phase_3_voltage` | | 38, 42, 46 | 0.1 V | `unit.volt` |
+| `phase_1_current`, `phase_2_current`, `phase_3_current` | | 39, 43, 47 | 0.1 A | `unit.ampere` |
+| `line_voltage_rs`, `line_voltage_st`, `line_voltage_tr` | | 50, 51, 52 | 0.1 V | `unit.volt` |
+| `generated_energy_today`, `generated_energy_total` | | 53-54, 55-56 | 0.1 kWh | `unit.kilowatt_hour` |
+| `pv_energy_total` | | 91-92 | 0.1 kWh | `unit.kilowatt_hour` |
+| `total_work_time` | | 57-58 | 0.5 s | `unit.second` |
+| `inverter_temperature`, read as an unsigned word | | 93 | 0.1 degrees Celsius | `unit.kelvin` |
+| `battery_voltage`, `positive_bus_voltage`, `negative_bus_voltage`, `pid_bus_voltage` | | 97, 98, 99, 204 | 0.1 V | `unit.volt` |
+| `phase_r_load_current`, `phase_s_load_current`, `phase_t_load_current` | | 207, 208, 209 | 0.1 A | `unit.ampere` |
+| `phase_r_load_harmonic_current`, `phase_s_load_harmonic_current`, `phase_t_load_harmonic_current` | | 216, 217, 218 | 0.1 A | `unit.ampere` |
+| `phase_r_compensated_harmonic_current`, `phase_s_compensated_harmonic_current`, `phase_t_compensated_harmonic_current` | | 225, 226, 227 | 0.1 A | `unit.ampere` |
+| `pv_input_voltage` | PV input n, 1 to 8 | 3 + 4(n-1) | 0.1 V | `unit.volt` |
+| `pv_input_current` | PV input n, 1 to 8 | 4 + 4(n-1) | 0.1 A | `unit.ampere` |
+| `pv_input_power` | PV input n, 1 to 8 | two words from 5 + 4(n-1) | 0.1 W | `unit.watt` |
+| `pv_input_energy_today` | PV input n, 1 to 8 | two words from 59 + 4(n-1) | 0.1 kWh | `unit.kilowatt_hour` |
+| `pv_input_energy_total` | PV input n, 1 to 8 | two words from 61 + 4(n-1) | 0.1 kWh | `unit.kilowatt_hour` |
+| `string_voltage` | string n, 1 to 16 | 142 + 2(n-1) | 0.1 V | `unit.volt` |
+| `string_current`, signed | string n, 1 to 16 | 143 + 2(n-1) | 0.1 A | `unit.ampere` |
+
+A running instance has all 104 points from its first image. A cycle that fails
+before the points are stored, as on a failed read or an image with an
+[undocumented run state](../protocols/growatt/protocol-ii-source-profile-matrix-v1.md#run-state-symbols),
+changes nothing: the former readings age. The points are stored before the
+semantic publication. If the image decodes and the SemReg commit or another step
+of that publication then fails, the cycle returns an error, but the points
+already hold the new readings and their time of receipt. The semantic facts are
+not updated by that cycle. The register map states no sentinel, so
+a zero word is a value of zero, also at a PV input or string with nothing
+connected. A zero therefore does not show that an input or string exists.
+
+### Tesla Gen 3 charger
+
+The points of class `native.device.charger` have no index. An instance declares
+them for each read that `charger.Operations` selects: 13 `vitals.` points with
+`wc.get_vitals` and 10 `lifetime.` points with `wc.get_lifetime_stats`. A read
+that is not selected gives no point at all.
+
+The driver decodes both messages for firmware 26.34.0 and 26.42.0, the versions
+for which the TEDAPI Specification defines
+[vitals](../protocols/tesla/tedapi-specification.md#641-61--62-wcapigetvitalsrequest--wcapigetvitalsresponse)
+and
+[lifetime statistics](../protocols/tesla/tedapi-specification.md#642-63--64-wcapigetlifetimestatsrequest--wcapigetlifetimestatsresponse)
+over RS-485. The version is the configured `charger.Version`. With any other
+version, earlier or later, the points are declared and have no observation, also
+where the [driver sends the read](../protocols/tesla/gen3-read-acquisition-v1.md#operations-in-scope).
+The time of receipt of a point is that of the reply that states it.
+
+Member names below are those of
+[`WCVitals`](../protocols/tesla/tedapi-specification.md#661-wcvitals),
+`WCLifetimeStats` and `AccumulatedEnergy`.
+
+| Point | Message member | Native unit | Point unit |
+| --- | --- | --- | --- |
+| `vitals.uptime` | `uptimeS` | s | `unit.second` |
+| `vitals.session_duration` | `sessionDurationS` | s | `unit.second` |
+| `vitals.pcba_temperature` | `pcbaTempC` | degrees Celsius | `unit.kelvin` |
+| `vitals.handle_temperature` | `handleTempC` | degrees Celsius | `unit.kelvin` |
+| `vitals.mcu_temperature` | `mcuTempC` | degrees Celsius | `unit.kelvin` |
+| `vitals.input_thermopile_voltage` | `inputThermopileV` | V | `unit.volt` |
+| `vitals.prox_voltage` | `proxV` | V | `unit.volt` |
+| `vitals.pilot_high_voltage` | `pilotHighV` | V | `unit.volt` |
+| `vitals.pilot_low_voltage` | `pilotLowV` | V | `unit.volt` |
+| `vitals.vehicle_voltage` | `acMeasurementVehicle.voltageVrms` | V | `unit.volt` |
+| `vitals.line_earth_voltage` | `line1EarthVrms` | V (rms) | `unit.volt` |
+| `vitals.neutral_earth_voltage` | `neutralEarthVrms` | V (rms) | `unit.volt` |
+| `vitals.instantaneous_power` | `instantaneousPowerWatts`, a wrapper | W | `unit.watt` |
+| `lifetime.uptime` | `uptimeS` | s | `unit.second` |
+| `lifetime.charging_time` | `chargingTimeS` | s | `unit.second` |
+| `lifetime.average_startup_temperature` | `avgStartupTempC` | degrees Celsius | `unit.kelvin` |
+| `lifetime.alert_count` | `alertCount` | count | `unit.count` |
+| `lifetime.contactor_cycles` | `contactorCycles` | count | `unit.count` |
+| `lifetime.contactor_cycles_loaded` | `contactorCyclesLoaded` | count | `unit.count` |
+| `lifetime.thermal_foldbacks` | `thermalFoldbacks` | count | `unit.count` |
+| `lifetime.charge_starts` | `chargeStarts` | count | `unit.count` |
+| `lifetime.charging_energy` | `chargingEnergy.energyWh` | Wh | `unit.joule` |
+| `lifetime.discharging_energy` | `dischargingEnergy.energyWh` | Wh | `unit.joule` |
+
+A point name and unit do not add protocol meaning. For the temperatures, the
+thermopile, proximity, pilot and earth voltages and the session duration, the
+specification gives a unit and leaves the description Not specified.
+
+#### Absent, zero and unusable numbers
+
+In the protocol, a station does not encode a field that holds its default value,
+and a client reads an absent scalar as that default. An absent wrapper means that
+there is no value
+([reading rules](../protocols/tesla/tedapi-specification.md#14-reading-rules)).
+The points treat the two as follows:
+
+- Every point except `vitals.instantaneous_power` comes from a scalar. A scalar
+  that the last reply does not carry gives **no observation**, not zero. This
+  differs from the protocol reading rule: the driver states no zero for a member
+  that it cannot tell from one that the station does not report. A consumer must
+  not fill in a zero. In particular, a zero session duration, foldback count or
+  discharged energy normally appears as no observation.
+- `vitals.instantaneous_power` comes from a wrapper. A reply without the wrapper
+  gives no observation, as with no vehicle connected. A wrapper without its
+  inner scalar states 0 W.
+- A number that is not finite is an observation without a value. So is an energy
+  that is negative, that carries `periodS`, or whose `accumulationType` is not 1.
+  An energy member without `energyWh` gives no observation.
+
+#### Loss of a member and of a reply
+
+A later reply replaces the former one whole. A member that it leaves out loses
+its value at once and has no observation; the former number does not age on.
+These cases differ:
+
+- A vitals reply without its vitals message changes nothing, and the former
+  values age.
+- A lifetime reply without its statistics leaves all ten lifetime points without
+  an observation.
+- A read that fails, times out, ends in a status reply or has a malformed
+  documented field changes nothing, and the former values age.
+
+### Readings without a point
+
+- Protocol II: every apparent power, reactive power and reactive energy
+  reading; PV isolation in kilohm; codes, flags, states and bit words; every word
+  that stays raw, such as the IPM and boost temperatures and the power factor;
+  and word 113 of MAX, a second word named `real_output_power_percent`. The
+  source table states `output_apparent_power` (words 230-231) and
+  `output_reactive_power` (words 232-233) in watts and `reactive_energy` (words
+  236-237) in kilowatt hours. None of the three has a point.
+- Gen 3 charger: flags, codes and states; the vehicle identification number; the
+  ground resistance in ohm; the line current, whose unit is Provisional; the
+  connector cycles, which are Not specified; the persistent and provisional
+  current limits, which
+  [`read-current-limits`](#retained-observations-and-status) serves; and the
+  readings of the other messages.
+- The legacy Wall Connector has no retained point.
 
 ## Power limit step
 
