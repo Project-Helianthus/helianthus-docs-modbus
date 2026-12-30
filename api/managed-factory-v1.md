@@ -1366,10 +1366,14 @@ version or firmware version for these points.
 | `string_voltage` | string n, 1 to 16 | 142 + 2(n-1) | 0.1 V | `unit.volt` |
 | `string_current`, signed | string n, 1 to 16 | 143 + 2(n-1) | 0.1 A | `unit.ampere` |
 
-A running instance has all 104 points from its first image. A failed cycle, and
-an image with an
+A running instance has all 104 points from its first image. A cycle that fails
+before the points are stored, as on a failed read or an image with an
 [undocumented run state](../protocols/growatt/protocol-ii-source-profile-matrix-v1.md#run-state-symbols),
-change nothing: the former readings age. The register map states no sentinel, so
+changes nothing: the former readings age. The points are stored before the
+semantic publication. If the image decodes and the SemReg commit or another step
+of that publication then fails, the cycle returns an error, but the points
+already hold the new readings and their time of receipt. The semantic facts are
+not updated by that cycle. The register map states no sentinel, so
 a zero word is a value of zero, also at a PV input or string with nothing
 connected. A zero therefore does not show that an input or string exists.
 
